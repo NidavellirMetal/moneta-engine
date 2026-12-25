@@ -167,7 +167,7 @@ def _history(
     Returns:
         A history proposal, or nothing when the merchant is too thin.
     """
-    query = _query(line)
+    query = history_query(line)
     hit = match_history(query, past.get((query.merchant_key, query.sign), ()))
     if hit is None:
         return None
@@ -218,7 +218,7 @@ def _fallback(line: PipelineLine, result: RuleResult, ask: Ask) -> PipelinePropo
     )
 
 
-def _query(line: PipelineLine) -> HistoryQuery:
+def history_query(line: PipelineLine) -> HistoryQuery:
     """Build the history query for one line.
 
     A refund asks for the merchant's purchases.

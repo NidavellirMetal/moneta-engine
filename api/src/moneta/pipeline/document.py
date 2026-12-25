@@ -10,7 +10,7 @@ from moneta.pipeline.build import Built
 from moneta.pipeline.subjects import Subject
 from moneta.rules.facts import sign_of
 from moneta.staging.provenance import explanation_of
-from moneta_classify.pipeline import classify_batch
+from moneta_classify.pipeline import classify_batch, split_hints
 from moneta_classify.pipeline_finish import cap_at_medium
 from moneta_classify.pipeline_types import PipelineProposal
 from moneta_contracts.enums import LinkType
@@ -53,12 +53,15 @@ def draft(built: Built, asked: Asked) -> tuple[dict[str, Drafted], dict[str, str
     proposals = classify_batch(built.data, explain=True)
     capped = _capped(built, asked.subjects, proposals)
     subjects = {item.link.line_id: item for item in asked.subjects}
+    hinted = split_hints(built.data, proposals)
     found: dict[str, Drafted] = {}
     for proposal in proposals:
         line_id = proposal.line_id
         if line_id in capped:
             proposal = cap_at_medium(proposal, built.data.threshold)
         found[line_id] = _drafted(built, proposal, asked)
+        hint = line_id in hinted and line_id not in asked.carried
+        found[line_id].proposal["needs_split_hint"] = hint
         if _was_capped(built, subjects[line_id], proposal):
             found[line_id].explanation["history_capped"] = True
     return found, _fees(proposals, subjects)
@@ -146,6 +149,7 @@ def _drafted(built: Built, proposal: PipelineProposal, asked: Asked) -> Drafted:
         "band": confidence_band(scope, label, threshold).value,
         "default_scope": source == "fallback",
         "possible_duplicate_of": None,
+        "needs_split_hint": False,
     }
     link = _reference(proposal, asked.targets)
     if link is not None:
