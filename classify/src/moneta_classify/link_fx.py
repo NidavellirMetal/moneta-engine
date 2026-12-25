@@ -10,7 +10,7 @@ from moneta_contracts.enums import LinkType, TxnType
 
 _CONVERSION = "TAXA DE CONVERSAO"
 _STAMP = "IMPOSTO DO SELO SOBRE TAXA DE CONVERSAO"
-_FEE = RatioBand(Fraction(1, 100), Fraction(3, 1000))
+FEE_BAND = RatioBand(Fraction(1, 100), Fraction(3, 1000))
 _STAMP_BAND = RatioBand(Fraction(1, 25), Fraction(1, 100))
 
 
@@ -50,7 +50,7 @@ def _link_purchases(
     found: list[ProposedLink] = []
     days = by_day(hosting)
     for _index, fee in _named(rows, _CONVERSION):
-        parent = best_line(fee, neighbours(days, fee), taken, _FEE, _purchase)
+        parent = best_line(fee, neighbours(days, fee), taken, FEE_BAND, _purchase)
         if parent is None:
             continue
         taken.add(parent.line_id)
