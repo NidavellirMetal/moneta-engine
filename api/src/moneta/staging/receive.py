@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, contextmanager
+from dataclasses import dataclass
 from pathlib import PurePosixPath
 from unicodedata import category
 from uuid import UUID
@@ -15,6 +16,18 @@ from starlette.responses import JSONResponse
 
 from moneta.errors import problem
 from moneta_ingest.sniff import MAX_UPLOAD_BYTES
+
+_FIELDS = frozenset({"account_id", "file", "profile_id"})
+
+
+@dataclass(frozen=True)
+class Received:
+    """What an upload form holds."""
+
+    account_id: UUID
+    name: str
+    data: bytes
+    profile_id: UUID | None = None
 
 
 class MemoryForm(MultiPartParser):
@@ -79,17 +92,17 @@ class UploadGate:
                 self.slots.release()
 
 
-async def read_form(request: Request) -> tuple[UUID, str, bytes] | JSONResponse:
-    """Read the account and the file from the body.
+async def read_form(request: Request) -> Received | JSONResponse:
+    """Read the account, the file, and the optional mapping from the body.
 
     Returns:
-        The account id, the file name, and the bytes, or a problem response.
+        The upload, or a problem response.
     """
     media, _ = parse_options_header(request.headers.get("content-type"))
     if media != b"multipart/form-data":
         return _invalid()
     parser = MemoryForm(
-        request.headers, request.stream(), max_files=1, max_fields=1, max_part_size=64
+        request.headers, request.stream(), max_files=1, max_fields=2, max_part_size=64
     )
     try:
         form = await parser.parse()
@@ -101,23 +114,49 @@ async def read_form(request: Request) -> tuple[UUID, str, bytes] | JSONResponse:
         await form.close()
 
 
-async def _fields(form: FormData) -> tuple[UUID, str, bytes] | JSONResponse:
-    """Check the two parts of a parsed form.
+async def _fields(form: FormData) -> Received | JSONResponse:
+    """Check the parts of a parsed form.
 
     Returns:
-        The account id, the file name, and the bytes, or a problem response.
+        The upload, or a problem response.
     """
-    account, file = form.get("account_id"), form.get("file")
-    if not isinstance(account, str) or not isinstance(file, UploadFile):
+    file, ids = form.get("file"), _ids(form)
+    if not isinstance(file, UploadFile) or ids is None:
         return _invalid()
-    try:
-        account_id = UUID(account.strip())
-    except ValueError:
-        return _invalid()
+    account_id, profile_id = ids
     data = await file.read()
     if len(data) > MAX_UPLOAD_BYTES:
         return problem("body_too_large")
-    return account_id, _name(file.filename or ""), data
+    return Received(account_id, _name(file.filename or ""), data, profile_id)
+
+
+def _ids(form: FormData) -> tuple[UUID, UUID | None] | None:
+    """Read the account and the mapping, when the form holds no other or repeated field.
+
+    Returns:
+        The two ids, or None when the form is not one the route takes.
+    """
+    keys = [key for key, _value in form.multi_items()]
+    if set(keys) - _FIELDS or len(keys) != len(set(keys)):
+        return None
+    account_id, profile_id = _id(form.get("account_id")), _id(form.get("profile_id"))
+    if account_id is None or ("profile_id" in keys and profile_id is None):
+        return None
+    return account_id, profile_id
+
+
+def _id(value: object) -> UUID | None:
+    """Read a form field as a UUID.
+
+    Returns:
+        The id, or None when the field is absent or is not one.
+    """
+    if not isinstance(value, str):
+        return None
+    try:
+        return UUID(value.strip())
+    except ValueError:
+        return None
 
 
 def _invalid() -> JSONResponse:

@@ -7664,9 +7664,7 @@
             "title": "Parser"
           },
           "options": {
-            "additionalProperties": {
-              "type": "string"
-            },
+            "additionalProperties": true,
             "type": "object",
             "title": "Options",
             "default": {}
@@ -7692,7 +7690,7 @@
           "parser"
         ],
         "title": "ProfileDraft",
-        "description": "A saved parser. Options are string pairs."
+        "description": "A saved parser. The options of `generic_csv` are a column mapping."
       },
       "ProposalEdit": {
         "properties": {
@@ -8850,6 +8848,7 @@
               "not_found",
               "parser_unavailable",
               "password_is_username",
+              "profile_mismatch",
               "percent_sum",
               "precondition_required",
               "preview_stale",

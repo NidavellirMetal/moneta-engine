@@ -2,6 +2,7 @@
 
 import hashlib
 from dataclasses import dataclass
+from functools import partial
 from uuid import UUID
 
 import anyio
@@ -15,15 +16,17 @@ from moneta.locks import lock_account
 from moneta.models import Account
 from moneta.settings import Settings
 from moneta.staging.identity import identity_of, wrong_account
-from moneta.staging.receive import UploadGate, read_form
+from moneta.staging.profiles import csv_profile
+from moneta.staging.receive import Received, UploadGate, read_form
 from moneta.staging.stage import StagedBatch, Upload, existing_batch, stage_file
 from moneta_contracts.api import Problem
 from moneta_contracts.errors import FieldError
-from moneta_contracts.statements import ParsedStatement
+from moneta_contracts.statements import CsvProfile, ParsedStatement
 from moneta_ingest.errors import ParseError, SandboxError
+from moneta_ingest.generic_csv import parse_csv
 from moneta_ingest.registry import parser_for
 from moneta_ingest.sandbox import run_parser
-from moneta_ingest.sniff import sniff
+from moneta_ingest.sniff import is_text, sniff
 
 # The client left before the answer, so nobody reads this status.
 _GONE = 499
@@ -66,21 +69,16 @@ def add_upload_route(app: FastAPI, settings: Settings, open_db: Opener, now: Clo
             return await _import(request, intake, UUID(user.id), form)
 
 
-async def _import(
-    request: Request, intake: _Intake, user_id: UUID, file: tuple[UUID, str, bytes]
-) -> Response:
+async def _import(request: Request, intake: _Intake, user_id: UUID, file: Received) -> Response:
     """Check, parse, and stage one file. No transaction is open during the parse.
 
     Returns:
         The batch, or a problem response.
     """
-    account_id, _file_name, data = file
-    refused = await anyio.to_thread.run_sync(
-        _early_refusal, intake, account_id, data, limiter=intake.gate.database
-    )
-    if refused is not None:
-        return refused
-    parsed = await parse_in_slot(request, intake.gate, data)
+    admitted = await anyio.to_thread.run_sync(_admit, intake, file, limiter=intake.gate.database)
+    if isinstance(admitted, JSONResponse):
+        return admitted
+    parsed = await parse_in_slot(request, intake.gate, file.data, admitted)
     if isinstance(parsed, Response):
         return parsed
     return await anyio.to_thread.run_sync(
@@ -89,7 +87,7 @@ async def _import(
 
 
 async def parse_in_slot(
-    request: Request, gate: UploadGate, data: bytes
+    request: Request, gate: UploadGate, data: bytes, profile: CsvProfile | None = None
 ) -> ParsedStatement | Response:
     """Wait for a parser slot, then parse in a thread.
 
@@ -104,16 +102,18 @@ async def parse_in_slot(
             return _busy()
         if await request.is_disconnected():
             return Response(status_code=_GONE)
-        return await anyio.to_thread.run_sync(_statement, data, limiter=gate.parsing)
+        return await anyio.to_thread.run_sync(_statement, data, profile, limiter=gate.parsing)
 
 
-def _statement(data: bytes) -> ParsedStatement | JSONResponse:
-    """Sniff and parse. The child process does not write a row.
+def _statement(data: bytes, profile: CsvProfile | None) -> ParsedStatement | JSONResponse:
+    """Parse with the named mapping, or by what the bytes look like. No row is written.
 
     Returns:
         The statement, or a problem response.
     """
     try:
+        if profile is not None:
+            return _mapped(data, profile)
         parser = parser_for(sniff(data))
         if parser is not None:
             return run_parser(parser, data)
@@ -125,23 +125,49 @@ def _statement(data: bytes) -> ParsedStatement | JSONResponse:
     return problem(code)
 
 
-def _early_refusal(intake: _Intake, account_id: UUID, data: bytes) -> JSONResponse | None:
-    """Refuse what needs no parse: an unusable account, or a file already stored.
+def _mapped(data: bytes, profile: CsvProfile) -> ParsedStatement | JSONResponse:
+    """Read a CSV with a saved mapping.
+
+    A file of another encoding or without the mapped columns, or one the mapping finds no
+    line in, does not fit. A bad cell keeps its own code.
 
     Returns:
-        The problem response, or None.
+        The statement, or the mismatch.
+
+    Raises:
+        ParseError: The file has the columns and a cell cannot be read.
+    """
+    if not is_text(data):
+        return problem("profile_mismatch")
+    try:
+        statement = run_parser(partial(parse_csv, profile=profile), data)
+    except ParseError as exc:
+        if exc.code not in ("header_missing", "unsupported_type"):
+            raise
+        return problem("profile_mismatch")
+    return statement if statement.lines else problem("profile_mismatch")
+
+
+def _admit(intake: _Intake, file: Received) -> CsvProfile | JSONResponse | None:
+    """Refuse what needs no parse, and read the mapping the upload names.
+
+    Returns:
+        The mapping, None for the built-in parsers, or the problem response.
     """
     with intake.open_db() as db:
-        account = db.get(Account, account_id)
+        account = db.get(Account, file.account_id)
         if account is None or account.default_scope_id is None:
             return _unscoped()
-        prior = existing_batch(db, account_id, _digest(data))
-    return None if prior is None else _duplicate(prior)
+        prior = existing_batch(db, file.account_id, _digest(file.data))
+        if prior is not None:
+            return _duplicate(prior)
+        if file.profile_id is None:
+            return None
+        found = csv_profile(db, file.profile_id)
+    return problem(found) if isinstance(found, str) else found
 
 
-def _stage(
-    intake: _Intake, user_id: UUID, file: tuple[UUID, str, bytes], parsed: ParsedStatement
-) -> Response:
+def _stage(intake: _Intake, user_id: UUID, file: Received, parsed: ParsedStatement) -> Response:
     """Insert the inbox rows in one transaction that holds the account.
 
     The lock is taken first, so the file is compared with every upload committed before it.
@@ -149,7 +175,7 @@ def _stage(
     Returns:
         The batch, or a problem response.
     """
-    account_id, name, data = file
+    account_id, data = file.account_id, file.data
     digest = _digest(data)
     with intake.open_db() as db:
         try:
@@ -162,7 +188,7 @@ def _stage(
             identity = identity_of(intake.identifier_key, parsed.account_hint)
             if wrong_account(db, account, parsed, identity):
                 return problem("account_mismatch")
-            upload = Upload(name, parsed.parser, data, parsed, identity)
+            upload = Upload(file.name, parsed.parser, data, parsed, identity, file.profile_id)
             staged = stage_file(db, account, user_id, upload, intake.now())
             db.commit()
         except IntegrityError:

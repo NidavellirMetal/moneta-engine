@@ -65,6 +65,7 @@ class ErrorCode(StrEnum):
     NOT_FOUND = auto()
     PARSER_UNAVAILABLE = auto()
     PASSWORD_IS_USERNAME = auto()
+    PROFILE_MISMATCH = auto()
     PERCENT_SUM = auto()
     PRECONDITION_REQUIRED = auto()
     PREVIEW_STALE = auto()
@@ -126,6 +127,7 @@ ERRORS: dict[ErrorCode, tuple[int, str]] = {
     ErrorCode.NOT_FOUND: (404, "Not found."),
     ErrorCode.PARSER_UNAVAILABLE: (503, "The file could not be read now."),
     ErrorCode.PASSWORD_IS_USERNAME: (422, "The password must not match the username."),
+    ErrorCode.PROFILE_MISMATCH: (422, "The file does not fit the import profile."),
     ErrorCode.PERCENT_SUM: (422, "Percents must cover the line when nothing is left over."),
     ErrorCode.PRECONDITION_REQUIRED: (428, "If-Match is required."),
     ErrorCode.PREVIEW_STALE: (409, "The preview is out of date."),

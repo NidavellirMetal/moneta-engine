@@ -48,6 +48,7 @@ class Upload:
     data: bytes
     statement: ParsedStatement
     identity: Identity | None = None
+    profile_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -184,6 +185,7 @@ def _batch(
     """
     return ImportBatch(
         account_id=account.id,
+        profile_id=upload.profile_id,
         file_sha256=hashlib.sha256(upload.data).digest(),
         file_name=upload.name,
         file_size=len(upload.data),
