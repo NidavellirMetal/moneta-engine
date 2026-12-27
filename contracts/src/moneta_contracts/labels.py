@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from moneta_contracts.rule_limits import TagName
 from moneta_contracts.rules import Code
 
 
@@ -50,4 +51,4 @@ class CategoryTarget(BaseModel):
     category_code: Code
     subcategory_code: Code | None = None
     beneficiary_id: UUID | None = None
-    tags: Annotated[list[Code], Field(max_length=20)] = []
+    tags: Annotated[list[TagName], Field(max_length=20)] = []

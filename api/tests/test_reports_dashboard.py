@@ -3,13 +3,13 @@
 from fastapi.testclient import TestClient
 
 from import_support import _CSV, _upload
+from moneta.schemas.reports import DashboardReport
 from report_support import (
     Line,
+    answer,
     body,
     buy,
-    category_amount,
     kept,
-    number,
     post,
     read,
 )
@@ -56,18 +56,18 @@ def test_a_month_adds_income_spending_and_a_trailing_average(
 ) -> None:
     """Spending in the month is not the same figure as the prior-year average."""
     with kept(account) as (client, _username, _checking, cash):
-        before = read(client, _PATH)
+        before = answer(client, _PATH, DashboardReport)
         buy(client, cash, "varias", -2000, "2099-04-02")
         buy(client, cash, "varias", -1200, "2098-04-02")
         post(client, Line(cash, "receitas", 5000, "2099-04-03", txn_type="transfer_in"))
         post(client, Line(cash, "investimentos", -400, "2099-04-04", txn_type="investment"))
-        after = read(client, _PATH)
-        assert number(after, "income_minor") - number(before, "income_minor") == 5000
-        assert number(after, "expenses_minor") - number(before, "expenses_minor") == -2000
-        assert number(after, "savings_minor") - number(before, "savings_minor") == 3000
-        assert number(after, "invested_minor") - number(before, "invested_minor") == 400
-        assert category_amount(after, "varias") - category_amount(before, "varias") == 2000
-        assert _average(after) - _average(before) == 100
+        after = answer(client, _PATH, DashboardReport)
+        assert _figures(after) == tuple(
+            was + added
+            for was, added in zip(_figures(before), (5000, -2000, 400, 2000, 100), strict=True)
+        )
+        assert after.savings_minor == after.income_minor + after.expenses_minor
+        assert after.savings_rate_bp == after.savings_minor * 10_000 // after.income_minor
         assert _merchant(after) - _merchant(before) == 2000
 
 
@@ -95,33 +95,34 @@ def _trend(query: str) -> str:
     return f"/api/v1/reports/trends?dimension=category&key=varias&{query}"
 
 
-def _average(document: dict[str, object]) -> int:
-    """The trailing average for the house category.
+def _figures(report: DashboardReport) -> tuple[int, ...]:
+    """What the test's lines change.
 
     Returns:
-        Zero when the category is absent.
+        Income, spending, investments, and the house category with its average.
     """
-    rows = document.get("categories")
-    assert isinstance(rows, list)
-    for row in rows:
-        if isinstance(row, dict) and row.get("code") == "varias":
-            amount = row.get("average_minor")
-            assert isinstance(amount, int)
-            return amount
-    return 0
+    return (
+        report.income_minor,
+        report.expenses_minor,
+        report.invested_minor,
+        *_house(report),
+    )
 
 
-def _merchant(document: dict[str, object]) -> int:
+def _house(report: DashboardReport) -> tuple[int, int]:
+    """The spending and the trailing average of the house category.
+
+    Returns:
+        Zeros when the category is absent.
+    """
+    found = [item for item in report.categories if item.code == "varias"]
+    return (found[0].amount_minor, found[0].average_minor) if found else (0, 0)
+
+
+def _merchant(report: DashboardReport) -> int:
     """Spending at the synthetic merchant.
 
     Returns:
         Zero when it is outside the top five.
     """
-    rows = document.get("merchants")
-    assert isinstance(rows, list)
-    for row in rows:
-        if isinstance(row, dict) and row.get("merchant_key") == "LOJA CASA":
-            amount = row.get("amount_minor")
-            assert isinstance(amount, int)
-            return amount
-    return 0
+    return sum(item.amount_minor for item in report.merchants if item.merchant_key == "LOJA CASA")

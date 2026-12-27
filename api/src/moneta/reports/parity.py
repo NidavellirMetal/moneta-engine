@@ -76,8 +76,9 @@ def _member(parts: Sequence[Slice], scope: str, share_bp: int, index: int) -> tu
         The lines. The scope label is not included.
     """
     lines: list[str] = []
-    legacy = {row.month: row for row in member_months(parts, scope, legacy=True, share_bp=share_bp)}
-    corrected = member_months(parts, scope, legacy=False, share_bp=share_bp)
+    shares = ((date.min, share_bp),)
+    legacy = {row.month: row for row in member_months(parts, scope, shares, legacy=True)}
+    corrected = member_months(parts, scope, shares, legacy=False)
     for row in corrected:
         other = legacy.get(row.month)
         share = 0 if other is None else other.share

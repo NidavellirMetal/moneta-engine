@@ -28,6 +28,8 @@ _OPS: dict[MatchField, frozenset[str]] = {
     MatchField.VALUE_DATE: _ORDERED_OPS,
 }
 Code = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
+# A tag is free text that a person writes, such as "Férias 2025".
+TagName = Annotated[str, Field(pattern=r"^.{1,64}$")]
 _ENUM_VALUES: dict[MatchField, frozenset[str]] = {
     MatchField.ACCOUNT_KIND: frozenset(item.value for item in AccountKind),
     MatchField.TXN_TYPE: frozenset(item.value for item in TxnType),

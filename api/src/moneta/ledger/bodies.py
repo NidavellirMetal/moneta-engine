@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from moneta_contracts.api import AllocationDraft, Attestation
 from moneta_contracts.enums import LinkType, TxnType
 from moneta_contracts.money import CurrencyCode, Minor
+from moneta_contracts.rule_limits import TagName
 from moneta_contracts.rules import Code
 
 
@@ -38,8 +39,8 @@ class BulkUpdate(BaseModel):
     scope_code: Code | None = None
     category_code: Code | None = None
     subcategory_code: Code | None = None
-    tags: list[Code] | None = None
-    add_tags: list[Code] | None = None
+    tags: list[TagName] | None = None
+    add_tags: list[TagName] | None = None
     attestation: Attestation | None = None
 
     @model_validator(mode="after")
@@ -91,3 +92,6 @@ class ManualEntry(BaseModel):
     currency: CurrencyCode
     notes: Annotated[str | None, Field(max_length=2000)] = None
     allocations: Annotated[list[AllocationDraft], Field(min_length=1, max_length=20)]
+    allow_duplicate: Annotated[
+        bool, Field(description="Register the line although an equal one exists.")
+    ] = False

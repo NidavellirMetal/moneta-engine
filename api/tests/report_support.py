@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from fastapi.testclient import TestClient
+from pydantic import BaseModel
 from sqlalchemy import delete, select
 
 from auth_support import csrf, database
@@ -116,6 +117,17 @@ def read(client: TestClient, path: str) -> dict[str, object]:
     return body(str(sent.text))
 
 
+def answer[T: BaseModel](client: TestClient, path: str, model: type[T]) -> T:
+    """GET a report as the answer its route declares.
+
+    Returns:
+        The report.
+    """
+    sent = client.get(path)
+    assert sent.status_code == 200, sent.text
+    return model.model_validate_json(sent.content)
+
+
 def number(document: dict[str, object], key: str) -> int:
     """Read one integer field.
 
@@ -125,19 +137,3 @@ def number(document: dict[str, object], key: str) -> int:
     value = document.get(key)
     assert isinstance(value, int)
     return value
-
-
-def category_amount(document: dict[str, object], code: str) -> int:
-    """Read one category's spending on the dashboard.
-
-    Returns:
-        Zero when the category is absent.
-    """
-    rows = document.get("categories")
-    assert isinstance(rows, list)
-    for row in rows:
-        if isinstance(row, dict) and row.get("code") == code:
-            amount = row.get("amount_minor")
-            assert isinstance(amount, int)
-            return amount
-    return 0

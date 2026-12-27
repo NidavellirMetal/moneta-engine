@@ -3,6 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DbSession
 
@@ -96,16 +97,33 @@ def _insert(
     if isinstance(parts, Outcome):
         return parts
     txn = _txn(account, body, user_id, now)
+    txn.occurrence = _occurrence(db, txn)
+    if txn.occurrence and not body.allow_duplicate:
+        return Outcome(409, "duplicate_line", {})
     db.add(txn)
     try:
         db.flush()
     except IntegrityError:
+        # Another request registered the same line a moment ago.
         db.rollback()
-        return Outcome(409, "conflict", {})
+        return Outcome(409, "duplicate_line", {})
     store(db, txn.id, parts)
     _record(db, txn.id, user_id, "create", {"fields": ["manual"]})
     document = detail(db, txn.id)
     return Outcome(201, None, {} if document is None else document)
+
+
+def _occurrence(db: DbSession, txn: Txn) -> int:
+    """Count past the equal lines of the account.
+
+    Returns:
+        The next free number. Zero means that no equal line exists.
+    """
+    stmt = select(func.max(Txn.occurrence)).where(
+        Txn.account_id == txn.account_id, Txn.fingerprint == txn.fingerprint
+    )
+    latest = db.scalar(stmt)
+    return 0 if latest is None else latest + 1
 
 
 def _txn(account: Account, body: ManualEntry, user_id: UUID, now: datetime) -> Txn:

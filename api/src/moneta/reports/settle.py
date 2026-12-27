@@ -1,16 +1,17 @@
 """The joint transfer figure. It reads confirmed lines and settlement adjustments."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
-from moneta.models import HouseholdMember, Scope, ScopeShare, SettlementAdjustment
-from moneta.reports.columns import Slice
-from moneta.reports.ledger import personal_code, slices_between
-from moneta.reports.months import month_end
+from moneta.models import HouseholdMember, Scope, SettlementAdjustment
+from moneta.reports.ledger import slices_between
+from moneta.reports.partner import partner_months
+from moneta.reports.shares import shares_of
 
 _OPENING = date(2000, 1, 1)
 
@@ -36,34 +37,67 @@ def transfer_minor(difference: int, paid_by_second: int, paid_by_first: int) -> 
     return paid_by_second - paid_by_first - difference
 
 
+@dataclass(frozen=True)
+class Party:
+    """One of the two adults who settle the joint spending."""
+
+    member_id: UUID
+    name: str
+    scope: str
+
+
+def settling_pair(db: DbSession) -> tuple[Party, Party] | None:
+    """Find who pays the joint spending, and who transfers a share.
+
+    Returns:
+        The payer and the partner, or None when the household does not have two adults.
+    """
+    pair = pair_of(_parties(db))
+    if pair is None:
+        return None
+    return _party(db, pair[0]), _party(db, pair[1])
+
+
 def joint_transfer(db: DbSession, end: date) -> int | None:
     """Sum the transfer figure through `end`.
 
     Returns:
         The minor units, or None when the household does not have two adults.
     """
-    pair = pair_of(_parties(db))
-    if pair is None:
-        return None
-    scope = personal_code(db, pair[1])
-    if scope is None:
-        return None
-    difference = _differences(slices_between(db, _OPENING, end), scope, _shares(db, pair[1]))
-    paid_by_second, paid_by_first = _adjustments(db, end, pair)
+    pair = settling_pair(db)
+    return None if pair is None else pair_transfer(db, pair, end)
+
+
+def pair_transfer(db: DbSession, pair: tuple[Party, Party], end: date) -> int:
+    """Sum what the partner should transfer through `end`.
+
+    Returns:
+        The minor units. A positive amount is owed to the payer.
+    """
+    payer, partner = pair
+    parts = slices_between(db, _OPENING, end)
+    shares = shares_of(db, partner.member_id)
+    months = partner_months(parts, partner.scope, shares, legacy=False)
+    difference = sum(month.difference for month in months)
+    paid_by_second, paid_by_first = _adjustments(db, end, (payer.member_id, partner.member_id))
     return transfer_minor(difference, paid_by_second, paid_by_first)
 
 
-def share_on(shares: Sequence[tuple[date, int]], day: date) -> int:
-    """Return the share in force on `day`.
+def _party(db: DbSession, member_id: UUID) -> Party:
+    """Name one adult that has a personal scope.
 
     Returns:
-        Basis points, or zero when none starts on or before `day`.
+        The adult.
     """
-    found = 0
-    for start, basis in shares:
-        if start <= day:
-            found = basis
-    return found
+    stmt = (
+        select(HouseholdMember.display_name, Scope.code)
+        .join(Scope, Scope.member_id == HouseholdMember.id)
+        .where(HouseholdMember.id == member_id, Scope.kind == "personal")
+        .order_by(Scope.code)
+        .limit(1)
+    )
+    name, scope = db.execute(stmt).one()
+    return Party(member_id, name, scope)
 
 
 def _parties(db: DbSession) -> tuple[UUID, ...]:
@@ -79,61 +113,6 @@ def _parties(db: DbSession) -> tuple[UUID, ...]:
         .order_by(HouseholdMember.id)
     )
     return tuple(db.scalars(stmt).all())
-
-
-def _shares(db: DbSession, member_id: UUID) -> tuple[tuple[date, int], ...]:
-    """List one adult's joint shares.
-
-    Returns:
-        Each start date and its basis points.
-    """
-    stmt = (
-        select(ScopeShare.valid_from, ScopeShare.share_bp)
-        .join(Scope, Scope.id == ScopeShare.scope_id)
-        .where(Scope.kind == "joint", ScopeShare.member_id == member_id)
-        .order_by(ScopeShare.valid_from)
-    )
-    return tuple((day, basis) for day, basis in db.execute(stmt))
-
-
-def _differences(parts: Sequence[Slice], scope: str, shares: Sequence[tuple[date, int]]) -> int:
-    """Sum monthly differences for one personal scope.
-
-    Returns:
-        The signed total.
-    """
-    months = {part.month for part in parts}
-    return sum(_month(parts, month, scope, shares) for month in months)
-
-
-def _month(
-    parts: Sequence[Slice],
-    month: date,
-    scope: str,
-    shares: Sequence[tuple[date, int]],
-) -> int:
-    """One month of contribution minus the joint share.
-
-    Returns:
-        The difference.
-    """
-    received = _sum(parts, month, scope, "income") + _sum(parts, month, scope, "transfer")
-    expenses = _sum(parts, month, scope, "expense")
-    joint = -_sum(parts, month, "joint", "expense")
-    return received + expenses - joint * share_on(shares, month_end(month)) // 10000
-
-
-def _sum(parts: Sequence[Slice], month: date, scope: str, kind: str) -> int:
-    """Sum one scope and kind in one month.
-
-    Returns:
-        The signed total.
-    """
-    return sum(
-        part.amount_minor
-        for part in parts
-        if part.month == month and part.scope == scope and part.kind == kind
-    )
 
 
 def _adjustments(db: DbSession, end: date, pair: tuple[UUID, UUID]) -> tuple[int, int]:

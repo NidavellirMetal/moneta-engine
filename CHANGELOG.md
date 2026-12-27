@@ -19,9 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `legacy-check WORKBOOK` counts what a legacy workbook holds and compares its monthly columns with what the rows add up to. It needs no database and prints no description or amount.
 - `migrate-legacy` takes `--child CATEGORY` for each child's category, and `--show-names`.
 - `compose.yaml` starts the database, one upgrade run, the API, and the worker. `scripts/smoke-compose.sh` runs every command against a built image.
+- The joint report lists every active category in the order of the taxonomy, what the partner brought in and owes for each period, and the settlement of the two adults. A year has the fixed and discretionary rates against the reference income.
+- The member report lists the categories the adult spent alone and the investments. A year has the fixed, discretionary, and investment rates.
+- `GET` and `PUT /api/v1/settings/reference-income` hold the income that the yearly rates compare with. `GET`, `POST`, and `DELETE /api/v1/settings/settlement-adjustments` hold what one adult owes the other outside the ledger. A payment stays a transfer line.
+- `GET /api/v1/categories/{id}/subcategories` lists the details of a category.
+- `GET` and `PUT /api/v1/settings/saved-views` keep names for the filters of a list, for each user.
+- `POST /api/v1/transactions` takes `allow_duplicate`, so two equal cash purchases on one day can both be registered.
 
 ### Fixed
 
+- A tag with a space, an accent, or a capital could be created and then never used. Parts, rules, and bulk edits take a tag by its name, whatever its case.
+- A new code for a subcategory, and a new name for a tag, left rules and split templates with the old one. A merge of subcategories left the split templates. All of them follow now, and the waiting rows are proposed again.
+- The member report applied the joint share of the last day to every month. Each month now uses the share in force at its end, as the settlement does.
 - The rule test read the lines in random order, so past 50 000 lines it could leave out recent ones. It reads the newest first.
 - Two uploads at the same time could leave the same line pending twice, or answer 500 for two copies of one file.
 - A file name with accented letters or a semicolon was stored damaged.
@@ -46,12 +55,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A second equal cash line answers `duplicate_line` instead of `conflict`.
 - The preview of the whole ruleset runs the rules and the history, not the model, which only the worker holds.
 - `GET /api/v1/transactions` and `GET /api/v1/staging/rows` list the newest value date first; a staged row without one comes before the dated rows. Their cursors, and the cursor of `POST /api/v1/rules:test`, are opaque and tied to the filters: an older cursor, an edited one, or one of another request is `422 invalid_cursor`.
 - `migrate-legacy` prints how many names blocked a run, and the names only with `--show-names`.
 - The migration reads the database once and writes in batches, so a workbook of 11,000 rows is registered in seconds. Cash and card rows keep the scope and the label of their sheet.
 - `parity-report` adds cash and card rows to the totals of their scope.
-- The OpenAPI document declares the answers of the sign-in, probe, member, scope, and account routes, and the problem body with its list of codes. The answers are unchanged.
+- The OpenAPI document declares the answers of the sign-in, probe, member, scope, account, and report routes, and the problem body with its list of codes. The answers are unchanged.
 - **Breaking:** `MONETA_TRUSTED_PROXY` is removed and startup refuses it. Set `MONETA_TRUSTED_PROXIES` to the addresses of the proxies. A bind outside the loopback needs that list and secure cookies.
 - With `MONETA_COOKIE_SECURE=false` the cookies are `moneta_session` and `moneta_csrf`, because a browser drops a `__Host-` cookie that is not Secure.
 - A file is parsed off the event loop, so other requests are answered meanwhile. One process takes four uploads and runs two parsers. Beyond that the answer is 503 `busy` with `Retry-After`.

@@ -8,7 +8,9 @@ from moneta.reports.columns import Slice
 from moneta.reports.export_csv import _label, _money, format_money
 from moneta.reports.figures import rate_bp
 from moneta.reports.months import parse_month, span_ok, year_ok
-from moneta.reports.settle import _add, _month, pair_of, share_on, transfer_minor
+from moneta.reports.partner import partner_months
+from moneta.reports.settle import _add, pair_of, transfer_minor
+from moneta.reports.shares import in_force
 
 _MONTH = date(2099, 5, 1)
 
@@ -59,15 +61,18 @@ def test_a_pair_and_a_share_follow_the_date() -> None:
     assert pair_of((first,)) is None
     assert pair_of((first, second, first)) == (first, second)
     assert pair_of((first, second, uuid4())) is None
-    assert share_on(((date(2099, 6, 1), 5000),), date(2099, 5, 31)) == 0
+    assert in_force(((date(2099, 6, 1), 5000),), date(2099, 5, 31)) == 0
     later = ((date(2099, 5, 1), 2500), (date(2099, 5, 20), 5000))
-    assert share_on(later, date(2099, 5, 31)) == 5000
+    assert in_force(later, date(2099, 5, 31)) == 5000
 
 
 def test_one_month_subtracts_the_joint_share() -> None:
     """Income and transfers, minus own spending, minus half the joint total."""
     shares = ((date(2099, 5, 1), 5000),)
-    assert _month(_parts(), _MONTH, "p1", shares) == 200
+    may, june = partner_months(_parts(), "p1", shares, legacy=False)
+    assert (may.received, may.transferred, may.expenses) == (800, 200, -300)
+    assert (may.contribution, may.share, may.difference) == (700, 500, 200)
+    assert (june.contribution, june.share, june.difference) == (0, 25, -25)
     assert transfer_minor(200, 100, 40) == -140
 
 

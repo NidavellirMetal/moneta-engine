@@ -9,16 +9,20 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
-from moneta.errors import finish, problem
-from moneta.http import Clock, Opener, missing, require_user
-from moneta.reports.ledger import (
-    category_labels,
-    pending_between,
-    personal_code,
-    share_bp,
-    slices_between,
+from moneta.errors import problem
+from moneta.http import Clock, Opener, missing, require_user, send
+from moneta.reports.ledger import expense_columns, pending_between, personal_code, slices_between
+from moneta.reports.present import (
+    Frame,
+    JointView,
+    MemberView,
+    Settlement,
+    joint_document,
+    member_document,
 )
-from moneta.reports.present import JointView, MemberView, joint_document, member_document
+from moneta.reports.settle import pair_transfer, settling_pair
+from moneta.reports.shares import shares_of, yearly_incomes
+from moneta.schemas.reports import JointReport, MemberReport
 from moneta.settings import Settings
 
 Mode = Literal["corrected", "legacy"]
@@ -50,7 +54,7 @@ def add_report_routes(app: FastAPI, settings: Settings, open_db: Opener, now: Cl
 def _add_joint(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the joint report."""
 
-    @app.get("/api/v1/reports/joint")
+    @app.get("/api/v1/reports/joint", response_model=JointReport)
     def joint_report(request: Request, window: Annotated[_Window, Query()]) -> Response:
         """Return joint totals for a period. Pending rows stay out of the totals.
 
@@ -65,13 +69,13 @@ def _add_joint(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) ->
             return refused
         with open_db() as db:
             body = _joint(db, window)
-        return finish(JSONResponse(body))
+        return send(JointReport, body)
 
 
 def _add_member(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one member report."""
 
-    @app.get("/api/v1/reports/members/{member_id}")
+    @app.get("/api/v1/reports/members/{member_id}", response_model=MemberReport)
     def member_report(
         member_id: UUID,
         request: Request,
@@ -92,7 +96,7 @@ def _add_member(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -
             body = _member(db, member_id, window)
         if body is None:
             return missing()
-        return finish(JSONResponse(body))
+        return send(MemberReport, body)
 
 
 def _joint(db: DbSession, window: _Window) -> dict[str, object]:
@@ -101,12 +105,7 @@ def _joint(db: DbSession, window: _Window) -> dict[str, object]:
     Returns:
         The document.
     """
-    view = JointView(
-        legacy=window.mode == "legacy",
-        group=window.group,
-        pending=pending_between(db, window.start, window.end),
-        labels=category_labels(db),
-    )
+    view = JointView(_frame(db, window), yearly_incomes(db), _settlement(db, window.end))
     return joint_document(slices_between(db, window.start, window.end), view)
 
 
@@ -119,14 +118,37 @@ def _member(db: DbSession, member_id: UUID, window: _Window) -> dict[str, object
     scope = personal_code(db, member_id)
     if scope is None:
         return None
-    view = MemberView(
-        scope=scope,
+    view = MemberView(_frame(db, window), scope, shares_of(db, member_id))
+    return member_document(slices_between(db, window.start, window.end), view)
+
+
+def _frame(db: DbSession, window: _Window) -> Frame:
+    """Read what both reports share.
+
+    Returns:
+        The mode, the grouping, the pending figure, and the columns.
+    """
+    return Frame(
         legacy=window.mode == "legacy",
         group=window.group,
-        share=share_bp(db, member_id, window.end),
         pending=pending_between(db, window.start, window.end),
+        columns=expense_columns(db),
     )
-    return member_document(slices_between(db, window.start, window.end), view)
+
+
+def _settlement(db: DbSession, end: date) -> Settlement | None:
+    """Read who settles, and what the partner owes at the end of the period.
+
+    Returns:
+        The settlement, or None when the household does not have two adults.
+    """
+    pair = settling_pair(db)
+    if pair is None:
+        return None
+    payer, partner = pair
+    return Settlement(
+        payer, partner, shares_of(db, partner.member_id), pair_transfer(db, pair, end)
+    )
 
 
 def _range(window: _Window) -> JSONResponse | None:
