@@ -16,7 +16,7 @@ from moneta.jobs.diagnostics import run_lint
 from moneta.jobs.merchants import recompute
 from moneta.jobs.suggest import run_suggest
 from moneta.jobs.worker import retrain_job
-from moneta.models import Job, Rule, RuleStat
+from moneta.models import Job, Rule, RuleStat, RuleSuggestion
 from reclassify_support import rule
 from rule_lifecycle_support import _category
 
@@ -79,6 +79,30 @@ def test_a_suggestion_can_be_snoozed(account: tuple[TestClient, str]) -> None:
         assert dismissed.status_code == 200
         assert '"status":"open"' in dismissed.text.replace(" ", "")
         _forget(bought)
+
+
+def test_a_suggestion_that_no_longer_holds_is_removed(account: tuple[TestClient, str]) -> None:
+    """Once its lines are gone, an open suggestion goes and a snoozed one stays."""
+    with _household(account) as (client, _name, _account_id):
+        cash_id = _cash(client)
+        stale, snoozed = _merchant(), _merchant()
+        bought = [*_buy(client, cash_id, stale), *_buy(client, cash_id, snoozed)]
+        with database() as db:
+            run_suggest(db, _WHEN)
+        listed = client.get("/api/v1/rule-suggestions", headers=csrf(client)).text
+        assert stale in listed
+        later = client.post(
+            f"/api/v1/rule-suggestions/{_id_of(listed, snoozed)}:dismiss",
+            json={"snooze_days": 90},
+            headers=csrf(client),
+        )
+        assert later.status_code == 200, later.text
+        _forget(bought)
+        with database() as db:
+            run_suggest(db, _WHEN)
+            left = set(db.scalars(select(RuleSuggestion.merchant_key)))
+        assert snoozed in left
+        assert stale not in left
 
 
 def test_export_then_import_round_trips(account: tuple[TestClient, str]) -> None:

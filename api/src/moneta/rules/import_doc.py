@@ -1,6 +1,5 @@
 """Bring a portable ruleset in. Preview writes nothing. Apply is one transaction."""
 
-import re
 from collections.abc import Callable
 from typing import Annotated, Literal
 from uuid import UUID
@@ -22,6 +21,8 @@ from moneta.rules.names import swap_accounts, unknown_account
 from moneta.rules.store import create_rule, update_rule
 from moneta.templates.check import ready
 from moneta.templates.dump import part_json, stored_parts
+from moneta_classify.rules import compile_regex
+from moneta_contracts.errors import ContractInvalid
 
 _Name = Annotated[str, Field(min_length=1, max_length=120)]
 _Taken = Callable[[str], bool]
@@ -320,10 +321,10 @@ def _spare(name: str, taken: _Taken) -> str:
 
 
 def _bad_regex(pattern: str) -> bool:
-    """Return whether the pattern does not compile."""
+    """Return whether the engine that runs the pattern refuses it."""
     try:
-        re.compile(pattern)
-    except re.error:
+        compile_regex(pattern, "")
+    except ContractInvalid:
         return True
     return False
 

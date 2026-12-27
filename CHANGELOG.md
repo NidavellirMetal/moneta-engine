@@ -66,6 +66,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A rule run that failed half way could not be undone.
 - `PATCH /api/v1/accounts/{id}` needed every field and could not close an account. A field that is left out stays as it is.
 - The search of the transactions missed a word typed without its accents.
+- A rule suggestion stayed open after a rule or new lines had answered it. The next pass removes it, and a snoozed one stays.
+- The import of rules accepted an alias pattern that could never match, such as one with a lookahead. It is `invalid_regex`.
 
 ### Changed
 

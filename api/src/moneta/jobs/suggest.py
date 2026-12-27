@@ -41,6 +41,7 @@ def run_suggest(db: DbSession, now: datetime) -> int:
         *suggest_rules(ruleset, observed(db, facts.since), facts),
         *suggest_corrections(ruleset, chosen, every),
     ]
+    _drop_stale(db, {(item.merchant_key, item.sign) for item in found}, as_of)
     stored = 0
     for item in found:
         _upsert(db, item, now)
@@ -66,6 +67,17 @@ def draft_of(merchant: str, sign: str, structure: str) -> dict[str, object]:
         "saved": False,
         "several_parts": "|" in structure,
     }
+
+
+def _drop_stale(db: DbSession, wanted: set[tuple[str, str]], as_of: date) -> None:
+    """Delete the open rows that no longer hold, because a rule or new lines answer them.
+
+    A snoozed row stays, so its date is not lost.
+    """
+    for row in db.scalars(select(RuleSuggestion).where(RuleSuggestion.status == "open")):
+        snoozed = row.snooze_until is not None and row.snooze_until > as_of
+        if not snoozed and (row.merchant_key, row.sign) not in wanted:
+            db.delete(row)
 
 
 def _upsert(db: DbSession, item: Suggestion, now: datetime) -> None:
