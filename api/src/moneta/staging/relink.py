@@ -94,7 +94,7 @@ def _matches(db: DbSession) -> list[tuple[_Open, Txn]]:
 
 
 def _open_statements(db: DbSession) -> list[_Open]:
-    """Read the statements that have a due date and no debit.
+    """Read the statements that have something due, a due date, and no debit.
 
     Returns:
         Them, by due date.
@@ -103,6 +103,7 @@ def _open_statements(db: DbSession) -> list[_Open]:
         select(Statement, Account.settlement_merchant_key)
         .join(Account, Account.id == Statement.account_id)
         .where(Statement.settlement_txn_id.is_(None), Statement.due_date.is_not(None))
+        .where(Statement.amount_debited_minor != 0)
         .order_by(Statement.due_date, Statement.id)
         .execution_options(populate_existing=True)
     )

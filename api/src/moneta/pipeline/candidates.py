@@ -242,6 +242,7 @@ def _statements(db: DbSession, subjects: Sequence[Subject]) -> tuple[StatementVi
         select(Statement, Account.settlement_merchant_key)
         .join(Account, Account.id == Statement.account_id)
         .where(Statement.settlement_txn_id.is_(None), _due(min(days), max(days)))
+        .where(Statement.amount_debited_minor != 0)
         .order_by(Statement.due_date.desc(), Statement.id)
         .limit(_STATEMENTS)
     )

@@ -214,7 +214,9 @@ def _view(row: Statement, cover: _Cover) -> StatementView:
         amount_debited_minor=row.amount_debited_minor,
         cashback_reported_minor=row.cashback_reported_minor,
         settlement_txn_id=str(row.settlement_txn_id) if paid else None,
-        status=_status(debit_difference_minor, lines_difference_minor, pending_count),
+        status=_status(
+            _open_difference(row, debit_difference_minor), lines_difference_minor, pending_count
+        ),
         debit_difference_minor=debit_difference_minor,
         lines_minor=lines_minor,
         lines_difference_minor=lines_difference_minor,
@@ -231,6 +233,15 @@ def _debit_difference(row: Statement, debit: Txn | None) -> int | None:
         The difference, or None without a debit.
     """
     return None if debit is None else abs(debit.amount_minor) - row.amount_debited_minor
+
+
+def _open_difference(row: Statement, difference: int | None) -> int | None:
+    """Treat a statement with nothing to debit as paid.
+
+    Returns:
+        The difference that the status reads.
+    """
+    return 0 if difference is None and row.amount_debited_minor == 0 else difference
 
 
 def _status(difference: int | None, missing: int, waiting: int) -> StatementStatus:
