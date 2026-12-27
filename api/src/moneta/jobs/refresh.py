@@ -14,7 +14,7 @@ from moneta.jobs.memory import held as model_held
 from moneta.jobs.queue import enqueue
 from moneta.locks import lock_batches
 from moneta.migration.carry import carried_many
-from moneta.models import Account, ImportBatch, ImportRow
+from moneta.models import Account, ImportBatch, ImportRow, ModelRun
 from moneta.pipeline.build import build_input
 from moneta.pipeline.document import Asked, Drafted, draft
 from moneta.pipeline.groups import group_ids
@@ -42,6 +42,7 @@ class _Scored:
     drafts: dict[str, Drafted]
     fees: dict[str, str]
     version: int
+    model_lost: bool
 
 
 def queue_open_batches(db: DbSession, when: datetime) -> None:
@@ -156,11 +157,31 @@ def _score(db: DbSession, built: list[tuple[ImportRow, Subject]]) -> _Scored:
     carried = _carried(db, built)
     held = {str(row.id): parent_parts(_allocations(row.proposal)) for row, _ in built if row.edited}
     held |= {key: parent_parts(parts) for key, parts in carried.items()}
-    ready = build_input(db, subjects, held, seconds=_SECONDS, model=model_held())
+    model = model_held()
+    ready = build_input(db, subjects, held, seconds=_SECONDS, model=model)
     targets = {str(row.id): {"parent_row_id": str(row.id)} for row, _ in built}
     drafts, fees = draft(ready, Asked(subjects, targets, carried))
     seen = {row.id: row.proposal_hash for row, _ in built}
-    return _Scored(seen, drafts, fees, ready.ruleset_version)
+    return _Scored(seen, drafts, fees, ready.ruleset_version, model is None and _expected(db))
+
+
+def _expected(db: DbSession) -> bool:
+    """Return whether a model run is active, so that this process should hold a model.
+
+    Returns:
+        True when one is.
+    """
+    return db.scalars(select(ModelRun.version).where(ModelRun.active.is_(True))).first() is not None
+
+
+def _lost(row: ImportRow, drafted: Drafted, scored: _Scored) -> bool:
+    """Return whether writing would only replace a model proposal with the account default.
+
+    Returns:
+        True when the model is missing and no other step decides the line now.
+    """
+    before = (row.proposal or {}).get("source")
+    return scored.model_lost and before == "model" and drafted.proposal["source"] == "fallback"
 
 
 def _carried(
@@ -200,8 +221,9 @@ def _store(db: DbSession, rows: list[ImportRow], scored: _Scored) -> int:
     written = 0
     for row in current:
         row.group_id = groups.get(str(row.id))
-        if not row.edited:
-            _write(row, scored.drafts[str(row.id)], scored.version)
+        drafted = scored.drafts[str(row.id)]
+        if not row.edited and not _lost(row, drafted, scored):
+            _write(row, drafted, scored.version)
             written += 1
     db.flush()
     return written

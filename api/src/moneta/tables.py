@@ -1,6 +1,7 @@
 """Pass many values to the database as one table, so that one query answers for all of them."""
 
 from collections.abc import Sequence
+from uuid import UUID
 
 from sqlalchemy import (
     ARRAY,
@@ -11,13 +12,16 @@ from sqlalchemy import (
     Date,
     Integer,
     Text,
+    Uuid,
     bindparam,
     column,
     func,
 )
 from sqlalchemy.sql.selectable import TableValuedAlias
 
-_Kind = type[BigInteger] | type[Boolean] | type[Date] | type[Integer] | type[Text]
+_Kind = (
+    type[BigInteger] | type[Boolean] | type[Date] | type[Integer] | type[Text] | type[Uuid[UUID]]
+)
 Column = tuple[str, _Kind, Sequence[object]]
 
 

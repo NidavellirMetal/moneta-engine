@@ -14,6 +14,7 @@ from moneta.http import Clock, Opener, require_user
 from moneta.locks import lock_account
 from moneta.models import Account
 from moneta.settings import Settings
+from moneta.staging.identity import identity_of, wrong_account
 from moneta.staging.receive import UploadGate, read_form
 from moneta.staging.stage import StagedBatch, Upload, existing_batch, stage_file
 from moneta_contracts.api import Problem
@@ -35,13 +36,14 @@ class _Intake:
     open_db: Opener
     now: Clock
     gate: UploadGate
+    identifier_key: str
 
 
 def add_upload_route(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the upload route and the gate of this application."""
     gate = UploadGate()
     app.state.uploads = gate
-    intake = _Intake(open_db, now, gate)
+    intake = _Intake(open_db, now, gate, settings.identifier_key)
 
     @app.post("/api/v1/imports", status_code=201)
     async def upload(request: Request) -> Response:
@@ -157,7 +159,10 @@ def _stage(
             prior = existing_batch(db, account_id, digest)
             if prior is not None:
                 return _duplicate(prior)
-            upload = Upload(name, parsed.parser, data, parsed)
+            identity = identity_of(intake.identifier_key, parsed.account_hint)
+            if wrong_account(db, account, parsed, identity):
+                return problem("account_mismatch")
+            upload = Upload(name, parsed.parser, data, parsed, identity)
             staged = stage_file(db, account, user_id, upload, intake.now())
             db.commit()
         except IntegrityError:

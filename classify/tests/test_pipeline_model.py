@@ -1,7 +1,10 @@
 """History and model steps of the pipeline. Nothing is registered."""
 
+from dataclasses import replace
+from decimal import Decimal
+
 from moneta_classify.pipeline import classify_batch
-from moneta_classify.pipeline_samples import mixed_batch
+from moneta_classify.pipeline_samples import batch, mixed_batch, staged
 from moneta_classify.pipeline_types import PipelineProposal
 
 
@@ -19,6 +22,20 @@ def test_the_model_labels_an_unseen_merchant() -> None:
     assert modeled.source == "model"
     assert sum(part.amount_minor for part in modeled.parts) == -1000
     _expect_ranked(modeled)
+
+
+def test_a_model_below_the_target_never_marks_a_line_as_high() -> None:
+    """A repeated training line is certain. Only a trusted model may show that."""
+    line = staged("nova", "LOJA NOVA", "COMPRA LOJA CASA TESTE")
+    data = batch((line,), model=True)
+    assert data.model is not None
+    low = replace(data, threshold=Decimal("0.5"))
+    trusted = classify_batch(low)[0]
+    assert min(trusted.scope_confidence, trusted.label_confidence) >= low.threshold
+    doubted = classify_batch(replace(low, model=replace(data.model, trusted=False)))[0]
+    assert doubted.source == "model"
+    assert doubted.parts == trusted.parts
+    assert max(doubted.scope_confidence, doubted.label_confidence) < low.threshold
 
 
 def _found() -> dict[str, PipelineProposal]:

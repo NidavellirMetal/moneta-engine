@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from import_support import _household
-from model_support import forget
+from model_support import forget, measured
 from moneta.jobs import retrain as retraining
 from moneta.models import ModelRun
 from moneta_classify.features import Sample
@@ -35,12 +35,12 @@ def fixture_no_fit(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     """
     fits: list[int] = []
 
-    def fitted(samples: list[Sample]) -> None:
+    def fitted(samples: list[Sample], *, trusted: bool) -> None:
+        assert trusted
         fits.append(len(samples))
 
     monkeypatch.setattr(retraining, "train_model", fitted)
-    monkeypatch.setattr(retraining, "evaluate_samples", lambda _samples, _past, _scope: None)
-    monkeypatch.setattr(retraining, "metrics_document", lambda _metrics: {"threshold": "0.9"})
+    monkeypatch.setattr(retraining, "evaluate_samples", lambda _samples, _lines: measured())
     return fits
 
 

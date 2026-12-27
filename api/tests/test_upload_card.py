@@ -3,9 +3,10 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from import_support import _household, _object, _session
+from import_support import _object, _session
 from moneta.models import ImportBatch, ImportRow
 from moneta_ingest.synthetic_pdf import movement, statement_of
+from statement_support import card_household
 from upload_support import send_file
 
 
@@ -17,7 +18,7 @@ def test_a_line_dated_before_the_statement_period_is_imported(
         movement("28/12/2023", "COMPRA ANTERIOR", ("-", "10,00", "110,00")),
         movement("06/01/2024", "COMPRA NO PERIODO", ("-", "10,00", "120,00")),
     )
-    with _household(account) as (client, _username, created):
+    with card_household(account) as (client, _checking, created):
         data = statement_of(lines, "120,00", "-")
         status, text = send_file(client, created, data, "statement.pdf")
         assert status == 201, text

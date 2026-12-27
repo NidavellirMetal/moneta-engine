@@ -30,6 +30,7 @@ def edit_row(db: DbSession, row_id: UUID, body: ProposalEdit) -> Verdict:
     stored["hash"] = digest.hex()
     stored["source"] = "manual"
     stored["default_scope"] = False
+    stored.pop("unresolved", None)
     row.proposal = stored
     row.proposal_hash = digest
     row.edited = True

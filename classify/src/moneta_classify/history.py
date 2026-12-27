@@ -14,6 +14,7 @@ from moneta_contracts.templates import RatioPart
 
 _MIN_COUNT = 3
 _MIN_SHARE = Fraction(4, 5)
+_SPLIT_SHARE = Fraction(3, 10)
 _MILLI = Decimal("0.001")
 
 
@@ -36,6 +37,7 @@ def match_history(query: HistoryQuery, past: Sequence[PastLine]) -> HistoryHit |
     The line named by `query.exclude` does not vote, so no line proposes itself.
     Three lines are required. The winning label or split needs an 80% share.
     Confidence is that share times `min(1, n / 10)`.
+    For a merchant that is often split, the most frequent single label needs no minimum share.
 
     Returns:
         A proposal, or nothing when the history is too thin or too mixed.
@@ -48,6 +50,29 @@ def match_history(query: HistoryQuery, past: Sequence[PastLine]) -> HistoryHit |
         parts, count = found
         return _hit(query.amount_minor, parts, _share(count, len(chosen)), len(chosen))
     return _from_label(query, chosen)
+
+
+def often_split(query: HistoryQuery, past: Sequence[PastLine]) -> bool:
+    """Return whether at least 30% of the voting lines were split, out of three or more.
+
+    Args:
+        query: The line a proposal is being built for.
+        past: The confirmed lines.
+
+    Returns:
+        True when a person will likely want to split this line too.
+    """
+    return _split_often(_same(query, past))
+
+
+def _split_often(lines: Sequence[PastLine]) -> bool:
+    """Apply the share to lines that can vote.
+
+    Returns:
+        True when there are enough lines and enough of them have several parts.
+    """
+    split = sum(len(line.parts) > 1 for line in lines)
+    return len(lines) >= _MIN_COUNT and _share(split, len(lines)) >= _SPLIT_SHARE
 
 
 def _same(query: HistoryQuery, past: Sequence[PastLine]) -> tuple[PastLine, ...]:
@@ -77,7 +102,7 @@ def _excluded(query: HistoryQuery, line: PastLine) -> bool:
 
 
 def _from_label(query: HistoryQuery, lines: Sequence[PastLine]) -> HistoryHit | None:
-    """Propose the single-part label when it covers at least 80% of the lines.
+    """Propose the single-part label when it covers 80% of the lines, or splits are common.
 
     Returns:
         A one-part proposal, or nothing.
@@ -87,7 +112,7 @@ def _from_label(query: HistoryQuery, lines: Sequence[PastLine]) -> HistoryHit | 
         return None
     count, part = found
     share = _share(count, len(lines))
-    if share < _MIN_SHARE:
+    if share < _MIN_SHARE and not _split_often(lines):
         return None
     return _hit(query.amount_minor, (part,), share, len(lines))
 

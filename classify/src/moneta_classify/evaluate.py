@@ -1,18 +1,15 @@
 """Time-split evaluation of the history step and the in-memory model."""
 
 import calendar
-from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
 from moneta_classify.features import Sample, label_for
-from moneta_classify.history import match_history
+from moneta_classify.history import index_past, match_history
 from moneta_classify.history_types import HistoryQuery, PastLine
 from moneta_classify.model import MemoryModel, ModelScore, score_model, train_model
-from moneta_contracts.api import AllocationDraft
-from moneta_contracts.enums import AllocationSource
 
 _HOLDOUT_MONTHS = 6
 _HISTORY_MONTHS = 24
@@ -33,17 +30,6 @@ class Judgement:
 
 
 @dataclass(frozen=True)
-class Proposal:
-    """What the history step, the model, or the fallback would show. Not a ledger row."""
-
-    source: str
-    scope_confidence: Decimal
-    label_confidence: Decimal
-    parts: tuple[AllocationDraft, ...]
-    default_scope: bool
-
-
-@dataclass(frozen=True)
 class Accuracy:
     """Top-k accuracy and the label-head F1."""
 
@@ -56,17 +42,18 @@ class Accuracy:
 
 @dataclass(frozen=True)
 class Gate:
-    """Precision and coverage at the chosen threshold."""
+    """Precision and coverage at the chosen threshold, and whether both heads are precise there."""
 
     precision_scope: Decimal
     precision_label: Decimal
     coverage: Decimal
     threshold: Decimal
+    reached: bool
 
 
 @dataclass(frozen=True)
 class Shares:
-    """How many holdout lines each step answered."""
+    """How many holdout lines each step answers. A fitted model leaves none to the fallback."""
 
     history: Decimal
     model: Decimal
@@ -113,7 +100,8 @@ def time_split(samples: Sequence[Sample]) -> tuple[tuple[Sample, ...], tuple[Sam
 def select_threshold(rows: Sequence[Judgement]) -> Decimal:
     """Pick the lowest threshold at or above 0.85 whose precision is at least 0.97.
 
-    Both heads have to clear the target. When none does, the floor stands.
+    Both heads have to clear the target. When none does, the floor stands and the gate says
+    that the target was not reached.
 
     Returns:
         The threshold.
@@ -125,32 +113,12 @@ def select_threshold(rows: Sequence[Judgement]) -> Decimal:
     return _FLOOR
 
 
-def resolve(
-    sample: Sample,
-    past: Sequence[PastLine],
-    model: MemoryModel | None,
-    default_scope: str,
-) -> Proposal:
-    """History first, then the model, then the account default.
+def evaluate_samples(samples: Sequence[Sample], lines: Sequence[PastLine]) -> RunMetrics:
+    """Fit on the earlier lines, score the holdout, and record which step answers.
 
-    Returns:
-        A proposal. It does not register the line.
-    """
-    hit = match_history(_query(sample), past)
-    if hit is not None:
-        return Proposal("history", hit.confidence, hit.confidence, hit.parts, False)
-    if model is None:
-        return _fallback(sample, default_scope)
-    score = score_model(model, (sample,))[0]
-    return _from_model(sample, score)
-
-
-def evaluate_samples(
-    samples: Sequence[Sample],
-    past: Sequence[PastLine],
-    default_scope: str,
-) -> RunMetrics:
-    """Fit on the earlier lines, score the holdout, and record which step answered.
+    Args:
+        samples: One sample for each confirmed allocation.
+        lines: The confirmed lines that the samples come from.
 
     Returns:
         Metrics for this run.
@@ -163,8 +131,9 @@ def evaluate_samples(
         raise ValueError("the time split needs training and validation lines")
     model = train_model(train)
     scores = score_model(model, valid)
-    threshold = select_threshold(_judgements(valid, scores, model))
-    return _metrics(valid, scores, model, threshold, _shares(valid, past, model, default_scope))
+    judgements = _judgements(valid, scores, model)
+    first = min(sample.value_date for sample in valid)
+    return RunMetrics(_accuracies(valid, scores, model), _gate(judgements), _shares(lines, first))
 
 
 def metrics_document(metrics: RunMetrics) -> dict[str, str]:
@@ -189,62 +158,18 @@ def metrics_document(metrics: RunMetrics) -> dict[str, str]:
     }
 
 
-def _query(sample: Sample) -> HistoryQuery:
-    """Build the history query for one sample.
+def _query(line: PastLine) -> HistoryQuery:
+    """Build the history query for one holdout line.
 
     Returns:
         The merchant, sign, amount, and the start of the 24-month window.
     """
     return HistoryQuery(
-        merchant_key=sample.text.merchant_key,
-        sign=sample.text.sign,
-        amount_minor=sample.amount_minor,
-        since=months_before(sample.value_date, _HISTORY_MONTHS),
+        merchant_key=line.merchant_key,
+        sign=line.sign,
+        amount_minor=sum(part.amount_minor for part in line.parts),
+        since=months_before(line.value_date, _HISTORY_MONTHS),
     )
-
-
-def _fallback(sample: Sample, default_scope: str) -> Proposal:
-    """Propose category `varias` and the account's default scope.
-
-    Returns:
-        A zero-confidence proposal marked as the account default.
-    """
-    part = AllocationDraft(
-        scope_code=default_scope,
-        category_code="varias",
-        amount_minor=sample.amount_minor,
-        source=AllocationSource.MODEL,
-    )
-    return Proposal("fallback", Decimal("0.000"), Decimal("0.000"), (part,), True)
-
-
-def _from_model(sample: Sample, score: ModelScore) -> Proposal:
-    """Turn the leading classes into one allocation.
-
-    Returns:
-        A model proposal for the whole amount.
-    """
-    category, subcategory = _codes(score.label.top[0])
-    part = AllocationDraft(
-        scope_code=score.scope.top[0],
-        category_code=category,
-        subcategory_code=subcategory,
-        amount_minor=sample.amount_minor,
-        source=AllocationSource.MODEL,
-    )
-    return Proposal("model", score.scope.confidence, score.label.confidence, (part,), False)
-
-
-def _codes(label: str) -> tuple[str, str | None]:
-    """Split a `category|subcategory` label.
-
-    Returns:
-        The category, and the subcategory when it is not the catch-all.
-    """
-    category, _, subcategory = label.partition("|")
-    if subcategory in ("", "*"):
-        return category, None
-    return category, subcategory
 
 
 def _judgements(
@@ -296,39 +221,45 @@ def _precision(pairs: Sequence[tuple[Decimal, bool]], threshold: Decimal) -> Dec
     return Decimal(hits) / Decimal(len(chosen))
 
 
-def _shares(
-    samples: Sequence[Sample],
-    past: Sequence[PastLine],
-    model: MemoryModel,
-    default_scope: str,
-) -> tuple[Decimal, Decimal, Decimal]:
-    """Count how many holdout lines each step answered.
+def _shares(lines: Sequence[PastLine], first: date) -> Shares:
+    """Count the holdout lines that the history before them answers. The model has the rest.
 
     Returns:
         History, model, and fallback shares.
     """
-    counts: Counter[str] = Counter()
-    for sample in samples:
-        counts[resolve(sample, past, model, default_scope).source] += 1
-    total = len(samples)
-    return (
-        _shown(_ratio(counts["history"], total)),
-        _shown(_ratio(counts["model"], total)),
-        _shown(_ratio(counts["fallback"], total)),
+    past = index_past([line for line in lines if line.value_date < first])
+    held = [line for line in lines if line.value_date >= first]
+    hits = sum(
+        match_history(_query(line), past.get((line.merchant_key, line.sign), ())) is not None
+        for line in held
+    )
+    history = _shown(_ratio(hits, len(held)))
+    return Shares(history=history, model=_shown(1 - history), fallback=_shown(Decimal(0)))
+
+
+def _gate(rows: Sequence[Judgement]) -> Gate:
+    """Choose the threshold and measure both heads there.
+
+    Returns:
+        The gate.
+    """
+    threshold = select_threshold(rows)
+    return Gate(
+        precision_scope=_at(rows, threshold, scope=True),
+        precision_label=_at(rows, threshold, scope=False),
+        coverage=_coverage(rows, threshold),
+        threshold=threshold,
+        reached=_both(rows, threshold),
     )
 
 
-def _metrics(
-    samples: Sequence[Sample],
-    scores: Sequence[ModelScore],
-    model: MemoryModel,
-    threshold: Decimal,
-    shares: tuple[Decimal, Decimal, Decimal],
-) -> RunMetrics:
-    """Assemble the stored metrics.
+def _accuracies(
+    samples: Sequence[Sample], scores: Sequence[ModelScore], model: MemoryModel
+) -> Accuracy:
+    """Measure how often the leading classes hold the confirmed one.
 
     Returns:
-        The run metrics.
+        The accuracy of both heads.
     """
     frequent = model.prepared.frequent
     scope_truth = [sample.label.scope_code for sample in samples]
@@ -338,22 +269,12 @@ def _metrics(
     ]
     scope_ranked = [score.scope.top for score in scores]
     label_ranked = [score.label.top for score in scores]
-    judgements = _judgements(samples, scores, model)
-    return RunMetrics(
-        accuracy=Accuracy(
-            scope_top1=_accuracy(scope_truth, scope_ranked, 1),
-            scope_top3=_accuracy(scope_truth, scope_ranked, 3),
-            label_top1=_accuracy(label_truth, label_ranked, 1),
-            label_top3=_accuracy(label_truth, label_ranked, 3),
-            label_macro_f1=_macro_f1(label_truth, [row[0] for row in label_ranked]),
-        ),
-        gate=Gate(
-            precision_scope=_at(judgements, threshold, scope=True),
-            precision_label=_at(judgements, threshold, scope=False),
-            coverage=_coverage(judgements, threshold),
-            threshold=threshold,
-        ),
-        shares=Shares(history=shares[0], model=shares[1], fallback=shares[2]),
+    return Accuracy(
+        scope_top1=_accuracy(scope_truth, scope_ranked, 1),
+        scope_top3=_accuracy(scope_truth, scope_ranked, 3),
+        label_top1=_accuracy(label_truth, label_ranked, 1),
+        label_top3=_accuracy(label_truth, label_ranked, 3),
+        label_macro_f1=_macro_f1(label_truth, [row[0] for row in label_ranked]),
     )
 
 

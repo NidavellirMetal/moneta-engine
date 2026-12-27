@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import insert, select
 from sqlalchemy.orm import Session as DbSession
 
-from moneta.jobs.refresh import queue_batches
+from moneta.jobs.refresh import open_batches, queue_batches
 from moneta.migration.carry import carried_many
 from moneta.models import Account, ImportBatch, ImportRow
 from moneta.pipeline.aliases import stored_aliases
@@ -19,6 +19,9 @@ from moneta.pipeline.groups import group_ids
 from moneta.pipeline.labels import parent_parts
 from moneta.pipeline.subjects import Owner, Subject, of_line, owner_of
 from moneta.staging.decide import RowFate, fates
+from moneta.staging.identity import Identity
+from moneta.staging.migrated import already_migrated
+from moneta.staging.statements import store_statement
 from moneta_classify.link_model import ParentPart
 from moneta_contracts.statements import ParsedLine, ParsedStatement
 from moneta_ingest.fingerprint import NormalizedLine, normalize_lines
@@ -44,6 +47,7 @@ class Upload:
     kind: str
     data: bytes
     statement: ParsedStatement
+    identity: Identity | None = None
 
 
 @dataclass(frozen=True)
@@ -70,13 +74,15 @@ def stage_file(
     """
     lines = upload.statement.lines
     norms = normalize_lines(str(account.id), lines, stored_aliases(db))
-    chosen = fates(db, account.id, lines, norms)
+    chosen = already_migrated(db, account, lines, fates(db, account.id, lines, norms))
     staged = [_Staged(uuid4(), *each) for each in zip(lines, norms, chosen, strict=True)]
     batch = _batch(account, user_id, upload, chosen, now)
     db.add(batch)
     db.flush()
     _insert(db, batch.id, owner_of(db, account), staged)
-    queue_batches(db, [batch.id], now)
+    stored = store_statement(db, account, batch, upload.statement)
+    # A statement can explain a debit that already waits in another batch.
+    queue_batches(db, open_batches(db) if stored else [batch.id], now)
     return StagedBatch(
         batch.id,
         _count(chosen, "pending"),
@@ -185,7 +191,8 @@ def _batch(
         period_start=upload.statement.period_start,
         period_end=upload.statement.period_end,
         status="open",
-        stats={
+        stats=(upload.identity.stats() if upload.identity else {})
+        | {
             "pending": _count(chosen, "pending"),
             "skipped": _count(chosen, "skipped"),
             "possible_duplicates": _warnings(chosen),
@@ -241,6 +248,7 @@ def _parsed(line: ParsedLine, norm: NormalizedLine) -> dict[str, object]:
         "amount_minor": line.amount_minor,
         "currency": line.currency,
         "balance_after_minor": line.balance_after_minor,
+        "cashback_minor": line.cashback_minor,
         "original_amount_minor": line.original_amount_minor,
         "original_currency": line.original_currency,
         "fx_rate": None if line.fx_rate is None else str(line.fx_rate),

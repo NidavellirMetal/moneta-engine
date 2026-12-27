@@ -2,9 +2,23 @@
 
 from collections.abc import Collection, Mapping, Sequence
 from datetime import date, timedelta
+from math import ceil, floor
 from uuid import UUID
 
-from sqlalchemy import BigInteger, ColumnElement, Date, Select, Text, func, select, true
+from sqlalchemy import (
+    BigInteger,
+    ColumnElement,
+    Date,
+    Numeric,
+    Select,
+    Text,
+    Uuid,
+    cast,
+    func,
+    or_,
+    select,
+    true,
+)
 from sqlalchemy.orm import Session as DbSession
 from sqlalchemy.sql.selectable import TableValuedAlias
 
@@ -13,13 +27,14 @@ from moneta.pipeline.labels import Label, parts_of_lines
 from moneta.pipeline.subjects import Subject
 from moneta.rules.facts import link_line
 from moneta.tables import Column, table_of
+from moneta_classify.link_fx import FEE_BAND
 from moneta_classify.link_model import FxTrace, LinkLine, ParentPart, StatementView
 from moneta_classify.pipeline_types import LinkContext
 from moneta_contracts.enums import TxnType
 
 _REFUND_DAYS = timedelta(days=120)
 _DAY = timedelta(days=1)
-_HOSTS = 200
+_PER_FEE = 10
 _DUE_DAYS = timedelta(days=5)
 _STATEMENTS = 50
 _PURCHASE = TxnType.PURCHASE.value
@@ -127,24 +142,73 @@ def _refunds(refunds: Sequence[Subject]) -> TableValuedAlias:
 
 
 def _hosts(db: DbSession, subjects: Sequence[Subject]) -> Sequence[Txn]:
-    """Read the purchases of the same account and days that have no conversion fee yet.
+    """Read, for each conversion fee, the purchases that can take it.
+
+    Such a purchase is on the same account, within a day, of an amount the fee is a likely
+    share of, and without a fee. Each fee reads its own, so a file of several years keeps
+    the purchase of an early fee.
 
     Returns:
-        At most 200 purchases.
+        At most 10 purchases for each fee, the likeliest first.
     """
     fees = _of_type(subjects, TxnType.FX_FEE)
     if not fees:
         return ()
-    accounts = {UUID(item.owner.account_id) for item in fees}
-    days = {item.link.value_date + step for item in fees for step in (-_DAY, timedelta(), _DAY)}
+    wanted = _fee_table(fees)
     linked = select(TxnLink.to_txn_id).where(TxnLink.link_type == "fx_fee")
-    stmt = select(Txn).where(
-        Txn.txn_type == _PURCHASE,
-        Txn.account_id.in_(accounts),
-        Txn.value_date.in_(days),
-        Txn.id.not_in(linked),
+    abroad = or_(Txn.original_currency.is_not(None), Txn.merchant_key.in_(_charged()))
+    share = cast(wanted.c.fee, Numeric) / func.nullif(func.abs(Txn.amount_minor), 0)
+    likeliest = (
+        select(Txn.id)
+        .where(
+            Txn.txn_type == _PURCHASE,
+            Txn.account_id == wanted.c.account,
+            Txn.value_date.between(wanted.c.first, wanted.c.last),
+            func.abs(Txn.amount_minor).between(wanted.c.low, wanted.c.high),
+            abroad,
+            Txn.id.not_in(linked),
+        )
+        .order_by(func.abs(share - float(FEE_BAND.target)), Txn.value_date, Txn.id.desc())
+        .limit(_PER_FEE)
+        .lateral("likeliest")
     )
-    return db.scalars(_ordered(stmt).limit(_HOSTS)).all()
+    found = select(likeliest.c.id).select_from(wanted).join(likeliest, true())
+    return db.scalars(_ordered(select(Txn).where(Txn.id.in_(found)))).all()
+
+
+def _charged() -> Select[str]:
+    """Select the merchants whose purchases have carried a conversion fee.
+
+    Returns:
+        The query of their keys.
+    """
+    return (
+        select(Txn.merchant_key)
+        .join(TxnLink, TxnLink.to_txn_id == Txn.id)
+        .where(TxnLink.link_type == "fx_fee")
+    )
+
+
+def _fee_table(fees: Sequence[Subject]) -> TableValuedAlias:
+    """Pass the fees to the database as one table.
+
+    Returns:
+        The table: account, fee, the first and last day of a purchase, and the smallest and
+        largest purchase the fee can belong to.
+    """
+    links = [item.link for item in fees]
+    sizes = [abs(link.amount_minor) for link in links]
+    most = FEE_BAND.target + FEE_BAND.tolerance
+    least = FEE_BAND.target - FEE_BAND.tolerance
+    columns: tuple[Column, ...] = (
+        ("account", Uuid, [UUID(item.owner.account_id) for item in fees]),
+        ("fee", BigInteger, sizes),
+        ("first", Date, [link.value_date - _DAY for link in links]),
+        ("last", Date, [link.value_date + _DAY for link in links]),
+        ("low", BigInteger, [ceil(size / most) for size in sizes]),
+        ("high", BigInteger, [floor(size / least) for size in sizes]),
+    )
+    return table_of(columns, "fees")
 
 
 def _ordered(stmt: Select[Txn]) -> Select[Txn]:

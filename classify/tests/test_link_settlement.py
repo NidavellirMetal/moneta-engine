@@ -37,7 +37,7 @@ def test_a_missing_or_distant_statement_is_reported() -> None:
     debit = (_debit("pay", 15, -5_000),)
     missing = propose_settlements(debit, (), _CARDS)[0]
     distant = propose_settlements(debit, (_statement("st", 21, 5_000),), _CARDS)[0]
-    other = propose_settlements(debit, (_statement("st", 15, 5_000),), frozenset({"OTHER"}))
+    other = propose_settlements(debit, (_statement("st", 15, 4_500),), frozenset({"OTHER"}))
     assert missing.status is Reconciliation.MISSING_STATEMENT
     assert missing.statement_id is None
     assert distant.status is Reconciliation.MISSING_STATEMENT
@@ -66,6 +66,16 @@ def test_a_statement_is_used_once() -> None:
     assert [item.line_id for item in proposals] == ["early", "late"]
     assert proposals[0].status is Reconciliation.RECONCILED
     assert proposals[1].status is Reconciliation.MISSING_STATEMENT
+
+
+def test_a_card_without_a_debit_name_is_found_by_the_exact_amount() -> None:
+    """An unknown name is proposed once, and only for a statement whose card has none."""
+    lines = (_debit("pay", 15, -5_000), _debit("again", 16, -5_000))
+    keyless = (_statement("st", 15, 5_000),)
+    named = (StatementView("st", 5_000, date(2024, 1, 15), "OTHER"),)
+    found = propose_settlements(lines, keyless, frozenset())
+    assert [(item.line_id, item.statement_id) for item in found] == [("pay", "st")]
+    assert not propose_settlements(lines, named, frozenset({"OTHER"}))
 
 
 def _debit(line_id: str, day: int, amount: int) -> LinkLine:

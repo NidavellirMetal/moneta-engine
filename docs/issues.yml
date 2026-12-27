@@ -667,6 +667,20 @@ milestones:
               - The owner of the files runs the readers on them and reports counts and codes only
             guardrail_refs:
               - PY-TEST-002
+          - id: ME-010-T9
+            status: done
+            title: Fit the model within the job limit and cap an imprecise one
+            instructions:
+              files:
+                - classify/src/moneta_classify
+                - api/src/moneta/jobs/retrain.py
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A ledger with rare categories converges far below the iteration limit
+              - A model below the precision target marks no line as high
+              - The owner of the ledger trains on it and reports the time and the metrics only
+            guardrail_refs:
+              - PY-TEST-002
       - id: ME-011
         status: open
         title: Complete the published contract
