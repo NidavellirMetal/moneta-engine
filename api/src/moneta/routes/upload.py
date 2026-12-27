@@ -163,7 +163,7 @@ def _admit(intake: _Intake, file: Received) -> CsvProfile | JSONResponse | None:
             return _duplicate(prior)
         if file.profile_id is None:
             return None
-        found = csv_profile(db, file.profile_id)
+        found = csv_profile(db, file.profile_id, file.account_id)
     return problem(found) if isinstance(found, str) else found
 
 

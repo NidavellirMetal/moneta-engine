@@ -3,12 +3,14 @@
 from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
 
 from auth_support import csrf, database
 from import_support import _CSV, _household
 from json_support import document
 from ledger_support import call, code_of
 from moneta.models import ImportBatch, ImportProfile
+from report_support import kept
 from staging_flow import _rows
 
 _OTHER = (
@@ -169,3 +171,23 @@ def _amounts(client: TestClient, batch_id: str) -> list[int]:
         assert isinstance(parsed, dict)
         found.append(int(parsed["amount_minor"]))
     return found
+
+
+def test_a_mapping_of_another_account_is_a_mismatch(account: tuple[TestClient, str]) -> None:
+    """A saved mapping bound to one account does not read a file of another."""
+    with kept(account) as (client, _name, checking, cash):
+        draft = _draft("generic_csv", _OPTIONS) | {"account_id": cash}
+        status, text = call(client, "POST", "/api/v1/import-profiles", draft)
+        assert status == 201, text
+        profile_id = str(document(text)["id"])
+        try:
+            status, text = _send(client, checking, _OTHER, profile_id=profile_id)
+            assert (status, code_of(text)) == (422, "profile_mismatch")
+        finally:
+            _forget(profile_id)
+
+
+def _forget(profile_id: str) -> None:
+    """Delete a profile, so that its account can go."""
+    with database() as db:
+        db.execute(delete(ImportProfile).where(ImportProfile.id == UUID(profile_id)))
