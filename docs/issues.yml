@@ -597,7 +597,7 @@ milestones:
             guardrail_refs:
               - PY-TEST-002
           - id: ME-010-T3
-            status: open
+            status: done
             title: Use saved CSV profiles and allow a second import after a revert
             instructions:
               files:
