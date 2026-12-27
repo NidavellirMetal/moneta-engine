@@ -19,7 +19,7 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | ME-007, ME-OPS-001, PYDEVOPS-001 | Pins, workflows, and the Wolfi image: on `main` after the foundation pull request |
 | ME-008 | Done. The HTTP edge, sign-in, uploads, and the CSV export |
 | ME-009 | Open. `compose.yaml`, its smoke test, and every command but `seed-demo` are in. The 0.1.0 image runs only `serve` |
-| ME-010 | Open. T1, T2, T4, T5, and T6 are done. Import, refresh, and the preview use every step they should. T3 and T7 are not done |
+| ME-010 | Open. T1, T2, T4, T5, T6, and T7 are done. Import, refresh, and the preview use every step they should. T3 is not done |
 | ME-011 | Open. One error table and the typed base are in, with sign-in, probes, members, scopes, and accounts typed. Transactions, the inbox, and the rule test are newest first with a signed cursor; the other lists still page by id |
 
 ## Commands
@@ -63,7 +63,7 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - `python -m moneta_ingest <path>` prints word positions for a local PDF and writes nothing. Its output stays on the terminal.
 - scikit-learn stays in process. Do not write the fitted heads to disk. A retrain job stores metrics only. The nightly queue is 03:00 UTC, and the confirmation debounce is 60 seconds after every 20 registered lines.
 - Archiving a rule clears `priority` in the same update that sets `archived_at`. Restoring computes the next priority first, then clears `archived_at`. A query between the two assignments flushes a row the check rejects. An omitted priority is last (`max + 10`), not an overlap slot. Reorder locks `ruleset_version`. Saving a rule queues `reclassify_staging` and still does not register a line. A pending row with `edited` set is not overwritten. The rule test scans at most 50 000 registered lines. An in-memory pass of 50 000 identical synthetic lines took 0.150 s.
-- A rule export contains merchant names. `*.moneta-rules.json` is gitignored. Do not commit an export. Lint debounce is not the inbox reclassify. Suggestion accept does not save a rule. Alias recompute does not set `updated_at`, so a later revert does not treat that line as edited. Correction-count suggestions are not implemented.
+- A rule export contains merchant names. `*.moneta-rules.json` is gitignored. Do not commit an export. Lint debounce is not the inbox reclassify. Suggestion accept does not save a rule. Alias recompute does not set `updated_at`, so a later revert does not treat that line as edited.
 - The card reader (`cetelem_pdf.py`, `cetelem_table.py`) knows the file by its movement header and opening row, not by a name. `synthetic_pdf.py` keeps the traps of the layout; change both together. It reads no account number. A stored `balance_after_minor` is the debt as a negative amount.
 - Nobody on a task opens the household's files. The owner runs the readers and reports counts and codes.
 - `parity-report` prints one line per joint column and each adult's share, then one line per cached column: months compared, months equal, and the largest gap. A header that is not a column is a count. It does not write the ledger and it does not include a description. Cash and card rows count in the scope of their type column. Legacy mode omits health and any expense name outside the old column set. A month grid is found by a month header and a category header, not by a column letter. Running it on the workbook stays on the machine, and that output is not committed.
@@ -102,6 +102,8 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - Only the worker holds a fitted model (`jobs/memory.held`). A route must not score: `:reclassify` queues, and explain reads `import_row.explanation`. A test runs the queued refresh with `refresh_support.refreshed()`.
 - A card statement is stored at upload (`staging/statements.py`); its lines, cashback entries, and settlement follow at confirm. A statement row belongs to the batch of its file, so a writer holds that batch (`staging/effects.py`).
 - A card prints no account number: only the account kind is checked. Nothing else writes `account.settlement_merchant_key`; the first confirmed exact settlement does.
+- `rule_stat` follows the job rows in the lock order. Counts are also `audit_log` rows of entity `rule` (`hit`/`override`), which a revert and the `high_override` lint read. A changed line loses its `rule_id`, so it counts once. `high_override` needs 5 hits, so a rule that is always changed gets no finding.
+- A row keeps what it was proposed with in `explanation.proposed` once a person edits it. A row edited before this change counts no correction.
 - `staging/relink.py` adds missing settlements and links after a confirmation or a card file. It never moves what exists; a person's removal is read from `audit_log` (`statement`/`unsettle`, `txn`/`unlink`). The workbook migration queues no such job: the next card file or confirmation settles migrated debits.
 - The statement page reads with a fixed number of queries (`test_statement_queries.py`).
 - The design's `parse_import` job is not built: a file is parsed in the request sandbox.

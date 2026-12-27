@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A rule counts the confirmations that kept its proposal and those where a person changed it, and a later change of the labels or amounts of its line. Notes and tags count as neither. A reverted import takes its counts back.
+- The `high_override` finding names the three corrections that people made most often.
+- Two equal corrections of a merchant and sign open a rule suggestion, unless an active rule already gives that label or the pair is dismissed or snoozed.
+- A card statement with nothing to debit reads as reconciled and takes no debit.
 - `GET /api/v1/statements` and `/statements/{id}` list card statements with their totals, what is registered and what still waits, the debit, and a status.
 - `PUT` and `DELETE /api/v1/statements/{id}/settlement` set and remove the debit of a statement by hand. A removed debit is not linked again by itself.
 - `GET /api/v1/cashback/programs`, `PATCH /api/v1/cashback/programs/{id}`, and `GET /api/v1/cashback/entries`. A card has one programme.
