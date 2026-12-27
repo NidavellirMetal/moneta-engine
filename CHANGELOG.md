@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
 ### Added
 
 - The OpenAPI document declares the answers of the upload, import, inbox, job, model, reclassify, tag, merchant-alias, import-profile, and legacy-label routes, and the multipart form of `POST /api/v1/imports`. The JSON is the same.
@@ -39,41 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PUT` and `DELETE /api/v1/import-profiles/{id}` replace and delete a saved mapping. The imports that used it stay.
 - An edit of a staged purchase relabels its conversion fee at once and answers it in `followed`. A fee that a person edited keeps its labels.
 - A new rule takes `suggestion_id`. Saving it accepts the suggestion and links it to the rule.
-
-### Fixed
-
-- An upload that names a saved profile of another account is refused as `422 profile_mismatch`. It was read with that mapping.
-- The running-balance check of a file that lists the newest line first flagged every line.
-- Past 50 000 lines the rule diagnostics and suggestions read the oldest lines and left out recent ones. They read the newest.
-- A tag with a space, an accent, or a capital could be created and then never used. Parts, rules, and bulk edits take a tag by its name, whatever its case.
-- A new code for a subcategory, and a new name for a tag, left rules and split templates with the old one. A merge of subcategories left the split templates. All of them follow now, and the waiting rows are proposed again.
-- The member report applied the joint share of the last day to every month. Each month now uses the share in force at its end, as the settlement does.
-- The rule test read the lines in random order, so past 50 000 lines it could leave out recent ones. It reads the newest first.
-- Two uploads at the same time could leave the same line pending twice, or answer 500 for two copies of one file.
-- A file name with accented letters or a semicolon was stored damaged.
-- A NUL character in a text field returned 500. It returns 422 `invalid_body`.
-- A sign-out while another request of the same session ran could answer 500.
-- Every upload to the published image failed with 500. The parser process runs the entry script again, and that started a second server.
-- The bank export could not be imported: a line with no foreign amount holds dashes, which were read as a bad amount.
-- Card statements could not be imported. The reader now follows the layout of the real statement: it takes the sign of each amount from the running balance, and refuses a file whose debt or cashback total does not match its rows.
-- The legacy workbook gave no row: the reader now follows the sheets and columns of the real workbook, and a sheet that is present but gives no row is an error.
-- The cashback of the old workbook is read as each programme writes it, and links to its purchase. Refunds in the cash and card sheets are kept, and a card line counts in the month of its value date.
-- A statement whose parsed result is larger than 64 KiB, about 300 lines, was reported as a timeout.
-- A ledger of about ten thousand lines never got a model. The fit took 28 minutes and the worker drops a job after 15. Another solver takes less than a minute, and the image no longer starts one thread for each processor of the host.
-- A model whose test lines miss the precision target of 0.97 could still mark a proposal as high confidence. Its proposals now stop at medium.
-- The model page showed that history answered no line. The share is now measured on the lines that the test period holds.
-- A rule run that was accepted could overwrite a line that a person changed while the write was still waiting. It leaves that line alone and reports it as `skipped_modified`.
-- A rule run, and its undo, dropped the tags, the notes, and the beneficiaries of a line. They stay.
-- A conversion fee follows its purchase when the purchase is edited, changed in bulk, or changed by a rule run, and a split purchase splits the fee. A fee that a person labelled apart stays as it is.
-- The preview of a rule changed lines that the rule does not match, and it put a line without a named scope in the joint scope. Only the rule decides now, and the line keeps its scope.
-- The preview of a rule with a split template changed nothing. A split inside one scope no longer counts as a scope change.
-- The list of scope changes of a preview could end before the last one.
-- A rule run that failed half way could not be undone.
-- `PATCH /api/v1/accounts/{id}` needed every field and could not close an account. A field that is left out stays as it is.
-- The search of the transactions and of the inbox missed a word typed with other accents.
-- `possible_duplicate=false` was ignored in the inbox.
-- A rule suggestion stayed open after a rule or new lines had answered it. The next pass removes it, and a snoozed one stays.
-- A merchant alias, saved or imported, could hold a pattern that never matches, such as one with a lookahead. It is `422 invalid_regex`.
 
 ### Changed
 
@@ -137,6 +104,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An upload that names a saved profile of another account is refused as `422 profile_mismatch`. It was read with that mapping.
+- The running-balance check of a file that lists the newest line first flagged every line.
+- Past 50 000 lines the rule diagnostics and suggestions read the oldest lines and left out recent ones. They read the newest.
+- A tag with a space, an accent, or a capital could be created and then never used. Parts, rules, and bulk edits take a tag by its name, whatever its case.
+- A new code for a subcategory, and a new name for a tag, left rules and split templates with the old one. A merge of subcategories left the split templates. All of them follow now, and the waiting rows are proposed again.
+- The member report applied the joint share of the last day to every month. Each month now uses the share in force at its end, as the settlement does.
+- The rule test read the lines in random order, so past 50 000 lines it could leave out recent ones. It reads the newest first.
+- Two uploads at the same time could leave the same line pending twice, or answer 500 for two copies of one file.
+- A file name with accented letters or a semicolon was stored damaged.
+- A NUL character in a text field returned 500. It returns 422 `invalid_body`.
+- A sign-out while another request of the same session ran could answer 500.
+- Every upload to the published image failed with 500. The parser process runs the entry script again, and that started a second server.
+- The bank export could not be imported: a line with no foreign amount holds dashes, which were read as a bad amount.
+- Card statements could not be imported. The reader now follows the layout of the real statement: it takes the sign of each amount from the running balance, and refuses a file whose debt or cashback total does not match its rows.
+- The legacy workbook gave no row: the reader now follows the sheets and columns of the real workbook, and a sheet that is present but gives no row is an error.
+- The cashback of the old workbook is read as each programme writes it, and links to its purchase. Refunds in the cash and card sheets are kept, and a card line counts in the month of its value date.
+- A statement whose parsed result is larger than 64 KiB, about 300 lines, was reported as a timeout.
+- A ledger of about ten thousand lines never got a model. The fit took 28 minutes and the worker drops a job after 15. Another solver takes less than a minute, and the image no longer starts one thread for each processor of the host.
+- A model whose test lines miss the precision target of 0.97 could still mark a proposal as high confidence. Its proposals now stop at medium.
+- The model page showed that history answered no line. The share is now measured on the lines that the test period holds.
+- A rule run that was accepted could overwrite a line that a person changed while the write was still waiting. It leaves that line alone and reports it as `skipped_modified`.
+- A rule run, and its undo, dropped the tags, the notes, and the beneficiaries of a line. They stay.
+- A conversion fee follows its purchase when the purchase is edited, changed in bulk, or changed by a rule run, and a split purchase splits the fee. A fee that a person labelled apart stays as it is.
+- The preview of a rule changed lines that the rule does not match, and it put a line without a named scope in the joint scope. Only the rule decides now, and the line keeps its scope.
+- The preview of a rule with a split template changed nothing. A split inside one scope no longer counts as a scope change.
+- The list of scope changes of a preview could end before the last one.
+- A rule run that failed half way could not be undone.
+- `PATCH /api/v1/accounts/{id}` needed every field and could not close an account. A field that is left out stays as it is.
+- The search of the transactions and of the inbox missed a word typed with other accents.
+- `possible_duplicate=false` was ignored in the inbox.
+- A rule suggestion stayed open after a rule or new lines had answered it. The next pass removes it, and a snoozed one stays.
+- A merchant alias, saved or imported, could hold a pattern that never matches, such as one with a lookahead. It is `422 invalid_regex`.
 - An apply whose job is dead no longer leaves its preview `applying`. The preview is `failed` and can be accepted again.
 - A worker that is killed no longer retries the same job for ever, and one failed job no longer stops it or leaves a partial write.
 - A command that was started without `DATABASE_URL` no longer uses a local database.
@@ -169,6 +168,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A wrong current password counts against the sign-in limits, so a stolen session cannot guess the password without limit.
 - A password change and the end of every session are one transaction, and a sign-in that overlaps it leaves no session.
 - A stored password hash with old parameters is replaced at sign-in.
+- `PATCH /api/v1/rules/{id}` checks the session before the `If-Match` header.
 - Every response has a content security policy, a referrer policy, a resource policy, and, with secure cookies, `Strict-Transport-Security`.
 - An unexpected error answers 500 `internal_error`. The log has its type and the route, never its message. Database errors leave out their parameters.
 - A text cell of the CSV export that a spreadsheet would run as a formula starts with an apostrophe. Amounts and dates are unchanged.

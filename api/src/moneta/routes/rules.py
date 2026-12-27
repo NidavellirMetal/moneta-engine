@@ -140,10 +140,10 @@ def _add_edit(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> 
         Returns:
             The rule, or a problem response.
         """
+        bound = Bound(request, open_db, settings, now)
         version = _match(if_match)
         if version is None:
-            return problem("precondition_required")
-        bound = Bound(request, open_db, settings, now)
+            return _run(bound, lambda _db, _actor: Outcome(428, "precondition_required", {}))
         return _run(bound, lambda db, actor: update_rule(db, actor, rule_id, body, version))
 
     @app.post("/api/v1/rules/{rule_id}:archive", response_model=RuleView)

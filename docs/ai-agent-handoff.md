@@ -8,7 +8,7 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | --- | --- |
 | System | HTTP API, parsers, classifier, and worker of a personal expense ledger. A line is registered only after a person confirms it |
 | Client | [moneta-web](https://github.com/pirlruc/moneta-web) |
-| Released | [v0.1.0](https://github.com/pirlruc/moneta-engine/releases/tag/v0.1.0) |
+| Released | [v0.2.0](https://github.com/pirlruc/moneta-engine/releases/tag/v0.2.0) |
 | Pins | guardrails 1.23.0, scaffold 1.23.0 (archetype `service`), pydevops 4.1.0, containerdevops 6.27.0, commondevops v6.33.0 |
 
 ## Delivery status
@@ -16,9 +16,9 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | Epic | State |
 | --- | --- |
 | ME-001 to ME-006 | Released in 0.1.0. ME-006 (size deviation) ended with ME-007 |
-| ME-007, ME-OPS-001, PYDEVOPS-001 | Pins, workflows, and the Wolfi image: on `main` after the foundation pull request |
+| ME-007, ME-OPS-001, PYDEVOPS-001 | Done. Pins, workflows, and the Wolfi image |
 | ME-008 | Done. The HTTP edge, sign-in, uploads, and the CSV export |
-| ME-009 | Done. `compose.yaml`, its smoke test, and every command are in. The 0.1.0 image runs only `serve` |
+| ME-009 | Done. `compose.yaml`, its smoke test, and every command are in |
 | ME-010 | Done. Import, refresh, and the preview use every step they should |
 | ME-011 | Done. One error table, and every route declares its answer; `test_openapi_typed.py` fails on one that does not. A suggestion is accepted by saving a rule with its `suggestion_id`; `:accept` only drafts it. A beneficiary is a household member, so `GET /members` is its list. Transactions, the inbox, and the rule test are newest first with a signed cursor; the other lists still page by id |
 
@@ -120,11 +120,12 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 
 ## Suggested next work
 
-Release 0.2.0, because the web client pins the published contract.
+1. Pin the 0.2.0 image by digest where it is deployed, with `MONETA_TRUSTED_PROXIES`, a `db upgrade` step, and the worker.
+2. Close the gaps the web client finds against 0.2.0 in a patch release.
 
 ## Auth notes
 
-- Cookies are `__Host-moneta_session` (HttpOnly) and `__Host-moneta_csrf` (readable), or `moneta_session` and `moneta_csrf` with `MONETA_COOKIE_SECURE=false`. Mutating routes other than login require `X-CSRF-Token`.
+- Cookies are `__Host-moneta_session` (HttpOnly) and `__Host-moneta_csrf` (readable), or `moneta_session` and `moneta_csrf` with `MONETA_COOKIE_SECURE=false`. Mutating routes other than login require `X-CSRF-Token`. `test_every_route_guarded.py` calls every handler without a session and without the header, so a route must check both before it reads its body.
 - Startup refuses a secret under 32 bytes, an empty household unless `MONETA_BOOTSTRAP=true`, or a non-loopback bind without `MONETA_TRUSTED_PROXIES` and secure cookies.
 - Five login attempts per minute per address. Five wrong passwords lock the pair of name and address for one minute, doubling up to 60. The name is the database's `lower()`. A restart clears the counters.
 - `auth/signin.py` holds both password checks. `begin()` counts an attempt before the hash runs; every path then calls `fail`, `succeed`, or `cancel`, or leaves it counted. No session is open during a hash.

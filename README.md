@@ -19,7 +19,7 @@ The workspace members are `moneta-contracts`, `moneta-ingest`, `moneta-classify`
 
 ## Image
 
-`v0.1.0` publishes `ghcr.io/pirlruc/moneta-engine`. Pin the index digest. Platform digests are in the [v0.1.0 release](https://github.com/pirlruc/moneta-engine/releases/tag/v0.1.0). The process listens on port 8080. `GET /api/v1/health` does not touch the database. Startup still refuses empty secrets.
+`v0.2.0` publishes `ghcr.io/pirlruc/moneta-engine`. Pin the index digest. The digests are in the [v0.2.0 release](https://github.com/pirlruc/moneta-engine/releases/tag/v0.2.0). The process listens on port 8080. `GET /api/v1/health` does not touch the database. Startup still refuses empty secrets.
 
 ```bash
 docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
@@ -33,7 +33,7 @@ docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
   IMAGE
 ```
 
-`IMAGE` is the digest of the release to run. These settings are those of the next release: the 0.1.0 image runs only `serve` and does not read `MONETA_TRUSTED_PROXIES`.
+`IMAGE` is the digest of the release to run. Run `db upgrade` with the new image before you start it on a database of an older release.
 
 `MONETA_SESSION_SECRET` and `MONETA_IDENTIFIER_KEY` are at least 32 bytes and are not stored in the image. The command is `serve`, the default. It does not register a line.
 
@@ -52,7 +52,7 @@ An address gets five attempts a minute. Five wrong passwords for one name from o
 
 ## Commands
 
-The image entry point is `moneta`, so a command follows the image name. `alembic.ini` is not in the image and is not needed. `v0.1.0` has only `serve`; the other commands ship in the next release.
+The image entry point is `moneta`, so a command follows the image name. `alembic.ini` is not in the image and is not needed.
 
 | Command | Does | Needs |
 |---|---|---|
