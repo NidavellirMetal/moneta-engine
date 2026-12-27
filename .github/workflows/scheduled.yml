@@ -1,0 +1,45 @@
+# Checks that take no part in a pull request. pydevops 4.1.0 and commondevops v6.33.0 (CI-034).
+# Mutation testing changes the code that divides money and decides a rule, and expects a test to
+# fail for each change (PY-TEST-005). [tool.mutmut] in classify/pyproject.toml names the modules.
+# The restore check makes a dump with the command of README.md and restores it (INFRA-DR-005).
+
+name: scheduled
+
+on:
+  schedule:
+    - cron: "23 4 2 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  mutation:
+    permissions:
+      contents: read
+    uses: pirlruc/pydevops/.github/workflows/python-mutation.yml@c062711dfefb96233b34f7ed4cd115f080213a96 # 4.1.0
+    with:
+      devops_repository: pirlruc/pydevops
+      devops_ref: c062711dfefb96233b34f7ed4cd115f080213a96 # 4.1.0
+      working_directory: classify
+      timeout_minutes: 15
+      # Kept equal to the pinned guardrails by scripts/check-threshold-drift.sh.
+      profile: mutation-profile.yml
+
+  restore:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-restore-check.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
+    with:
+      stores: scripts/restore-stores.json
+      backup_list_command: bash scripts/restore-step.sh stores
+      restore_list_command: bash scripts/restore-step.sh stores
+      source_command: bash scripts/restore-step.sh source
+      backup_command: bash scripts/restore-step.sh backup
+      scratch_command: bash scripts/restore-step.sh scratch
+      restore_command: bash scripts/restore-step.sh restore
+      counts_command: bash scripts/restore-step.sh counts
+      cleanup_command: bash scripts/restore-step.sh cleanup

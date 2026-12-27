@@ -254,7 +254,7 @@ milestones:
               - CI-035
               - CI-008
       - id: PYDEVOPS-001
-        status: open
+        status: done
         title: Call the pydevops 4.1.0 reusables
         overview:
           problem: >-
@@ -296,12 +296,12 @@ milestones:
               - CI-025
               - CI-058
           - id: PYDEVOPS-001-T2
-            status: open
+            status: done
             title: Turn on the new gates that apply
             instructions:
               files:
                 - .github/workflows/ci.yml
-                - .github/workflows/mutation.yml
+                - .github/workflows/scheduled.yml
             verification:
               - The pull request lists vulture_deptry_gate, hypothesis_profile, and the mutation run, with the reason when one is off
             guardrail_refs:

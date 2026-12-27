@@ -2,9 +2,11 @@
 
 from datetime import date
 from decimal import Decimal
+from fractions import Fraction
 
 from moneta_classify.link_fx import propose_fx
 from moneta_classify.link_model import FxTrace, LineKey, LinkLine, ParentPart
+from moneta_classify.link_ratio import RatioBand, within
 from moneta_contracts.api import check_allocations
 from moneta_contracts.enums import AllocationSource, TxnType
 
@@ -54,6 +56,14 @@ def test_a_distant_or_local_purchase_is_not_a_host() -> None:
     assert not propose_fx(distant, _PARTS)
     assert not propose_fx(plain, _PARTS)
     assert not propose_fx(wide, _PARTS)
+
+
+def test_the_edge_of_the_band_still_hosts() -> None:
+    """The tolerance belongs to the band, and one step past it does not."""
+    band = RatioBand(Fraction(1, 100), Fraction(1, 1000))
+    assert within(-11, -1000, band) == Fraction(1, 1000)
+    assert within(-12, -1000, band) is None
+    assert within(-10, 0, band) is None
 
 
 def test_a_prior_fee_merchant_can_host_without_a_currency() -> None:

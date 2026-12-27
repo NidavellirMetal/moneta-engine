@@ -34,3 +34,5 @@ build-host/
 !**/tests/fixtures/synthetic/**/*.xlsb
 !**/tests/fixtures/synthetic/**/*.csv
 !**/tests/fixtures/synthetic/**/*.pdf
+# Copies of the code that mutmut changes.
+mutants/
