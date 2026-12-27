@@ -46,9 +46,9 @@ def create(args: tuple[str, ...]) -> int:
     Raises:
         Refused: The arguments are wrong, the name is taken, or the password is refused.
     """
-    username = _name(args, "user create")
+    username = one_name(args, "user create")
     url = database_settings().database_url
-    password = _password(username)
+    password = read_password(username)
     with at_head(url) as engine, DbSession(engine) as db:
         if find_user(db, username) is not None:
             raise Refused(REFUSED, "user_exists")
@@ -69,7 +69,7 @@ def disable(args: tuple[str, ...]) -> int:
     Raises:
         Refused: The arguments are wrong, the user is missing, or nobody else could sign in.
     """
-    username = _name(args, "user disable")
+    username = one_name(args, "user disable")
     with at_head(database_settings().database_url) as engine, DbSession(engine) as db:
         active = _lock_active(db)
         user = _existing(db, username)
@@ -91,9 +91,9 @@ def reset_password(args: tuple[str, ...]) -> int:
     Returns:
         Zero when the password changed.
     """
-    username = _name(args, "user reset-password")
+    username = one_name(args, "user reset-password")
     url = database_settings().database_url
-    hashed = hash_password(_password(username))
+    hashed = hash_password(read_password(username))
     with at_head(url) as engine, DbSession(engine) as db:
         user = _existing(db, username)
         user.password_hash = hashed
@@ -103,7 +103,7 @@ def reset_password(args: tuple[str, ...]) -> int:
     return OK
 
 
-def _name(args: tuple[str, ...], command: str) -> str:
+def one_name(args: tuple[str, ...], command: str) -> str:
     """Read the one argument. A second one could be a password, so it is refused.
 
     Returns:
@@ -119,7 +119,7 @@ def _name(args: tuple[str, ...], command: str) -> str:
     return args[0]
 
 
-def _password(username: str) -> str:
+def read_password(username: str) -> str:
     """Read one line from standard input, or prompt without echo on a terminal.
 
     Returns:

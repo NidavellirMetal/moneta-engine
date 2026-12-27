@@ -1,6 +1,5 @@
 """Bring a portable ruleset in. Preview writes nothing. Apply is one transaction."""
 
-import re
 from collections.abc import Callable
 from typing import Annotated, Literal
 from uuid import UUID
@@ -16,7 +15,7 @@ from moneta.ledger.outcome import Outcome
 from moneta.models import Account, MerchantAlias, Rule, RuleGroup, SplitTemplate
 from moneta.rules.actor import Actor
 from moneta.rules.bodies import RuleBody, RulePatch
-from moneta.rules.check import checked_action, checked_match
+from moneta.rules.check import bad_regex, checked_action, checked_match
 from moneta.rules.document import lock_ruleset
 from moneta.rules.names import swap_accounts, unknown_account
 from moneta.rules.store import create_rule, update_rule
@@ -203,7 +202,7 @@ def _aliases(
     for index, item in enumerate(body.document.merchant_aliases):
         op, name = _choose(item.pattern, body.on_name_conflict, _has_alias(db), planned)
         found.append({"op": op, "name": name, "source": item.pattern})
-        if item.is_regex and _bad_regex(item.pattern):
+        if item.is_regex and bad_regex(item.pattern):
             pointer = f"/merchant_aliases/{index}/pattern"
             errors.append(_error(pointer, "invalid_regex", "the pattern is invalid"))
     return found
@@ -317,15 +316,6 @@ def _spare(name: str, taken: _Taken) -> str:
     while taken(f"{name} {number}"):
         number += 1
     return f"{name} {number}"
-
-
-def _bad_regex(pattern: str) -> bool:
-    """Return whether the pattern does not compile."""
-    try:
-        re.compile(pattern)
-    except re.error:
-        return True
-    return False
 
 
 def _error(pointer: str, code: str, message: str) -> dict[str, object]:

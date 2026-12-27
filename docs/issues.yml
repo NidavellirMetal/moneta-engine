@@ -254,7 +254,7 @@ milestones:
               - CI-035
               - CI-008
       - id: PYDEVOPS-001
-        status: open
+        status: done
         title: Call the pydevops 4.1.0 reusables
         overview:
           problem: >-
@@ -296,12 +296,12 @@ milestones:
               - CI-025
               - CI-058
           - id: PYDEVOPS-001-T2
-            status: open
+            status: done
             title: Turn on the new gates that apply
             instructions:
               files:
                 - .github/workflows/ci.yml
-                - .github/workflows/mutation.yml
+                - .github/workflows/scheduled.yml
             verification:
               - The pull request lists vulture_deptry_gate, hypothesis_profile, and the mutation run, with the reason when one is off
             guardrail_refs:
@@ -472,7 +472,7 @@ milestones:
             guardrail_refs:
               - APP-SHEET-001
       - id: ME-009
-        status: open
+        status: done
         title: Operate the ledger from the published image
         overview:
           problem: >-
@@ -532,7 +532,7 @@ milestones:
               - APP-PIPE-001
               - APP-PIPE-002
           - id: ME-009-T4
-            status: open
+            status: done
             title: Fill a database with synthetic lines for a demonstration
             instructions:
               files:
@@ -543,7 +543,7 @@ milestones:
             guardrail_refs:
               - DOCKER-RUN-004
       - id: ME-010
-        status: open
+        status: done
         title: Use the whole classification pipeline on import
         overview:
           problem: >-
@@ -682,7 +682,7 @@ milestones:
             guardrail_refs:
               - PY-TEST-002
       - id: ME-011
-        status: open
+        status: done
         title: Complete the published contract
         overview:
           problem: >-
@@ -709,7 +709,7 @@ milestones:
           - SQL-KEY-003
         tasks:
           - id: ME-011-T1
-            status: open
+            status: done
             title: Declare a response model for every route
             instructions:
               files:

@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import FastAPI, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
@@ -21,11 +21,24 @@ from moneta.http import (
     missing,
     require_user,
     saved,
+    send,
 )
 from moneta.jobs.merchants import queue_recompute
-from moneta.models import ImportProfile, LegacyLabelMap, MerchantAlias, Tag
+from moneta.models import ImportBatch, ImportProfile, LegacyLabelMap, MerchantAlias, Tag
 from moneta.rules.actor import Actor
+from moneta.rules.check import bad_regex
 from moneta.rules.rename import Rename, rename_tag
+from moneta.schemas.reference import (
+    AliasPage,
+    AliasView,
+    AppliedView,
+    LegacyPage,
+    LegacyView,
+    ProfilePage,
+    ProfileView,
+    TagPage,
+    TagView,
+)
 from moneta.settings import Settings
 from moneta.staging.profiles import CSV_PARSER
 from moneta_contracts.enums import TagKind
@@ -43,7 +56,7 @@ class TagDraft(BaseModel):
 
 
 class AliasDraft(BaseModel):
-    """A merchant rewrite. The pattern is stored, not compiled."""
+    """A merchant rewrite. A regular expression is in the RE2 syntax."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -126,7 +139,7 @@ def _tags(db: DbSession, parsed: UUID | None, limit: int) -> list[Tag]:
 def __add_tags_0(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.get("/api/v1/tags")
+    @app.get("/api/v1/tags", response_model=TagPage)
     def list_tags(request: Request, limit: int = 50, cursor: str | None = None) -> Response:
         """List tags.
 
@@ -134,14 +147,14 @@ def __add_tags_0(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) 
             One page of tags, or a problem response.
         """
         return load_page(
-            Bound(request, open_db, settings, now), cursor, limit, Listing(_tags, _tag)
+            Bound(request, open_db, settings, now), cursor, limit, Listing(_tags, _tag, TagPage)
         )
 
 
 def __add_tags_1(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.post("/api/v1/tags", status_code=201)
+    @app.post("/api/v1/tags", status_code=201, response_model=TagView)
     def create_tag(body: TagDraft, request: Request) -> Response:
         """Add a tag.
 
@@ -152,13 +165,13 @@ def __add_tags_1(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) 
             return user
         row = Tag(name=body.name, kind=body.kind.value)
         with open_db() as db:
-            return created(db, row, _tag)
+            return created(db, row, _tag, model=TagView)
 
 
 def __add_tags_2(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.patch("/api/v1/tags/{tag_id}")
+    @app.patch("/api/v1/tags/{tag_id}", response_model=TagView)
     def patch_tag(tag_id: UUID, body: TagDraft, request: Request) -> Response:
         """Replace a tag.
 
@@ -175,7 +188,7 @@ def __add_tags_2(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) 
                 rename_tag(db, Rename(row.name, body.name, "rename"), Actor(UUID(user.id), now()))
             row.name = body.name
             row.kind = body.kind.value
-            return saved(db, row, _tag)
+            return saved(db, row, _tag, model=TagView)
 
 
 def _tag(row: Tag) -> dict[str, object]:
@@ -214,7 +227,7 @@ def _aliases(db: DbSession, parsed: UUID | None, limit: int) -> list[MerchantAli
 def __add_aliases_0(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.get("/api/v1/merchant-aliases")
+    @app.get("/api/v1/merchant-aliases", response_model=AliasPage)
     def list_aliases(request: Request, limit: int = 50, cursor: str | None = None) -> Response:
         """List merchant aliases.
 
@@ -222,14 +235,17 @@ def __add_aliases_0(app: FastAPI, settings: Settings, open_db: Opener, now: Cloc
             One page of aliases, or a problem response.
         """
         return load_page(
-            Bound(request, open_db, settings, now), cursor, limit, Listing(_aliases, _alias)
+            Bound(request, open_db, settings, now),
+            cursor,
+            limit,
+            Listing(_aliases, _alias, AliasPage),
         )
 
 
 def __add_aliases_1(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.post("/api/v1/merchant-aliases", status_code=201)
+    @app.post("/api/v1/merchant-aliases", status_code=201, response_model=AliasView)
     def create_alias(body: AliasDraft, request: Request) -> Response:
         """Add a merchant alias.
 
@@ -238,6 +254,8 @@ def __add_aliases_1(app: FastAPI, settings: Settings, open_db: Opener, now: Cloc
         """
         if isinstance(user := require_user(request, open_db, settings, now), JSONResponse):
             return user
+        if body.is_regex and bad_regex(body.pattern):
+            return problem("invalid_regex")
         row = MerchantAlias(
             pattern=body.pattern,
             is_regex=body.is_regex,
@@ -245,13 +263,15 @@ def __add_aliases_1(app: FastAPI, settings: Settings, open_db: Opener, now: Cloc
             priority=body.priority,
         )
         with open_db() as db:
-            return created(db, row, _alias, note=lambda: queue_recompute(db, now()))
+            return created(
+                db, row, _alias, note=lambda: queue_recompute(db, now()), model=AliasView
+            )
 
 
 def __add_aliases_2(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.patch("/api/v1/merchant-aliases/{alias_id}")
+    @app.patch("/api/v1/merchant-aliases/{alias_id}", response_model=AliasView)
     def patch_alias(alias_id: UUID, body: AliasDraft, request: Request) -> Response:
         """Replace a merchant alias.
 
@@ -260,6 +280,8 @@ def __add_aliases_2(app: FastAPI, settings: Settings, open_db: Opener, now: Cloc
         """
         if isinstance(user := require_user(request, open_db, settings, now), JSONResponse):
             return user
+        if body.is_regex and bad_regex(body.pattern):
+            return problem("invalid_regex")
         with open_db() as db:
             row = db.get(MerchantAlias, alias_id)
             if row is None:
@@ -268,7 +290,7 @@ def __add_aliases_2(app: FastAPI, settings: Settings, open_db: Opener, now: Cloc
             row.is_regex = body.is_regex
             row.canonical = body.canonical
             row.priority = body.priority
-            return saved(db, row, _alias, note=lambda: queue_recompute(db, now()))
+            return saved(db, row, _alias, note=lambda: queue_recompute(db, now()), model=AliasView)
 
 
 def __add_aliases_3(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
@@ -313,6 +335,8 @@ def _add_profiles(app: FastAPI, settings: Settings, open_db: Opener, now: Clock)
     """Register the import-profile routes."""
     __add_profiles_0(app, settings, open_db, now)
     __add_profiles_1(app, settings, open_db, now)
+    __add_profiles_2(app, settings, open_db, now)
+    __add_profiles_3(app, settings, open_db, now)
 
 
 def _profiles(db: DbSession, parsed: UUID | None, limit: int) -> list[ImportProfile]:
@@ -330,7 +354,7 @@ def _profiles(db: DbSession, parsed: UUID | None, limit: int) -> list[ImportProf
 def __add_profiles_0(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.get("/api/v1/import-profiles")
+    @app.get("/api/v1/import-profiles", response_model=ProfilePage)
     def list_profiles(request: Request, limit: int = 50, cursor: str | None = None) -> Response:
         """List import profiles.
 
@@ -338,14 +362,17 @@ def __add_profiles_0(app: FastAPI, settings: Settings, open_db: Opener, now: Clo
             One page of profiles, or a problem response.
         """
         return load_page(
-            Bound(request, open_db, settings, now), cursor, limit, Listing(_profiles, _profile)
+            Bound(request, open_db, settings, now),
+            cursor,
+            limit,
+            Listing(_profiles, _profile, ProfilePage),
         )
 
 
 def __add_profiles_1(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.post("/api/v1/import-profiles", status_code=201)
+    @app.post("/api/v1/import-profiles", status_code=201, response_model=ProfileView)
     def create_profile(body: ProfileDraft, request: Request) -> Response:
         """Add an import profile.
 
@@ -362,7 +389,52 @@ def __add_profiles_1(app: FastAPI, settings: Settings, open_db: Opener, now: Clo
             account_id=body.account_id,
         )
         with open_db() as db:
-            return created(db, row, _profile)
+            return created(db, row, _profile, model=ProfileView)
+
+
+def __add_profiles_2(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
+    """Register one route."""
+
+    @app.put("/api/v1/import-profiles/{profile_id}", response_model=ProfileView)
+    def replace_profile(profile_id: UUID, body: ProfileDraft, request: Request) -> Response:
+        """Replace an import profile. Files that were read with it stay as they are.
+
+        Returns:
+            The updated profile, or a problem response.
+        """
+        if isinstance(user := require_user(request, open_db, settings, now), JSONResponse):
+            return user
+        with open_db() as db:
+            row = db.get(ImportProfile, profile_id)
+            if row is None:
+                return missing()
+            row.code, row.name, row.parser = body.code, body.name, body.parser
+            row.options, row.account_id = body.options, body.account_id
+            return saved(db, row, _profile, model=ProfileView)
+
+
+def __add_profiles_3(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
+    """Register one route."""
+
+    @app.delete("/api/v1/import-profiles/{profile_id}", status_code=204)
+    def delete_profile(profile_id: UUID, request: Request) -> Response:
+        """Delete an import profile. The imports that used it stay.
+
+        Returns:
+            An empty response, or a problem response.
+        """
+        if isinstance(user := require_user(request, open_db, settings, now), JSONResponse):
+            return user
+        with open_db() as db:
+            row = db.get(ImportProfile, profile_id)
+            if row is None:
+                return missing()
+            used = update(ImportBatch).where(ImportBatch.profile_id == profile_id)
+            db.execute(used.values(profile_id=None))
+            db.delete(row)
+            if commit(db) == "conflict":
+                return problem("conflict")
+        return finish(Response(status_code=204))
 
 
 def _profile(row: ImportProfile) -> dict[str, object]:
@@ -405,7 +477,7 @@ def _maps(db: DbSession, parsed: UUID | None, limit: int) -> list[LegacyLabelMap
 def __add_legacy_0(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.get("/api/v1/legacy-label-map")
+    @app.get("/api/v1/legacy-label-map", response_model=LegacyPage)
     def list_legacy(request: Request, limit: int = 50, cursor: str | None = None) -> Response:
         """List legacy label mappings.
 
@@ -413,14 +485,17 @@ def __add_legacy_0(app: FastAPI, settings: Settings, open_db: Opener, now: Clock
             One page of mappings, or a problem response.
         """
         return load_page(
-            Bound(request, open_db, settings, now), cursor, limit, Listing(_maps, _legacy)
+            Bound(request, open_db, settings, now),
+            cursor,
+            limit,
+            Listing(_maps, _legacy, LegacyPage),
         )
 
 
 def __add_legacy_1(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.post("/api/v1/legacy-label-map", status_code=201)
+    @app.post("/api/v1/legacy-label-map", status_code=201, response_model=LegacyView)
     def create_legacy(body: LegacyDraft, request: Request) -> Response:
         """Add a legacy mapping.
 
@@ -436,13 +511,16 @@ def __add_legacy_1(app: FastAPI, settings: Settings, open_db: Opener, now: Clock
             tag_ids=list(body.tag_ids),
         )
         with open_db() as db:
-            return created(db, row, _legacy)
+            return created(db, row, _legacy, model=LegacyView)
 
 
 def __add_legacy_2(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.patch("/api/v1/legacy-label-map/{mapping_id}")
+    @app.patch(
+        "/api/v1/legacy-label-map/{mapping_id}",
+        response_model=LegacyView,
+    )
     def patch_legacy(mapping_id: UUID, body: LegacyPatch, request: Request) -> Response:
         """Point a legacy mapping at a subcategory and tags.
 
@@ -459,13 +537,13 @@ def __add_legacy_2(app: FastAPI, settings: Settings, open_db: Opener, now: Clock
                 row.subcategory_id = body.subcategory_id
             if body.tag_ids is not None:
                 row.tag_ids = list(body.tag_ids)
-            return saved(db, row, _legacy)
+            return saved(db, row, _legacy, model=LegacyView)
 
 
 def __add_legacy_3(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.post("/api/v1/legacy-label-map:apply")
+    @app.post("/api/v1/legacy-label-map:apply", response_model=AppliedView)
     def apply_legacy(request: Request) -> Response:
         """Mark mapped rows as applied.
 
@@ -486,7 +564,7 @@ def __add_legacy_3(app: FastAPI, settings: Settings, open_db: Opener, now: Clock
             for row in pending:
                 row.applied = True
             db.commit()
-        return finish(JSONResponse({"applied": len(pending)}))
+        return send(AppliedView, {"applied": len(pending)})
 
 
 def _legacy(row: LegacyLabelMap) -> dict[str, object]:

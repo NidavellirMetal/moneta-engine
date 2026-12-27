@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from pydantic import ValidationError
-from sqlalchemy import Select, and_, or_, select, text, tuple_
+from sqlalchemy import Select, and_, func, or_, select, text, tuple_
 from sqlalchemy.orm import Session as DbSession
 from sqlalchemy.sql.elements import TextClause
 
@@ -14,7 +14,9 @@ from moneta.rules.sources import rule_names
 from moneta.staging.progress import summarised
 from moneta.staging.provenance import shown_explanation
 from moneta_contracts.api import AllocationDraft
+from moneta_contracts.fold import fold_label
 
+_WARNED = func.jsonb_extract_path_text(ImportRow.proposal, "possible_duplicate_of").is_not(None)
 _LIKE = str.maketrans({"\\": "\\\\", "%": "\\%", "_": "\\_"})
 
 
@@ -147,15 +149,10 @@ def _narrow(stmt: Select[ImportRow], flags: RowFlags) -> Select[ImportRow]:
     if flags.default_scope is not None:
         flag = "true" if flags.default_scope else "false"
         stmt = stmt.where(_equals(flag))
-    if flags.possible_duplicate is True:
-        stmt = stmt.where(
-            text(
-                "import_row.proposal->>'possible_duplicate_of' is not null "
-                "and import_row.proposal->>'possible_duplicate_of' <> 'null'"
-            )
-        )
+    if flags.possible_duplicate is not None:
+        stmt = stmt.where(_WARNED if flags.possible_duplicate else ~_WARNED)
     if flags.text:
-        pattern = f"%{flags.text.translate(_LIKE)}%"
+        pattern = f"%{fold_label(flags.text).translate(_LIKE)}%"
         stmt = stmt.where(_like(pattern))
     return stmt
 

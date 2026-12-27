@@ -11,9 +11,10 @@ from sqlalchemy.exc import IntegrityError
 from starlette.responses import JSONResponse, Response
 
 from moneta.errors import finish, problem, title_of
-from moneta.http import Clock, Opener, require_user
+from moneta.http import Clock, Opener, require_user, send
 from moneta.locks import lock_account
 from moneta.models import Account
+from moneta.schemas.imports import UploadedView
 from moneta.settings import Settings
 from moneta.staging.identity import identity_of, wrong_account
 from moneta.staging.profiles import csv_profile
@@ -30,6 +31,28 @@ from moneta_ingest.sniff import is_text, sniff
 
 # The client left before the answer, so nobody reads this status.
 _GONE = 499
+
+_UUID: dict[str, str] = {"type": "string", "format": "uuid"}
+# The form is documented here and read only by `read_form`, which bounds it. The body is not
+# marked required: the document had no body before, and the breaking-change check refuses a new
+# required one. A request without it is refused all the same.
+_FORM: dict[str, object] = {
+    "requestBody": {
+        "content": {
+            "multipart/form-data": {
+                "schema": {
+                    "type": "object",
+                    "required": ["account_id", "file"],
+                    "properties": {
+                        "account_id": _UUID,
+                        "file": {"type": "string", "format": "binary"},
+                        "profile_id": _UUID,
+                    },
+                }
+            }
+        },
+    }
+}
 
 
 @dataclass(frozen=True)
@@ -48,7 +71,12 @@ def add_upload_route(app: FastAPI, settings: Settings, open_db: Opener, now: Clo
     app.state.uploads = gate
     intake = _Intake(open_db, now, gate, settings.identifier_key)
 
-    @app.post("/api/v1/imports", status_code=201)
+    @app.post(
+        "/api/v1/imports",
+        status_code=201,
+        response_model=UploadedView,
+        openapi_extra=_FORM,
+    )
     async def upload(request: Request) -> Response:
         """Stage one file. The ledger is unchanged.
 
@@ -163,7 +191,7 @@ def _admit(intake: _Intake, file: Received) -> CsvProfile | JSONResponse | None:
             return _duplicate(prior)
         if file.profile_id is None:
             return None
-        found = csv_profile(db, file.profile_id)
+        found = csv_profile(db, file.profile_id, file.account_id)
     return problem(found) if isinstance(found, str) else found
 
 
@@ -197,7 +225,7 @@ def _stage(intake: _Intake, user_id: UUID, file: Received, parsed: ParsedStateme
             if found is None:
                 return problem("conflict", about="upload")
             return _duplicate(found)
-    return finish(JSONResponse(_view(staged), status_code=201))
+    return send(UploadedView, _view(staged), 201)
 
 
 def _busy() -> JSONResponse:

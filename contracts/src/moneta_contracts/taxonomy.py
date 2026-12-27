@@ -1,5 +1,6 @@
 """Household and taxonomy drafts."""
 
+from datetime import date
 from typing import Annotated
 from uuid import UUID
 
@@ -92,3 +93,23 @@ class AccountDraft(BaseModel):
     institution: Annotated[str, Field(min_length=1, max_length=40)]
     currency: CurrencyCode
     default_scope_code: Code | None = None
+
+
+class AccountPatch(BaseModel):
+    """The fields an account edit changes. A field that is left out keeps its value.
+
+    The first four can be left out but not be null. Their defaults are never stored.
+
+    `settlement_merchant_key` is the merchant key of the bank line that pays a card. The first
+    confirmed debit sets it, and null makes the next one set it again.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, Field(min_length=1, max_length=80, default_factory=str)]
+    kind: Annotated[AccountKind, Field(default_factory=lambda: AccountKind.CHECKING)]
+    institution: Annotated[str, Field(min_length=1, max_length=40, default_factory=str)]
+    currency: Annotated[CurrencyCode, Field(default_factory=str)]
+    default_scope_code: Code | None = None
+    closed_on: date | None = None
+    settlement_merchant_key: Annotated[str, Field(min_length=1, max_length=200)] | None = None

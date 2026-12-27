@@ -119,7 +119,8 @@ def test_account_answers(account: tuple[TestClient, str]) -> None:
     made = client.post(f"{_API}/accounts", json=draft, headers=csrf(client))
     row = _body(made)
     assert made.status_code == 201
-    assert row == draft | {"id": row["id"], "default_scope_id": None}
+    empty = ("default_scope_id", "identifier_last4", "closed_on", "settlement_merchant_key")
+    assert row == draft | {"id": row["id"]} | dict.fromkeys(empty)
     changed = draft | {"name": "Other card"}
     edited = client.patch(f"{_API}/accounts/{row['id']}", json=changed, headers=csrf(client))
     assert _body(edited) == row | {"name": "Other card"}

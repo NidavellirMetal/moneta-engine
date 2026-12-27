@@ -12,7 +12,10 @@ _Order = Annotated[list[UUID], Field(max_length=500)]
 
 
 class RuleBody(BaseModel):
-    """A new rule. Priority is omitted to place it last."""
+    """A new rule. Priority is omitted to place it last.
+
+    `suggestion_id` names the open suggestion that the rule answers, which is then accepted.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -24,6 +27,7 @@ class RuleBody(BaseModel):
     enabled: bool = True
     priority: int | None = None
     change_note: _Note | None = None
+    suggestion_id: UUID | None = None
 
 
 class RulePatch(BaseModel):

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The OpenAPI document declares the answers of the upload, import, inbox, job, model, reclassify, tag, merchant-alias, import-profile, and legacy-label routes, and the multipart form of `POST /api/v1/imports`. The JSON is the same.
 - A staged row holds its stored `explanation`: the deciding step, the rule and its name, the history count and share, and the model's best three.
 - An import, in the history and on its own, holds its `balance` check, the confidence `bands` of its pending rows, and `refresh_pending`. `GET /api/v1/staging/summary` holds the bands and the waiting refresh, for each batch and over all.
 - `POST /api/v1/imports` takes `profile_id`, a saved `generic_csv` profile, to read a CSV with other columns. An unknown profile is `404 not_found`, and a file it does not fit is `422 profile_mismatch`.
@@ -23,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A row of `GET /api/v1/transactions` holds its description, its parts, whether it is linked, and who confirmed it. A part names its beneficiary. The list states the `count` and `total_minor` of everything the filters match.
 - `POST /api/v1/transactions:bulk-update` takes `add_tags`, which keeps the tags a part already has. It is refused together with `tags`.
 - The image runs `worker`, `worker --check`, `db upgrade`, `db check`, `user create`, `user disable`, `user reset-password`, `migrate-legacy`, and `parity-report`. The README lists their exit codes. A password is read from standard input.
+- `seed-demo --synthetic NAME` fills an empty database with an invented household: a year of confirmed lines, card statements, one rule, and a month that waits in the inbox. It refuses a database that holds anything.
 - `legacy-check WORKBOOK` counts what a legacy workbook holds and compares its monthly columns with what the rows add up to. It needs no database and prints no description or amount.
 - `migrate-legacy` takes `--child CATEGORY` for each child's category, and `--show-names`.
 - `compose.yaml` starts the database, one upgrade run, the API, and the worker. `scripts/smoke-compose.sh` runs every command against a built image.
@@ -32,9 +34,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `GET /api/v1/categories/{id}/subcategories` lists the details of a category.
 - `GET` and `PUT /api/v1/settings/saved-views` keep names for the filters of a list, for each user.
 - `POST /api/v1/transactions` takes `allow_duplicate`, so two equal cash purchases on one day can both be registered.
+- `GET /api/v1/users` lists the sign-in users by id and display name, and `GET /api/v1/scopes/{id}/shares` lists the shares of a scope.
+- An account answers its `identifier_last4`, `closed_on`, and `settlement_merchant_key`.
+- `PUT` and `DELETE /api/v1/import-profiles/{id}` replace and delete a saved mapping. The imports that used it stay.
+- An edit of a staged purchase relabels its conversion fee at once and answers it in `followed`. A fee that a person edited keeps its labels.
+- A new rule takes `suggestion_id`. Saving it accepts the suggestion and links it to the rule.
 
 ### Fixed
 
+- An upload that names a saved profile of another account is refused as `422 profile_mismatch`. It was read with that mapping.
 - The running-balance check of a file that lists the newest line first flagged every line.
 - Past 50 000 lines the rule diagnostics and suggestions read the oldest lines and left out recent ones. They read the newest.
 - A tag with a space, an accent, or a capital could be created and then never used. Parts, rules, and bulk edits take a tag by its name, whatever its case.
@@ -61,6 +69,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The preview of a rule with a split template changed nothing. A split inside one scope no longer counts as a scope change.
 - The list of scope changes of a preview could end before the last one.
 - A rule run that failed half way could not be undone.
+- `PATCH /api/v1/accounts/{id}` needed every field and could not close an account. A field that is left out stays as it is.
+- The search of the transactions and of the inbox missed a word typed with other accents.
+- `possible_duplicate=false` was ignored in the inbox.
+- A rule suggestion stayed open after a rule or new lines had answered it. The next pass removes it, and a snoozed one stays.
+- A merchant alias, saved or imported, could hold a pattern that never matches, such as one with a lookahead. It is `422 invalid_regex`.
 
 ### Changed
 
@@ -73,6 +86,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The migration reads the database once and writes in batches, so a workbook of 11,000 rows is registered in seconds. Cash and card rows keep the scope and the label of their sheet.
 - `parity-report` adds cash and card rows to the totals of their scope.
 - The OpenAPI document declares the answers of the sign-in, probe, member, scope, account, and report routes, and the problem body with its list of codes. The answers are unchanged.
+- `POST /api/v1/rule-suggestions/{id}:accept` only returns the draft of the rule. The suggestion stays open until a rule is saved with its `suggestion_id`.
+- The OpenAPI document declares the query parameters of the rule, rule finding, rule suggestion, and rule run lists. A page size that is no number is `422 invalid_body` there, instead of ignored.
 - **Breaking:** `MONETA_TRUSTED_PROXY` is removed and startup refuses it. Set `MONETA_TRUSTED_PROXIES` to the addresses of the proxies. A bind outside the loopback needs that list and secure cookies.
 - With `MONETA_COOKIE_SECURE=false` the cookies are `moneta_session` and `moneta_csrf`, because a browser drops a `__Host-` cookie that is not Secure.
 - A file is parsed off the event loop, so other requests are answered meanwhile. One process takes four uploads and runs two parsers. Beyond that the answer is 503 `busy` with `Retry-After`.

@@ -1,0 +1,4 @@
+# The floor that the scheduled mutation run reads. The shared workflow cannot check out the private
+# guardrails, so this is a copy of mutation_score_min of the python profile.
+# scripts/check-threshold-drift.sh fails when the two differ.
+mutation_score_min: 70 # PY-TEST-005

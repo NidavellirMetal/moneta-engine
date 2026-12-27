@@ -75,16 +75,19 @@ def test_an_empty_template_is_rejected() -> None:
 
 
 def test_labels_travel_with_the_proposal() -> None:
-    """The draft keeps the template's scope, category, and tags."""
+    """The draft keeps the template's scope, category, beneficiary, and tags."""
+    child = "00000000-0000-0000-0000-000000000001"
     part = PercentPart.model_validate({
         "part": "percent",
         "bp": 10_000,
         "scope_code": "personal",
         "category_code": "casa",
+        "beneficiary_id": child,
         "tags": ["fuel"],
     })
     draft = apply_template(-400, [part])[0]
     assert draft.scope_code == "personal"
+    assert str(draft.beneficiary_id) == child
     assert draft.tags == ["fuel"]
     assert draft.amount_minor == -400
 

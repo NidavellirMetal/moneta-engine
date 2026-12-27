@@ -6,12 +6,21 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, Query, Request
+from pydantic import BaseModel
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
 from moneta.cursors import Cursors
 from moneta.errors import finish, problem, title_of
-from moneta.http import Clock, Opener, commit, page_size, read_place, require_user
+from moneta.http import Bound, Clock, Opener, commit, page_size, read_place, require_user, send
+from moneta.schemas.staging import (
+    ConfirmedView,
+    EditedRowView,
+    RowPage,
+    RowView,
+    SkippedView,
+    SummaryView,
+)
 from moneta.settings import Settings
 from moneta.staging.bodies import BulkConfirm, ConfirmBody, ProposalEdit, SkipBody
 from moneta.staging.confirm import confirm_many, confirm_one
@@ -91,7 +100,7 @@ def add_staging_routes(app: FastAPI, settings: Settings, open_db: Opener, now: C
 def _add_read(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the list and the summary."""
 
-    @app.get("/api/v1/staging/rows")
+    @app.get("/api/v1/staging/rows", response_model=RowPage)
     def list_inbox(
         request: Request,
         page: Annotated[_Page, Depends(_page)],
@@ -119,9 +128,9 @@ def _add_read(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> 
             items = row_views(db, rows)
         cursor = None if nxt is None else cursors.write(nxt)
         body = {"items": items, "next_cursor": cursor}
-        return finish(JSONResponse(body))
+        return send(RowPage, body)
 
-    @app.get("/api/v1/staging/summary")
+    @app.get("/api/v1/staging/summary", response_model=SummaryView)
     def inbox_summary(request: Request) -> Response:
         """Count pending rows by batch, scope, and month.
 
@@ -132,98 +141,75 @@ def _add_read(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> 
         if isinstance(user, JSONResponse):
             return user
         with open_db() as db:
-            return finish(JSONResponse(summary(db)))
+            return send(SummaryView, summary(db))
 
 
 def _add_write(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the mutations. Confirm is the only one that writes the ledger."""
 
-    @app.patch("/api/v1/staging/rows/{row_id}")
+    @app.patch("/api/v1/staging/rows/{row_id}", response_model=EditedRowView)
     def patch_row(row_id: UUID, body: ProposalEdit, request: Request) -> Response:
         """Replace a proposal before it is confirmed.
 
         Returns:
             The row, or a problem response.
         """
-        return _act(request, settings, open_db, now, lambda db, user: edit_row(db, row_id, body))
+        bound = Bound(request, open_db, settings, now)
+        return _act(bound, EditedRowView, lambda db, user: edit_row(db, row_id, body))
 
-    @app.post("/api/v1/staging/rows/{row_id}:confirm")
+    @app.post("/api/v1/staging/rows/{row_id}:confirm", response_model=ConfirmedView)
     def confirm_row(row_id: UUID, body: ConfirmBody, request: Request) -> Response:
         """Register one row, or its confirmation group, in the ledger.
 
         Returns:
             The transaction ids, or a refusal.
         """
+        bound = Bound(request, open_db, settings, now)
         return _act(
-            request,
-            settings,
-            open_db,
-            now,
-            lambda db, user: confirm_one(db, row_id, body, user, now()),
+            bound, ConfirmedView, lambda db, user: confirm_one(db, row_id, body, user, now())
         )
 
-    @app.post("/api/v1/staging:confirm")
+    @app.post("/api/v1/staging:confirm", response_model=ConfirmedView)
     def confirm_page(body: BulkConfirm, request: Request) -> Response:
         """Register a page of rows when the attestation matches.
 
         Returns:
             The transaction ids, or a refusal.
         """
-        return _act(
-            request,
-            settings,
-            open_db,
-            now,
-            lambda db, user: confirm_many(db, body, user, now()),
-        )
+        bound = Bound(request, open_db, settings, now)
+        return _act(bound, ConfirmedView, lambda db, user: confirm_many(db, body, user, now()))
 
-    @app.post("/api/v1/staging/rows:skip")
+    @app.post("/api/v1/staging/rows:skip", response_model=SkippedView)
     def skip(body: SkipBody, request: Request) -> Response:
         """Set rows aside without registering them.
 
         Returns:
             The count, or a problem response.
         """
-        return _act(
-            request,
-            settings,
-            open_db,
-            now,
-            lambda db, user: skip_rows(db, body, user, now()),
-        )
+        bound = Bound(request, open_db, settings, now)
+        return _act(bound, SkippedView, lambda db, user: skip_rows(db, body, user, now()))
 
-    @app.post("/api/v1/staging/rows/{row_id}:reopen")
+    @app.post("/api/v1/staging/rows/{row_id}:reopen", response_model=RowView)
     def reopen(row_id: UUID, request: Request) -> Response:
         """Return a skipped row to pending.
 
         Returns:
             The row, or a problem response.
         """
-        return _act(
-            request,
-            settings,
-            open_db,
-            now,
-            lambda db, user: reopen_row(db, row_id, user, now()),
-        )
+        bound = Bound(request, open_db, settings, now)
+        return _act(bound, RowView, lambda db, user: reopen_row(db, row_id, user, now()))
 
 
-def _act(
-    request: Request,
-    settings: Settings,
-    open_db: Opener,
-    now: Clock,
-    action: _Action,
-) -> Response:
+def _act(bound: Bound, model: type[BaseModel], action: _Action) -> Response:
     """Run one inbox mutation and commit it when it succeeded.
 
     Returns:
         The JSON result, or a problem response.
     """
-    user = require_user(request, open_db, settings, now)
+    user = require_user(bound.request, bound.open_db, bound.settings, bound.now)
     if isinstance(user, JSONResponse):
         return user
-    with open_db() as db:
+    with bound.open_db() as db:
         verdict = _call(action, db, UUID(user.id))
         if verdict.code is not None:
             db.rollback()
@@ -231,7 +217,7 @@ def _act(
         refused = commit(db)
     if refused is not None:
         return problem("conflict")
-    return finish(JSONResponse(verdict.body, status_code=verdict.status))
+    return send(model, verdict.body, verdict.status)
 
 
 def _call(action: _Action, db: DbSession, user_id: UUID) -> Verdict:

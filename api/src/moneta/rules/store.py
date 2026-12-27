@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session as DbSession
 
 from moneta.jobs.refresh import queue_open_batches
 from moneta.ledger.outcome import Outcome
-from moneta.models import Rule, RuleGroup, RuleStat
+from moneta.models import Rule, RuleGroup, RuleStat, RuleSuggestion
 from moneta.rules.actor import Actor
 from moneta.rules.bodies import RuleBody, RulePatch
 from moneta.rules.check import action_json, checked_action, checked_match
@@ -29,16 +29,19 @@ def create_rule(db: DbSession, actor: Actor, body: RuleBody, origin: str = "manu
     if isinstance(built, Outcome):
         return built
     match, action = built
-    if body.group_id is not None and db.get(RuleGroup, body.group_id) is None:
-        return Outcome(422, "rule_reference_invalid", {})
-    priority = _priority(db, body.priority)
+    priority = _place(db, body)
     if isinstance(priority, Outcome):
         return priority
+    answered = _suggestion(db, body.suggestion_id)
+    if isinstance(answered, Outcome):
+        return answered
     row = _new(actor, body, match, action, priority)
-    row.origin = origin
+    row.origin = origin if answered is None else "suggestion"
     db.add(row)
     if rejected(db):
         return Outcome(409, "conflict", {})
+    if answered is not None:
+        answered.status, answered.rule_id = "accepted", row.id
     db.add(RuleStat(rule_id=row.id))
     open_revision(db, row, actor, body.change_note, "create")
     queue_open_batches(db, actor.now)
@@ -231,6 +234,20 @@ def _fields(row: Rule, body: RulePatch) -> None:
         row.priority = body.priority
 
 
+def _suggestion(db: DbSession, chosen: UUID | None) -> RuleSuggestion | Outcome | None:
+    """Lock the suggestion that a new rule answers.
+
+    Returns:
+        The row, None when the rule names none, or a refusal when it is not open.
+    """
+    if chosen is None:
+        return None
+    row = db.get(RuleSuggestion, chosen, with_for_update=True)
+    if row is None or row.status != "open":
+        return Outcome(422, "rule_reference_invalid", {})
+    return row
+
+
 def _new(
     actor: Actor,
     body: RuleBody,
@@ -258,6 +275,17 @@ def _new(
         created_at=actor.now,
         updated_at=actor.now,
     )
+
+
+def _place(db: DbSession, body: RuleBody) -> int | Outcome:
+    """Check the group, and find the priority of a new rule.
+
+    Returns:
+        The priority, or a refusal.
+    """
+    if body.group_id is not None and db.get(RuleGroup, body.group_id) is None:
+        return Outcome(422, "rule_reference_invalid", {})
+    return _priority(db, body.priority)
 
 
 def _priority(db: DbSession, chosen: int | None) -> int | Outcome:

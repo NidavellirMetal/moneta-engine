@@ -64,11 +64,12 @@ The image entry point is `moneta`, so a command follows the image name. `alembic
 | `user create NAME` | Adds a person who can sign in | `DATABASE_URL`, a password on standard input |
 | `user disable NAME` | Stops a sign-in and ends the sessions of that user | `DATABASE_URL` |
 | `user reset-password NAME` | Replaces a password and ends the sessions of that user | `DATABASE_URL`, a password on standard input |
+| `seed-demo --synthetic NAME` | Fills an empty database with one user and a year of invented lines, to try the product. Refuses a database that holds a user, a member, an account, a file, or a line | `DATABASE_URL`, a password on standard input |
 | `migrate-legacy WORKBOOK` | Previews a legacy workbook, or registers it with `--apply --user NAME` | `DATABASE_URL`, the workbook |
 | `parity-report WORKBOOK` | Prints legacy and corrected monthly totals | The workbook only |
 | `legacy-check WORKBOOK` | Counts the rows, codes, and matching monthly columns of a legacy workbook. Prints no description or amount | The workbook only |
 
-`DATABASE_URL` has no default. `serve`, `worker`, `user`, and `migrate-legacy` do not run on a database that is not at head. `migrate-legacy` also takes `--cutoff YYYY-MM-DD`, `--member LABEL=NAME`, `--child CATEGORY` once for each child's category, `--show-names` to print the names that blocked a run, and `--dry-run`. A workbook is mounted into the container, read-only.
+`DATABASE_URL` has no default. `serve`, `worker`, `user`, `seed-demo`, and `migrate-legacy` do not run on a database that is not at head. `migrate-legacy` also takes `--cutoff YYYY-MM-DD`, `--member LABEL=NAME`, `--child CATEGORY` once for each child's category, `--show-names` to print the names that blocked a run, and `--dry-run`. A workbook is mounted into the container, read-only.
 
 A password is one line of 12 to 200 characters that is not the username. Only the newline at its end is removed. On a terminal the command prompts and does not show what is typed. An argument is never read as a password.
 

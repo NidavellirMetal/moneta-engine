@@ -5,15 +5,17 @@ from datetime import datetime
 from uuid import UUID
 
 from fastapi import FastAPI, Request
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
-from moneta.errors import finish, problem
-from moneta.http import Clock, Opener, commit, require_user
+from moneta.errors import problem
+from moneta.http import Bound, Clock, Opener, commit, require_user, send
 from moneta.jobs.queue import enqueue
 from moneta.ledger.outcome import Outcome
 from moneta.models import Job, ModelRun
+from moneta.schemas.model import JobView, ModelView
 from moneta.settings import Settings
 
 _Action = Callable[[DbSession], Outcome]
@@ -22,32 +24,34 @@ _Action = Callable[[DbSession], Outcome]
 def add_model_routes(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the model and job routes."""
 
-    @app.get("/api/v1/model")
+    @app.get("/api/v1/model", response_model=ModelView)
     def read_model(request: Request) -> Response:
         """Return the active run.
 
         Returns:
             The metrics, or a problem response.
         """
-        return _open(request, settings, open_db, now, _active)
+        return _open(Bound(request, open_db, settings, now), ModelView, _active)
 
-    @app.post("/api/v1/model:retrain", status_code=202)
+    @app.post("/api/v1/model:retrain", status_code=202, response_model=JobView)
     def queue_retrain(request: Request) -> Response:
         """Queue a retrain. The same queued request is returned again.
 
         Returns:
             The job, or a problem response.
         """
-        return _open(request, settings, open_db, now, lambda db: _queue(db, now()))
+        bound = Bound(request, open_db, settings, now)
+        return _open(bound, JobView, lambda db: _queue(db, now()))
 
-    @app.get("/api/v1/jobs/{job_id}")
+    @app.get("/api/v1/jobs/{job_id}", response_model=JobView)
     def read_job(job_id: UUID, request: Request) -> Response:
         """Return one job's status.
 
         Returns:
             The job, or a problem response.
         """
-        return _open(request, settings, open_db, now, lambda db: _status(db, job_id))
+        bound = Bound(request, open_db, settings, now)
+        return _open(bound, JobView, lambda db: _status(db, job_id))
 
 
 def _active(db: DbSession) -> Outcome:
@@ -84,35 +88,20 @@ def _status(db: DbSession, job_id: UUID) -> Outcome:
     return Outcome(200, None, _job(job))
 
 
-def _open(
-    request: Request,
-    settings: Settings,
-    open_db: Opener,
-    now: Clock,
-    action: _Action,
-) -> Response:
+def _open(bound: Bound, model: type[BaseModel], action: _Action) -> Response:
     """Run one read or queue and commit it.
 
     Returns:
-        The response.
+        The response, or a problem response.
     """
-    user = require_user(request, open_db, settings, now)
+    user = require_user(bound.request, bound.open_db, bound.settings, bound.now)
     if isinstance(user, JSONResponse):
         return user
-    return _inside(open_db, action)
+    with bound.open_db() as db:
+        return _sent(db, model, action(db))
 
 
-def _inside(open_db: Opener, action: _Action) -> Response:
-    """Open a session, run the action, and commit.
-
-    Returns:
-        The response.
-    """
-    with open_db() as db:
-        return _sent(db, action(db))
-
-
-def _sent(db: DbSession, outcome: Outcome) -> Response:
+def _sent(db: DbSession, model: type[BaseModel], outcome: Outcome) -> Response:
     """Commit a success. A refusal rolls back.
 
     Returns:
@@ -123,7 +112,7 @@ def _sent(db: DbSession, outcome: Outcome) -> Response:
         return problem(outcome.code, about="job")
     if commit(db) is not None:
         return problem("conflict", about="job")
-    return finish(JSONResponse(outcome.body, status_code=outcome.status))
+    return send(model, outcome.body, outcome.status)
 
 
 def _model(row: ModelRun) -> dict[str, object]:

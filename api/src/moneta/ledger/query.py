@@ -10,6 +10,7 @@ from sqlalchemy.sql import Select
 
 from moneta.cursors import Mark
 from moneta.models import Allocation, AllocationTag, Txn, TxnLink
+from moneta_contracts.fold import fold_label
 
 _LIKE = str.maketrans({"\\": "\\\\", "%": "\\%", "_": "\\_"})
 
@@ -151,14 +152,14 @@ def _words(stmt: Select[Txn], words: TxnText) -> Select[Txn]:
 
 
 def _text(stmt: Select[Txn], text: str | None) -> Select[Txn]:
-    """Match a folded description. The pattern is escaped.
+    """Match a folded description. The search is folded too, and escaped.
 
     Returns:
         The statement.
     """
     if text is None or text == "":
         return stmt
-    pattern = f"%{text.translate(_LIKE)}%"
+    pattern = f"%{fold_label(text).translate(_LIKE)}%"
     return stmt.where(Txn.description_norm.ilike(pattern, escape="\\"))
 
 

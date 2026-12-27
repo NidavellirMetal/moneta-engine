@@ -48,6 +48,22 @@ def test_a_preview_reports_each_problem(account: tuple[TestClient, str]) -> None
         assert "rule_invalid" in text
 
 
+def test_an_alias_pattern_is_checked_by_the_engine_that_runs_it(
+    account: tuple[TestClient, str],
+) -> None:
+    """A lookahead compiles in Python and never matches here, so the preview names it."""
+    alias: dict[str, object] = {
+        "pattern": "LOJA(?=X)",
+        "is_regex": True,
+        "canonical": "Canon Teste",
+        "priority": 0,
+    }
+    with _household(account) as (client, _name, _account_id):
+        status, text = _send(client, "preview", "rename", _document([], [], [], [alias]))
+        assert status == 200, text
+        assert "/merchant_aliases/0/pattern" in text
+
+
 def test_lint_and_suggestion_edges(account: tuple[TestClient, str]) -> None:
     """A manual lint, a bad cursor, a closed suggestion, and a second pass."""
     with _household(account) as (client, _name, _account_id):

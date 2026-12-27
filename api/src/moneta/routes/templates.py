@@ -4,14 +4,16 @@ from collections.abc import Callable
 from uuid import UUID
 
 from fastapi import FastAPI, Request
+from pydantic import BaseModel
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
 from moneta.errors import finish, problem
-from moneta.http import Bound, Clock, Listing, Opener, commit, load_page, require_user
+from moneta.http import Bound, Clock, Listing, Opener, commit, load_page, require_user, send
 from moneta.ledger.outcome import Outcome
 from moneta.rules.actor import Actor
 from moneta.rules.guard import as_response
+from moneta.schemas.templates import SplitPreview, TemplatePage, TemplateView
 from moneta.settings import Settings
 from moneta.templates.bodies import PreviewBody, TemplateBody, TemplatePatch
 from moneta.templates.preview import preview_template
@@ -35,7 +37,7 @@ def add_template_routes(app: FastAPI, settings: Settings, open_db: Opener, now: 
 def _add_reads(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the list and preview routes."""
 
-    @app.get("/api/v1/split-templates")
+    @app.get("/api/v1/split-templates", response_model=TemplatePage)
     def list_templates(request: Request, limit: int = 50, cursor: str | None = None) -> Response:
         """List saved splits.
 
@@ -43,31 +45,39 @@ def _add_reads(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) ->
             One page, or a problem response.
         """
         bound = Bound(request, open_db, settings, now)
-        return load_page(bound, cursor, limit, Listing(page, view))
+        return load_page(bound, cursor, limit, Listing(page, view, TemplatePage))
 
-    @app.post("/api/v1/split-templates:preview")
+    @app.post("/api/v1/split-templates:preview", response_model=SplitPreview)
     def post_preview(body: PreviewBody, request: Request) -> Response:
         """Apply a template to one amount. Nothing is registered.
 
         Returns:
             The proposed parts, or a problem response.
         """
-        return _run(request, settings, open_db, now, lambda db: preview_template(db, body))
+        return _run(
+            Bound(request, open_db, settings, now),
+            lambda db: preview_template(db, body),
+            SplitPreview,
+        )
 
 
 def _add_writes(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the create, update, and delete routes."""
 
-    @app.post("/api/v1/split-templates", status_code=201)
+    @app.post("/api/v1/split-templates", status_code=201, response_model=TemplateView)
     def post_template(body: TemplateBody, request: Request) -> Response:
         """Save a split. It does not register a line.
 
         Returns:
             The template, or a problem response.
         """
-        return _run(request, settings, open_db, now, lambda db: create_template(db, body))
+        return _run(
+            Bound(request, open_db, settings, now),
+            lambda db: create_template(db, body),
+            TemplateView,
+        )
 
-    @app.patch("/api/v1/split-templates/{template_id}")
+    @app.patch("/api/v1/split-templates/{template_id}", response_model=TemplateView)
     def patch_template(template_id: UUID, body: TemplatePatch, request: Request) -> Response:
         """Rename a template or replace its parts.
 
@@ -75,11 +85,9 @@ def _add_writes(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -
             The template, or a problem response.
         """
         return _run(
-            request,
-            settings,
-            open_db,
-            now,
+            Bound(request, open_db, settings, now),
             lambda db: update_template(db, template_id, body),
+            TemplateView,
         )
 
     @app.delete("/api/v1/split-templates/{template_id}", status_code=204)
@@ -98,35 +106,30 @@ def _add_writes(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -
             return signed
         actor = Actor(UUID(signed.id), now())
         return _run(
-            request,
-            settings,
-            open_db,
-            now,
+            Bound(request, open_db, settings, now),
             lambda db: delete_template(db, template_id, actor, disable=disable_rules),
         )
 
 
 def _run(
-    request: Request,
-    settings: Settings,
-    open_db: Opener,
-    now: Clock,
+    bound: Bound,
     action: _Action,
+    model: type[BaseModel] | None = None,
 ) -> Response:
     """Run one template change and commit it when it succeeded.
 
     Returns:
         The JSON result, or a problem response.
     """
-    signed = require_user(request, open_db, settings, now)
+    signed = require_user(bound.request, bound.open_db, bound.settings, bound.now)
     if isinstance(signed, JSONResponse):
         return signed
-    with open_db() as db:
+    with bound.open_db() as db:
         outcome = action(db)
-        return _done(db, outcome)
+        return _done(db, outcome, model)
 
 
-def _done(db: DbSession, outcome: Outcome) -> Response:
+def _done(db: DbSession, outcome: Outcome, model: type[BaseModel] | None) -> Response:
     """Commit a success. A refusal rolls the session back.
 
     Returns:
@@ -141,6 +144,6 @@ def _done(db: DbSession, outcome: Outcome) -> Response:
         return problem(code, about="template")
     if commit(db) is not None:
         return problem("conflict", about="template")
-    if outcome.status == 204:
+    if model is None:
         return finish(Response(status_code=204))
-    return finish(JSONResponse(outcome.body, status_code=outcome.status))
+    return send(model, outcome.body, outcome.status)

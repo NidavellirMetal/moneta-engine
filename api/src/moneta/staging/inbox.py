@@ -10,16 +10,17 @@ from moneta.models import ImportBatch, ImportRow
 from moneta.pipeline.document import proposal_digest
 from moneta.staging.bodies import ProposalEdit, SkipBody
 from moneta.staging.feedback import remember
+from moneta.staging.fees import carry_edit
 from moneta.staging.groups import leaves_a_member
 from moneta.staging.ledger import Verdict, close_batches
 from moneta.staging.review import row_views
 
 
 def edit_row(db: DbSession, row_id: UUID, body: ProposalEdit) -> Verdict:
-    """Replace the proposal and recompute its hash.
+    """Replace the proposal and recompute its hash. Its conversion fees follow.
 
     Returns:
-        The updated row, or a refusal.
+        The updated row with the fees that changed, or a refusal.
     """
     row = _pending(db, row_id)
     if isinstance(row, Verdict):
@@ -36,7 +37,8 @@ def edit_row(db: DbSession, row_id: UUID, body: ProposalEdit) -> Verdict:
     row.proposal = stored
     row.proposal_hash = digest
     row.edited = True
-    return Verdict(200, None, row_views(db, [row])[0])
+    edited, *fees = row_views(db, [row, *carry_edit(db, row, parts)])
+    return Verdict(200, None, {**edited, "followed": fees})
 
 
 def skip_rows(db: DbSession, body: SkipBody, user_id: UUID, now: datetime) -> Verdict:

@@ -26,6 +26,6 @@ class ShareView(View):
 
 
 class SharesResult(View):
-    """The shares that were stored."""
+    """Shares of one scope."""
 
     shares: list[ShareView]
