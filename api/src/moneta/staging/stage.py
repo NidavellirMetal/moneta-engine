@@ -21,6 +21,7 @@ from moneta.pipeline.subjects import Owner, Subject, of_line, owner_of
 from moneta.staging.decide import RowFate, fates
 from moneta.staging.identity import Identity
 from moneta.staging.migrated import already_migrated
+from moneta.staging.relink import queue_relink
 from moneta.staging.statements import store_statement
 from moneta_classify.link_model import ParentPart
 from moneta_contracts.statements import ParsedLine, ParsedStatement
@@ -83,6 +84,8 @@ def stage_file(
     stored = store_statement(db, account, batch, upload.statement)
     # A statement can explain a debit that already waits in another batch.
     queue_batches(db, open_batches(db) if stored else [batch.id], now)
+    if stored:
+        queue_relink(db, [batch.id], now)
     return StagedBatch(
         batch.id,
         _count(chosen, "pending"),
