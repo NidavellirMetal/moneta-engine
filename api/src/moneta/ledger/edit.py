@@ -16,6 +16,7 @@ from moneta.ledger.parts import prepared, store
 from moneta.ledger.view import detail
 from moneta.locks import lock_txns
 from moneta.models import Allocation, AllocationTag, AuditLog, Txn
+from moneta_contracts.enums import AllocationSource
 
 
 def edit_notes(
@@ -184,11 +185,14 @@ def _one(db: DbSession, txn_id: UUID, body: BulkUpdate, user_id: UUID, now: date
 
 
 def _row(db: DbSession, row: Allocation, body: BulkUpdate) -> str | None:
-    """Apply one bulk body to one part.
+    """Apply one bulk body to one part. A label that a person chose is `manual`, a tag is not.
 
     Returns:
         A problem code, or None.
     """
+    if (body.scope_code, body.category_code, body.subcategory_code) != (None, None, None):
+        row.source = AllocationSource.MANUAL.value
+        row.model_version, row.confidence = None, None
     code = _scope(db, row, body.scope_code)
     if code is not None:
         return code
