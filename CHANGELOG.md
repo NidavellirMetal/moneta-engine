@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A scope or category set by `POST /api/v1/transactions:bulk-update` is marked `manual`, so a rule run leaves the line alone unless `include_manual` is set. A tag changes no origin.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added
