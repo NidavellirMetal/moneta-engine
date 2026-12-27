@@ -21,12 +21,12 @@ def load_rows(
     start: date | None,
     account_ids: list[UUID] | None,
 ) -> tuple[list[Txn], bool]:
-    """Load at most one past the cap so truncation is visible.
+    """Load the newest lines, at most one past the cap so truncation is visible.
 
     Returns:
         The lines and whether the window was cut.
     """
-    stmt = select(Txn).order_by(Txn.id).limit(_CAP + 1)
+    stmt = select(Txn).order_by(Txn.value_date.desc(), Txn.id.desc()).limit(_CAP + 1)
     if start is not None:
         stmt = stmt.where(Txn.value_date >= start)
     if account_ids:
@@ -98,6 +98,7 @@ def pending_decided(db: DbSession, ruleset: CompiledRuleset) -> int:
         .join(ImportBatch, ImportRow.batch_id == ImportBatch.id)
         .join(Account, ImportBatch.account_id == Account.id)
         .where(ImportRow.status == "pending", ImportRow.edited.is_(False))
+        .order_by(ImportRow.value_date.desc().nulls_first(), ImportRow.id.desc())
         .limit(_CAP)
     )
     count = 0

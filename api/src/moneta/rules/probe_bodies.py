@@ -34,6 +34,6 @@ class TestBody(DraftBody):
     period: Literal["3m", "12m", "24m", "all"] | None = None
     account_ids: list[UUID] | None = None
     limit: Annotated[int, Field(ge=1, le=200)] = 50
-    cursor: UUID | None = None
+    cursor: str | None = None
     ad_hoc: AdHoc | None = None
     priority: int | None = None

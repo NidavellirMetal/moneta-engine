@@ -4,10 +4,11 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from pydantic import ValidationError
-from sqlalchemy import Select, select, text
+from sqlalchemy import Select, and_, or_, select, text, tuple_
 from sqlalchemy.orm import Session as DbSession
 from sqlalchemy.sql.elements import TextClause
 
+from moneta.cursors import Mark
 from moneta.models import ImportBatch, ImportRow
 from moneta_contracts.api import AllocationDraft
 
@@ -45,19 +46,19 @@ class RowFilter:
 def list_rows(
     db: DbSession,
     chosen: RowFilter,
-    cursor: UUID | None,
+    after: Mark | None,
     limit: int,
-) -> tuple[list[ImportRow], str | None]:
-    """Return one page, plus every other row that shares a confirmation group on it.
+) -> tuple[list[ImportRow], Mark | None]:
+    """Return one page, newest first, plus every other row of a confirmation group on it.
 
     Returns:
-        The rows and the cursor of the next page. The cursor is the last id of the
-        page window, before grouped siblings are added.
+        The rows, and the place the next page starts after. The place is the last row of
+        the page window, before grouped siblings are added.
     """
-    stmt = _ordered(_filtered(select(ImportRow).join(ImportBatch), chosen), cursor)
+    stmt = _ordered(_filtered(select(ImportRow).join(ImportBatch), chosen), after)
     window = list(db.scalars(stmt.limit(limit + 1)))
     page = window[:limit]
-    nxt = None if len(window) <= limit or not page else str(page[-1].id)
+    nxt = None if len(window) <= limit else Mark(page[-1].value_date, page[-1].id)
     return page + _siblings(db, page), nxt
 
 
@@ -170,15 +171,19 @@ def _scope_clause(scope_ids: tuple[UUID, ...]) -> TextClause:
     return clause.bindparams(scope_ids=list(scope_ids))
 
 
-def _ordered(stmt: Select[ImportRow], cursor: UUID | None) -> Select[ImportRow]:
-    """Order by id and start after the cursor.
+def _ordered(stmt: Select[ImportRow], after: Mark | None) -> Select[ImportRow]:
+    """Order newest first, a row without a date before every date, and start after `after`.
 
     Returns:
         The page statement.
     """
-    if cursor is not None:
-        stmt = stmt.where(ImportRow.id > cursor)
-    return stmt.order_by(ImportRow.id)
+    stmt = stmt.order_by(ImportRow.value_date.desc().nulls_first(), ImportRow.id.desc())
+    if after is None:
+        return stmt
+    if after.day is None:
+        undated = and_(ImportRow.value_date.is_(None), ImportRow.id < after.id)
+        return stmt.where(or_(undated, ImportRow.value_date.is_not(None)))
+    return stmt.where(tuple_(ImportRow.value_date, ImportRow.id) < tuple_(after.day, after.id))
 
 
 def _siblings(db: DbSession, page: list[ImportRow]) -> list[ImportRow]:

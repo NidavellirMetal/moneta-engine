@@ -9,8 +9,9 @@ from fastapi import Depends, FastAPI, Query, Request
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
+from moneta.cursors import BadCursor, Cursors
 from moneta.errors import finish, problem, title_of
-from moneta.http import Clock, Opener, commit, parse_cursor, require_user
+from moneta.http import Clock, Opener, commit, require_user
 from moneta.settings import Settings
 from moneta.staging.bodies import BulkConfirm, ConfirmBody, ProposalEdit, SkipBody
 from moneta.staging.confirm import confirm_many, confirm_one
@@ -73,8 +74,8 @@ def _flags(
         The flag query.
     """
     return _Flags(
-        tuple(account_ids or ()),
-        tuple(scope_ids or ()),
+        tuple(sorted(account_ids or ())),
+        tuple(sorted(scope_ids or ())),
         is_default_scope,
         possible_duplicate,
         q,
@@ -104,17 +105,20 @@ def _add_read(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> 
         user = require_user(request, open_db, settings, now)
         if isinstance(user, JSONResponse):
             return user
-        parsed, error = parse_cursor(page.cursor)
-        if error is not None:
-            return problem(error)
         chosen = RowFilter(
             RowQuery(page.batch_id, flags.account_ids, page.status),
             RowFlags(page.band, flags.scope_ids, flags.default_scope, flags.possible, flags.text),
         )
+        cursors = Cursors.of(settings.session_secret, "inbox", chosen)
+        try:
+            after = cursors.read(page.cursor)
+        except BadCursor:
+            return problem("invalid_cursor")
         bounded = min(max(page.limit, 1), 200)
         with open_db() as db:
-            rows, nxt = list_rows(db, chosen, parsed, bounded)
-        body = {"items": [row_view(row) for row in rows], "next_cursor": nxt}
+            rows, nxt = list_rows(db, chosen, after, bounded)
+        cursor = None if nxt is None else cursors.write(nxt)
+        body = {"items": [row_view(row) for row in rows], "next_cursor": cursor}
         return finish(JSONResponse(body))
 
     @app.get("/api/v1/staging/summary")

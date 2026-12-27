@@ -6,6 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session as DbSession
 
+from moneta.cursors import Cursors, Mark
 from moneta.models import Txn
 from moneta.rules.facts import txn_line
 from moneta.rules.flags import differs, matched_draft, proposed, scope_changed, shadowed
@@ -48,7 +49,8 @@ class ScanQuery:
     today: date
     account_ids: list[UUID] | None
     limit: int
-    cursor: UUID | None
+    after: Mark | None
+    cursors: Cursors
 
 
 def scan(db: DbSession, ruleset: CompiledRuleset, query: ScanQuery) -> dict[str, object]:
@@ -59,14 +61,14 @@ def scan(db: DbSession, ruleset: CompiledRuleset, query: ScanQuery) -> dict[str,
     """
     rows, truncated = load_rows(db, window_start(query.period, query.today), query.account_ids)
     sample, changes = _sample(db, rows, ruleset)
-    page, nxt = _page(sample, query.limit, query.cursor)
+    page, nxt = _page(sample, query.limit, query.after)
     return {
         "matched_count": len(sample),
         "changes_count": changes,
         "pending_matched_count": pending_decided(db, ruleset),
         "truncated": truncated,
         "sample": page,
-        "next_cursor": nxt,
+        "next_cursor": None if nxt is None else query.cursors.write(nxt),
     }
 
 
@@ -74,8 +76,8 @@ def _sample(
     db: DbSession,
     rows: list[Txn],
     ruleset: CompiledRuleset,
-) -> tuple[list[dict[str, object]], int]:
-    """Keep the lines the draft matches.
+) -> tuple[list[tuple[Mark, dict[str, object]]], int]:
+    """Keep the lines the draft matches, in the order they were read.
 
     Returns:
         The sample items and how many would change.
@@ -89,13 +91,13 @@ def _sample(
         ruleset,
         rule_names(db),
     )
-    items: list[dict[str, object]] = []
+    items: list[tuple[Mark, dict[str, object]]] = []
     changes = 0
     for row in rows:
         item, changed = _item(row, bag)
         if item is None:
             continue
-        items.append(item)
+        items.append((Mark(row.value_date, row.id), item))
         if changed:
             changes += 1
     return items, changes
@@ -134,32 +136,21 @@ def _item(row: Txn, bag: _Bag) -> tuple[dict[str, object] | None, bool]:
 
 
 def _page(
-    items: list[dict[str, object]],
+    items: list[tuple[Mark, dict[str, object]]],
     limit: int,
-    cursor: UUID | None,
-) -> tuple[list[dict[str, object]], str | None]:
-    """Slice the sample after the cursor.
+    after: Mark | None,
+) -> tuple[list[dict[str, object]], Mark | None]:
+    """Slice the sample, which is newest first, after a place in that order.
 
     Returns:
-        The page and the next cursor.
+        The page, and the place the next page starts after.
     """
-    start = _after(items, cursor)
-    chosen = items[start : start + limit]
-    if start + limit >= len(items) or not chosen:
-        return chosen, None
-    return chosen, str(chosen[-1]["id"])
+    left = [entry for entry in items if after is None or _behind(entry[0], after)]
+    chosen = left[:limit]
+    nxt = None if len(left) <= limit or not chosen else chosen[-1][0]
+    return [item for _mark, item in chosen], nxt
 
 
-def _after(items: list[dict[str, object]], cursor: UUID | None) -> int:
-    """The index just after the cursor.
-
-    Returns:
-        Zero when there is no cursor.
-    """
-    if cursor is None:
-        return 0
-    token = str(cursor)
-    for index, item in enumerate(items):
-        if item.get("id") == token:
-            return index + 1
-    return 0
+def _behind(mark: Mark, after: Mark) -> bool:
+    """Return whether a line sorts after a place: an older day, or a smaller id that day."""
+    return (mark.day or date.max, mark.id) < (after.day or date.max, after.id)

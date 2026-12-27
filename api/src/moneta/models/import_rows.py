@@ -55,6 +55,7 @@ class ImportRow(Base):
             text("id DESC"),
             postgresql_where=text("status = 'pending'"),
         ),
+        Index("ix_import_row_value_date_id", text("value_date DESC"), text("id DESC")),
         Index("ix_import_row_group_id", "group_id", postgresql_where=text("group_id IS NOT NULL")),
         Index("ix_import_row_batch_id_row_no", "batch_id", "row_no"),
         Index("ix_import_row_txn_id", "txn_id"),

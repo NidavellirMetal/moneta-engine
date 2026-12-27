@@ -42,7 +42,13 @@ def add_rule_probe_routes(app: FastAPI, settings: Settings, open_db: Opener, now
         Returns:
             The counts or the synthetic trace.
         """
-        return _read(request, settings, open_db, now, lambda db: test_draft(db, body, now().date()))
+        return _read(
+            request,
+            settings,
+            open_db,
+            now,
+            lambda db: test_draft(db, body, now().date(), settings.session_secret),
+        )
 
     @app.post("/api/v1/rules/from-transaction/{item_id}")
     def from_transaction(item_id: UUID, request: Request) -> Response:

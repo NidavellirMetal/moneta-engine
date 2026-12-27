@@ -3,13 +3,14 @@
 from datetime import date
 from uuid import uuid4
 
+from moneta.cursors import Mark
 from moneta.models import ImportRow
 from moneta.pipeline.subjects import Owner, of_rows
 from moneta.reading import uuid_of
 from moneta.rules.facts import sign_of, staged_of
 from moneta.rules.flags import differs, proposed, scope_changed, shadowed
 from moneta.rules.probe import _from_row, _proposal_part
-from moneta.rules.scan import _after, _page, window_start
+from moneta.rules.scan import _page, window_start
 from moneta.rules.scan_rows import current_parts, linked_ids, load_rows
 from moneta_classify.rule_eval import RuleResult, RuleTrace
 from moneta_contracts.rule_actions import ClassifyAction, TagAction
@@ -67,19 +68,16 @@ def test_a_category_change_is_not_a_scope_change() -> None:
 
 
 def test_a_cursor_pages_the_sample() -> None:
-    """A missing cursor, a hit, and a page that ends."""
-    token = uuid4()
-    items: list[dict[str, object]] = [{"id": str(token)}, {"id": "b"}]
-    assert _after(items, None) == 0
-    assert _after(items, uuid4()) == 0
-    assert _after(items, token) == 1
+    """A first page, a page after a place, and a page that ends."""
+    first, second = Mark(date(2026, 3, 2), uuid4()), Mark(date(2026, 3, 1), uuid4())
+    items: list[tuple[Mark, dict[str, object]]] = [(first, {"id": "a"}), (second, {"id": "b"})]
     page, nxt = _page(items, 1, None)
-    assert page == [{"id": str(token)}]
-    assert nxt == str(token)
-    only: list[dict[str, object]] = [{"id": str(token)}]
-    last, done = _page(only, 1, token)
-    assert last == []
+    assert page == [{"id": "a"}]
+    assert nxt == first
+    last, done = _page(items, 1, first)
+    assert last == [{"id": "b"}]
     assert done is None
+    assert _page(items, 1, second) == ([], None)
 
 
 def test_a_batch_id_must_be_a_uuid() -> None:
