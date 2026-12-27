@@ -10,8 +10,9 @@ from fastapi import Depends, FastAPI, Query, Request
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
+from moneta.cursors import BadCursor, Cursors, Mark
 from moneta.errors import finish, problem
-from moneta.http import Clock, Opener, commit, parse_cursor, require_user
+from moneta.http import Clock, Opener, commit, require_user
 from moneta.ledger.bodies import AllocationReplace, BulkUpdate, LinkBody, ManualEntry, NoteEdit
 from moneta.ledger.edit import bulk_update, edit_notes, replace_allocations
 from moneta.ledger.entry import add_link, manual_entry, remove_link
@@ -64,11 +65,11 @@ def _ids(
         The id query.
     """
     return TxnIds(
-        tuple(account_ids or ()),
-        tuple(scope_ids or ()),
-        tuple(category_ids or ()),
-        tuple(subcategory_ids or ()),
-        tuple(tag_ids or ()),
+        tuple(sorted(account_ids or ())),
+        tuple(sorted(scope_ids or ())),
+        tuple(sorted(category_ids or ())),
+        tuple(sorted(subcategory_ids or ())),
+        tuple(sorted(tag_ids or ())),
     )
 
 
@@ -78,8 +79,7 @@ class _Page:
 
     dates: TxnDates
     words: TxnText
-    cursor: UUID | None
-    error: str | None
+    cursor: str | None
     limit: int
 
 
@@ -94,8 +94,7 @@ def _page(
     Returns:
         The page query.
     """
-    parsed, error = parse_cursor(cursor)
-    return _Page(dates, words, parsed, error, limit)
+    return _Page(dates, words, cursor, limit)
 
 
 def _flags(
@@ -109,6 +108,21 @@ def _flags(
         The flag query.
     """
     return TxnFlags(source, has_split, linked)
+
+
+def _listed(
+    db: DbSession, chosen: TxnQuery, cursors: Cursors, after: Mark | None, limit: int
+) -> dict[str, object]:
+    """Read one page.
+
+    Returns:
+        The list document.
+    """
+    rows, nxt = list_txns(db, chosen, after, limit)
+    return {
+        "items": [item_view(row) for row in rows],
+        "next_cursor": None if nxt is None else cursors.write(nxt),
+    }
 
 
 def add_transaction_routes(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
@@ -136,13 +150,15 @@ def _add_read(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> 
         refused = _signed(request, settings, open_db, now)
         if refused is not None:
             return refused
-        if page.error is not None:
-            return problem(page.error)
         chosen = TxnQuery(page.dates, page.words, ids, flags)
+        cursors = Cursors.of(settings.session_secret, "transactions", chosen)
+        try:
+            after = cursors.read(page.cursor)
+        except BadCursor:
+            return problem("invalid_cursor")
         bounded = min(max(page.limit, 1), 200)
         with open_db() as db:
-            rows, nxt = list_txns(db, chosen, page.cursor, bounded)
-        body = {"items": [item_view(row) for row in rows], "next_cursor": nxt}
+            body = _listed(db, chosen, cursors, after, bounded)
         return finish(JSONResponse(body))
 
     @app.get("/api/v1/transactions/{txn_id}")
