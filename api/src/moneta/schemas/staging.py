@@ -137,6 +137,12 @@ class RowView(View):
     explanation: ExplanationView | None
 
 
+class EditedRowView(RowView):
+    """An edited line, and the conversion fees that took over its labels."""
+
+    followed: list[RowView]
+
+
 class RowPage(Page[RowView]):
     """One page of the inbox."""
 

@@ -1900,6 +1900,109 @@
         }
       }
     },
+    "/api/v1/import-profiles/{profile_id}": {
+      "put": {
+        "summary": "Replace Profile",
+        "description": "Replace an import profile. Files that were read with it stay as they are.\n\nReturns:\n    The updated profile, or a problem response.",
+        "operationId": "replace_profile_api_v1_import_profiles__profile_id__put",
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Profile",
+        "description": "Delete an import profile. The imports that used it stay.\n\nReturns:\n    An empty response, or a problem response.",
+        "operationId": "delete_profile_api_v1_import_profiles__profile_id__delete",
+        "parameters": [
+          {
+            "name": "profile_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Profile Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/legacy-label-map": {
       "get": {
         "summary": "List Legacy",
@@ -2671,7 +2774,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RowView"
+                  "$ref": "#/components/schemas/EditedRowView"
                 }
               }
             }
@@ -5952,17 +6055,37 @@
       }
     },
     "/api/v1/reclassify-runs": {
-      "get": {
-        "summary": "Listed",
-        "description": "List previews.\n\nReturns:\n    One page.",
-        "operationId": "listed_api_v1_reclassify_runs_get",
+      "post": {
+        "summary": "Preview",
+        "description": "Store a preview. Registered lines are not changed.\n\nReturns:\n    The preview.",
+        "operationId": "preview_api_v1_reclassify_runs_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunBody"
+              }
+            }
+          }
+        },
         "responses": {
-          "200": {
+          "201": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RunPage"
+                  "$ref": "#/components/schemas/RunView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -5979,27 +6102,45 @@
           }
         }
       },
-      "post": {
-        "summary": "Preview",
-        "description": "Store a preview. Registered lines are not changed.\n\nReturns:\n    The preview.",
-        "operationId": "preview_api_v1_reclassify_runs_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RunBody"
-              }
+      "get": {
+        "summary": "Listed",
+        "description": "List previews.\n\nReturns:\n    One page.",
+        "operationId": "listed_api_v1_reclassify_runs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
             }
           },
-          "required": true
-        },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
         "responses": {
-          "201": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RunView"
+                  "$ref": "#/components/schemas/RunPage"
                 }
               }
             }
@@ -6093,6 +6234,44 @@
               "format": "uuid",
               "title": "Run Id"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "scope_change",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only the lines that would change scope.",
+              "default": false,
+              "title": "Scope Change"
+            },
+            "description": "Only the lines that would change scope."
           }
         ],
         "responses": {
@@ -7715,7 +7894,7 @@
           "canonical"
         ],
         "title": "AliasDraft",
-        "description": "A merchant rewrite. The pattern is stored, not compiled."
+        "description": "A merchant rewrite. A regular expression is in the RE2 syntax."
       },
       "AliasPage": {
         "properties": {
@@ -9410,6 +9589,122 @@
         ],
         "title": "DraftView",
         "description": "A prefilled rule. `several_parts` says that only the first part of a split was taken."
+      },
+      "EditedRowView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "batch_id": {
+            "type": "string",
+            "title": "Batch Id"
+          },
+          "row_no": {
+            "type": "integer",
+            "title": "Row No"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "parsed": {
+            "$ref": "#/components/schemas/StoredParsed"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoredProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proposal_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Hash"
+          },
+          "confidence_band": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Band"
+          },
+          "edited": {
+            "type": "boolean",
+            "title": "Edited"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplanationView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "followed": {
+            "items": {
+              "$ref": "#/components/schemas/RowView"
+            },
+            "type": "array",
+            "title": "Followed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "batch_id",
+          "row_no",
+          "status",
+          "skip_reason",
+          "group_id",
+          "parsed",
+          "proposal",
+          "proposal_hash",
+          "confidence_band",
+          "edited",
+          "explanation",
+          "followed"
+        ],
+        "title": "EditedRowView",
+        "description": "An edited line, and the conversion fees that took over its labels."
       },
       "EntryPage": {
         "properties": {

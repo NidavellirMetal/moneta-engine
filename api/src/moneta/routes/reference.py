@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import FastAPI, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
@@ -24,8 +24,9 @@ from moneta.http import (
     send,
 )
 from moneta.jobs.merchants import queue_recompute
-from moneta.models import ImportProfile, LegacyLabelMap, MerchantAlias, Tag
+from moneta.models import ImportBatch, ImportProfile, LegacyLabelMap, MerchantAlias, Tag
 from moneta.rules.actor import Actor
+from moneta.rules.check import bad_regex
 from moneta.rules.rename import Rename, rename_tag
 from moneta.schemas.reference import (
     AliasPage,
@@ -55,7 +56,7 @@ class TagDraft(BaseModel):
 
 
 class AliasDraft(BaseModel):
-    """A merchant rewrite. The pattern is stored, not compiled."""
+    """A merchant rewrite. A regular expression is in the RE2 syntax."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -253,6 +254,8 @@ def __add_aliases_1(app: FastAPI, settings: Settings, open_db: Opener, now: Cloc
         """
         if isinstance(user := require_user(request, open_db, settings, now), JSONResponse):
             return user
+        if body.is_regex and bad_regex(body.pattern):
+            return problem("invalid_regex")
         row = MerchantAlias(
             pattern=body.pattern,
             is_regex=body.is_regex,
@@ -277,6 +280,8 @@ def __add_aliases_2(app: FastAPI, settings: Settings, open_db: Opener, now: Cloc
         """
         if isinstance(user := require_user(request, open_db, settings, now), JSONResponse):
             return user
+        if body.is_regex and bad_regex(body.pattern):
+            return problem("invalid_regex")
         with open_db() as db:
             row = db.get(MerchantAlias, alias_id)
             if row is None:
@@ -330,6 +335,8 @@ def _add_profiles(app: FastAPI, settings: Settings, open_db: Opener, now: Clock)
     """Register the import-profile routes."""
     __add_profiles_0(app, settings, open_db, now)
     __add_profiles_1(app, settings, open_db, now)
+    __add_profiles_2(app, settings, open_db, now)
+    __add_profiles_3(app, settings, open_db, now)
 
 
 def _profiles(db: DbSession, parsed: UUID | None, limit: int) -> list[ImportProfile]:
@@ -383,6 +390,51 @@ def __add_profiles_1(app: FastAPI, settings: Settings, open_db: Opener, now: Clo
         )
         with open_db() as db:
             return created(db, row, _profile, model=ProfileView)
+
+
+def __add_profiles_2(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
+    """Register one route."""
+
+    @app.put("/api/v1/import-profiles/{profile_id}", response_model=ProfileView)
+    def replace_profile(profile_id: UUID, body: ProfileDraft, request: Request) -> Response:
+        """Replace an import profile. Files that were read with it stay as they are.
+
+        Returns:
+            The updated profile, or a problem response.
+        """
+        if isinstance(user := require_user(request, open_db, settings, now), JSONResponse):
+            return user
+        with open_db() as db:
+            row = db.get(ImportProfile, profile_id)
+            if row is None:
+                return missing()
+            row.code, row.name, row.parser = body.code, body.name, body.parser
+            row.options, row.account_id = body.options, body.account_id
+            return saved(db, row, _profile, model=ProfileView)
+
+
+def __add_profiles_3(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
+    """Register one route."""
+
+    @app.delete("/api/v1/import-profiles/{profile_id}", status_code=204)
+    def delete_profile(profile_id: UUID, request: Request) -> Response:
+        """Delete an import profile. The imports that used it stay.
+
+        Returns:
+            An empty response, or a problem response.
+        """
+        if isinstance(user := require_user(request, open_db, settings, now), JSONResponse):
+            return user
+        with open_db() as db:
+            row = db.get(ImportProfile, profile_id)
+            if row is None:
+                return missing()
+            used = update(ImportBatch).where(ImportBatch.profile_id == profile_id)
+            db.execute(used.values(profile_id=None))
+            db.delete(row)
+            if commit(db) == "conflict":
+                return problem("conflict")
+        return finish(Response(status_code=204))
 
 
 def _profile(row: ImportProfile) -> dict[str, object]:

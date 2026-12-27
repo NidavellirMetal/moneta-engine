@@ -15,6 +15,7 @@ from moneta.errors import finish, problem, title_of
 from moneta.http import Bound, Clock, Opener, commit, page_size, read_place, require_user, send
 from moneta.schemas.staging import (
     ConfirmedView,
+    EditedRowView,
     RowPage,
     RowView,
     SkippedView,
@@ -146,7 +147,7 @@ def _add_read(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> 
 def _add_write(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the mutations. Confirm is the only one that writes the ledger."""
 
-    @app.patch("/api/v1/staging/rows/{row_id}", response_model=RowView)
+    @app.patch("/api/v1/staging/rows/{row_id}", response_model=EditedRowView)
     def patch_row(row_id: UUID, body: ProposalEdit, request: Request) -> Response:
         """Replace a proposal before it is confirmed.
 
@@ -154,7 +155,7 @@ def _add_write(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) ->
             The row, or a problem response.
         """
         bound = Bound(request, open_db, settings, now)
-        return _act(bound, RowView, lambda db, user: edit_row(db, row_id, body))
+        return _act(bound, EditedRowView, lambda db, user: edit_row(db, row_id, body))
 
     @app.post("/api/v1/staging/rows/{row_id}:confirm", response_model=ConfirmedView)
     def confirm_row(row_id: UUID, body: ConfirmBody, request: Request) -> Response:

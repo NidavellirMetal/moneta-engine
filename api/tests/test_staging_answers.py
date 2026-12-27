@@ -9,6 +9,7 @@ from import_support import _EXTRA, _household
 from moneta.models import ImportRow
 from moneta.schemas.staging import (
     ConfirmedView,
+    EditedRowView,
     ExplanationView,
     LinkRef,
     ParsedView,
@@ -108,7 +109,7 @@ def _check_summary(summary: SummaryView, batch_id: str) -> None:
     assert sum(item.count for item in summary.scopes) >= 2
 
 
-def _edited(client: TestClient, row: RowView) -> RowView:
+def _edited(client: TestClient, row: RowView) -> EditedRowView:
     """Send the proposed parts back as a person's edit.
 
     Returns:
@@ -117,7 +118,7 @@ def _edited(client: TestClient, row: RowView) -> RowView:
     parts = [part.model_dump(mode="json") for part in _proposal(row).allocations]
     sent = client.patch(f"{_ROWS}/{row.id}", json={"allocations": parts}, headers=csrf(client))
     assert sent.status_code == 200, sent.text
-    return RowView.model_validate_json(sent.content)
+    return EditedRowView.model_validate_json(sent.content)
 
 
 def _check_confirm(client: TestClient, row: RowView) -> None:

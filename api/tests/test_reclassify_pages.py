@@ -26,18 +26,23 @@ def test_pages_and_a_bad_cursor(account: tuple[TestClient, str]) -> None:
         run_id = opened_run(client, account_id)
         one = client.get(f"/api/v1/reclassify-runs/{run_id}", headers=csrf(client))
         assert one.status_code == 200
-        listed = client.get("/api/v1/reclassify-runs?limit=nope", headers=csrf(client))
+        listed = client.get("/api/v1/reclassify-runs?limit=200", headers=csrf(client))
         assert listed.status_code == 200
         assert run_id in listed.text
         missing = client.get(f"/api/v1/reclassify-runs/{uuid4()}", headers=csrf(client))
         assert missing.status_code == 404
-        cursor = client.get("/api/v1/reclassify-runs?cursor=nope", headers=csrf(client))
-        assert cursor.status_code == 422
+        for odd in ("cursor=nope", "limit=nope"):
+            refused = client.get(f"/api/v1/reclassify-runs?{odd}", headers=csrf(client))
+            assert refused.status_code == 422, odd
         followed = client.get(f"/api/v1/reclassify-runs?cursor={run_id}", headers=csrf(client))
         assert followed.status_code == 200
+
+
+def test_the_items_of_an_unknown_run_are_not_found(account: tuple[TestClient, str]) -> None:
+    """The run is looked up before its lines."""
+    with _household(account) as (client, _name, _account_id):
         path = f"/api/v1/reclassify-runs/{uuid4()}/items"
-        missing_items = client.get(path, headers=csrf(client))
-        assert missing_items.status_code == 404
+        assert client.get(path, headers=csrf(client)).status_code == 404
 
 
 def test_an_item_page_can_start_later(account: tuple[TestClient, str]) -> None:

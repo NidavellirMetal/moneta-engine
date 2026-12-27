@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session as DbSession
 
 from moneta.models import Category, HouseholdMember, Scope, SplitTemplate, Subcategory, Tag
 from moneta_classify.rule_compile import compile_tree
+from moneta_classify.rule_regex import compile_regex
 from moneta_contracts.errors import ContractInvalid
 from moneta_contracts.rule_actions import ClassifyAction, SplitAction, TagAction
 from moneta_contracts.rules import parse_match
@@ -29,6 +30,15 @@ def errors_of(exc: ContractInvalid) -> list[dict[str, object]]:
         item["message"] = error.message
         found.append(item)
     return found
+
+
+def bad_regex(pattern: str) -> bool:
+    """Return whether the engine that runs the pattern refuses it."""
+    try:
+        compile_regex(pattern, "")
+    except ContractInvalid:
+        return True
+    return False
 
 
 def checked_match(

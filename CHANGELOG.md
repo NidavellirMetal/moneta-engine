@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `POST /api/v1/transactions` takes `allow_duplicate`, so two equal cash purchases on one day can both be registered.
 - `GET /api/v1/users` lists the sign-in users by id and display name, and `GET /api/v1/scopes/{id}/shares` lists the shares of a scope.
 - An account answers its `identifier_last4`, `closed_on`, and `settlement_merchant_key`.
+- `PUT` and `DELETE /api/v1/import-profiles/{id}` replace and delete a saved mapping. The imports that used it stay.
+- An edit of a staged purchase relabels its conversion fee at once and answers it in `followed`. A fee that a person edited keeps its labels.
 - A new rule takes `suggestion_id`. Saving it accepts the suggestion and links it to the rule.
 
 ### Fixed
@@ -68,9 +70,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The list of scope changes of a preview could end before the last one.
 - A rule run that failed half way could not be undone.
 - `PATCH /api/v1/accounts/{id}` needed every field and could not close an account. A field that is left out stays as it is.
-- The search of the transactions missed a word typed without its accents.
+- The search of the transactions and of the inbox missed a word typed with other accents.
+- `possible_duplicate=false` was ignored in the inbox.
 - A rule suggestion stayed open after a rule or new lines had answered it. The next pass removes it, and a snoozed one stays.
-- The import of rules accepted an alias pattern that could never match, such as one with a lookahead. It is `invalid_regex`.
+- A merchant alias, saved or imported, could hold a pattern that never matches, such as one with a lookahead. It is `422 invalid_regex`.
 
 ### Changed
 
@@ -84,7 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `parity-report` adds cash and card rows to the totals of their scope.
 - The OpenAPI document declares the answers of the sign-in, probe, member, scope, account, and report routes, and the problem body with its list of codes. The answers are unchanged.
 - `POST /api/v1/rule-suggestions/{id}:accept` only returns the draft of the rule. The suggestion stays open until a rule is saved with its `suggestion_id`.
-- The OpenAPI document declares the query parameters of the rule, rule finding, and rule suggestion lists.
+- The OpenAPI document declares the query parameters of the rule, rule finding, rule suggestion, and rule run lists. A page size that is no number is `422 invalid_body` there, instead of ignored.
 - **Breaking:** `MONETA_TRUSTED_PROXY` is removed and startup refuses it. Set `MONETA_TRUSTED_PROXIES` to the addresses of the proxies. A bind outside the loopback needs that list and secure cookies.
 - With `MONETA_COOKIE_SECURE=false` the cookies are `moneta_session` and `moneta_csrf`, because a browser drops a `__Host-` cookie that is not Secure.
 - A file is parsed off the event loop, so other requests are answered meanwhile. One process takes four uploads and runs two parsers. Beyond that the answer is 503 `busy` with `Retry-After`.

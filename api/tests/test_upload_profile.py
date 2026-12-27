@@ -6,10 +6,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete
 
 from auth_support import csrf, database
-from import_support import _CSV, _household
+from import_support import _CSV, _batches, _household
 from json_support import document
 from ledger_support import call, code_of
 from moneta.models import ImportBatch, ImportProfile
+from moneta.schemas.reference import ProfileView
 from report_support import kept
 from staging_flow import _rows
 
@@ -101,6 +102,22 @@ def test_a_csv_mapping_that_cannot_read_is_not_saved(account: tuple[TestClient, 
         body = _draft("generic_csv", dict(_OLD))
         status, text = call(client, "POST", "/api/v1/import-profiles", body)
         assert (status, code_of(text)) == (422, "invalid_body")
+
+
+def test_a_mapping_is_replaced_and_deleted(account: tuple[TestClient, str]) -> None:
+    """The imports that were read with it stay."""
+    with _household(account) as (client, _name, account_id):
+        profile_id = _profile(client, _OPTIONS)
+        path = f"/api/v1/import-profiles/{profile_id}"
+        body = _draft("generic_csv", _OPTIONS)
+        status, text = call(client, "PUT", path, {**body, "account_id": account_id})
+        assert status == 200, text
+        saved = ProfileView.model_validate_json(text)
+        assert (saved.id, saved.code, saved.account_id) == (profile_id, body["code"], account_id)
+        assert _send(client, account_id, _OTHER, profile_id=profile_id)[0] == 201
+        sent = [call(client, "DELETE", path)[0], call(client, "DELETE", path)[0]]
+        assert [*sent, call(client, "PUT", path, body)[0]] == [204, 404, 404]
+        assert _batches(account_id) == 1
 
 
 def _beyond() -> dict[str, str]:
