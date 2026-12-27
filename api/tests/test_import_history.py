@@ -56,15 +56,14 @@ def test_two_files_page_without_overlap(account: tuple[TestClient, str]) -> None
 
 
 def test_an_unknown_batch_and_cursor_are_refused(account: tuple[TestClient, str]) -> None:
-    """A missing id is 404 and a bad cursor is 422."""
+    """A missing id is 404 and a cursor the list did not write is 422."""
     with _household(account) as (client, _username, created):
         missing = client.get(f"/api/v1/imports/{uuid4()}")
         bad = client.get(f"/api/v1/imports?account_id={created}&cursor=nope")
-        empty = client.get(f"/api/v1/imports?account_id={created}&cursor={uuid4()}")
+        other = client.get(f"/api/v1/imports?account_id={created}&cursor={uuid4()}")
         assert missing.status_code == 404
         assert bad.status_code == 422
-        assert empty.status_code == 200
-        assert '"items":[]' in str(empty.text)
+        assert other.status_code == 422
 
 
 def test_a_stored_period_is_an_iso_date(account: tuple[TestClient, str]) -> None:

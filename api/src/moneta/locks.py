@@ -5,7 +5,8 @@
 3. `txn`, by id.
 4. `setting`, by key.
 5. `job`, by dedupe key.
-6. `model_run`.
+6. `rule_stat`, by rule id.
+7. `model_run`.
 
 A transaction may skip a step. It never goes back to an earlier one.
 

@@ -43,6 +43,18 @@ def sniff(data: bytes) -> FileKind:
     return _csv_kind(data)
 
 
+def is_text(data: bytes) -> bool:
+    """Return whether the bytes are neither a known binary kind nor hold a NUL.
+
+    A saved CSV mapping chooses its own delimiter, so `sniff` cannot judge such a file.
+
+    Returns:
+        True when a text parser may read them.
+    """
+    binary = data.startswith((b"%PDF-", _OLE, b"PK\x03\x04"))
+    return not binary and b"\x00" not in data
+
+
 def _zip_kind(data: bytes) -> FileKind:
     names = _zip_names(data)
     content_types = "[Content_Types].xml" in names

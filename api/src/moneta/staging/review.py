@@ -10,6 +10,9 @@ from sqlalchemy.sql.elements import TextClause
 
 from moneta.cursors import Mark
 from moneta.models import ImportBatch, ImportRow
+from moneta.rules.sources import rule_names
+from moneta.staging.progress import summarised
+from moneta.staging.provenance import shown_explanation
 from moneta_contracts.api import AllocationDraft
 
 _LIKE = str.maketrans({"\\": "\\\\", "%": "\\%", "_": "\\_"})
@@ -78,14 +81,23 @@ def summary(db: DbSession) -> dict[str, object]:
         _add(months, month, _amount(row))
         for scope_code, part_total in _scope_totals(row).items():
             _add(scopes, scope_code, part_total)
-    return {
-        "batches": _rows(batches, "batch_id"),
+    return summarised(db, _rows(batches, "batch_id")) | {
         "scopes": _rows(scopes, "scope_code"),
         "months": _rows(months, "month"),
     }
 
 
-def row_view(row: ImportRow) -> dict[str, object]:
+def row_views(db: DbSession, rows: list[ImportRow]) -> list[dict[str, object]]:
+    """Copy rows for the review inbox, reading the rule names once.
+
+    Returns:
+        The row documents.
+    """
+    names = rule_names(db)
+    return [_row_view(row, names) for row in rows]
+
+
+def _row_view(row: ImportRow, names: dict[str, str]) -> dict[str, object]:
     """Copy the fields the review inbox shows.
 
     Returns:
@@ -103,6 +115,7 @@ def row_view(row: ImportRow) -> dict[str, object]:
         "proposal_hash": None if row.proposal_hash is None else row.proposal_hash.hex(),
         "confidence_band": row.confidence_band,
         "edited": row.edited,
+        "explanation": shown_explanation(row, names),
     }
 
 

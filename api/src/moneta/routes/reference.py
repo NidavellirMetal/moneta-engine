@@ -4,7 +4,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import FastAPI, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
@@ -27,8 +27,10 @@ from moneta.models import ImportProfile, LegacyLabelMap, MerchantAlias, Tag
 from moneta.rules.actor import Actor
 from moneta.rules.rename import Rename, rename_tag
 from moneta.settings import Settings
+from moneta.staging.profiles import CSV_PARSER
 from moneta_contracts.enums import TagKind
 from moneta_contracts.rules import Code
+from moneta_contracts.statements import CsvProfile
 
 
 class TagDraft(BaseModel):
@@ -52,15 +54,26 @@ class AliasDraft(BaseModel):
 
 
 class ProfileDraft(BaseModel):
-    """A saved parser. Options are string pairs."""
+    """A saved parser. The options of `generic_csv` are a column mapping."""
 
     model_config = ConfigDict(extra="forbid")
 
     code: Code
     name: Annotated[str, Field(min_length=1, max_length=80)]
     parser: Annotated[str, Field(min_length=1, max_length=40)]
-    options: dict[str, str] = {}
+    options: dict[str, object] = {}
     account_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def a_mapping_can_read(self) -> "ProfileDraft":
+        """Refuse a CSV profile that the parser could not use.
+
+        Returns:
+            This draft.
+        """
+        if self.parser == CSV_PARSER:
+            CsvProfile.model_validate(self.options)
+        return self
 
 
 class LegacyDraft(BaseModel):
@@ -89,18 +102,6 @@ def add_reference_routes(app: FastAPI, settings: Settings, open_db: Opener, now:
     _add_aliases(app, settings, open_db, now)
     _add_profiles(app, settings, open_db, now)
     _add_legacy(app, settings, open_db, now)
-
-
-def _options(raw: dict[str, str]) -> dict[str, object]:
-    """Copy string options into the JSON column.
-
-    Returns:
-        The stored options.
-    """
-    stored: dict[str, object] = {}
-    for key, value in raw.items():
-        stored[key] = value
-    return stored
 
 
 def _add_tags(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
@@ -357,7 +358,7 @@ def __add_profiles_1(app: FastAPI, settings: Settings, open_db: Opener, now: Clo
             code=body.code,
             name=body.name,
             parser=body.parser,
-            options=_options(body.options),
+            options=body.options,
             account_id=body.account_id,
         )
         with open_db() as db:

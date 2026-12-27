@@ -34,11 +34,12 @@ def card_status(debited: int, settlement: int | None) -> tuple[str, int]:
     """Compare a statement debit with the linked bank line.
 
     Returns:
-        The status and the difference. A missing line keeps the whole debit.
+        The status and the difference. A missing line keeps the whole debit. With nothing to
+        debit, no line is needed.
     """
-    if settlement is None:
+    if settlement is None and debited:
         return "missing_statement", debited
-    difference = abs(settlement) - debited
+    difference = abs(settlement or 0) - debited
     if difference == 0:
         return "reconciled", 0
     return "amount_mismatch", difference

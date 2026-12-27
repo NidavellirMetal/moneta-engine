@@ -58,7 +58,7 @@ def read_items(
     if cursor is not None:
         stmt = stmt.where(ReclassifyItem.txn_id > cursor)
     if scope_only:
-        stmt = stmt.where(ReclassifyItem.after["scope_change"].as_boolean())
+        stmt = stmt.where(ReclassifyItem.after.contains({"scope_change": True}))
     rows = list(db.scalars(stmt.order_by(ReclassifyItem.txn_id).limit(limit + 1)))
     kept, nxt = next_cursor([row.txn_id for row in rows], limit)
     items = [_item(row) for row in rows[: len(kept)]]

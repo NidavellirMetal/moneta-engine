@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A staged row holds its stored `explanation`: the deciding step, the rule and its name, the history count and share, and the model's best three.
+- An import, in the history and on its own, holds its `balance` check, the confidence `bands` of its pending rows, and `refresh_pending`. `GET /api/v1/staging/summary` holds the bands and the waiting refresh, for each batch and over all.
+- `POST /api/v1/imports` takes `profile_id`, a saved `generic_csv` profile, to read a CSV with other columns. An unknown profile is `404 not_found`, and a file it does not fit is `422 profile_mismatch`.
+- A rule counts the confirmations that kept its proposal and those where a person changed it, and a later change of the labels or amounts of its line. Notes and tags count as neither. A reverted import takes its counts back.
+- The `high_override` finding names the three corrections that people made most often.
+- Two equal corrections of a merchant and sign open a rule suggestion, unless an active rule already gives that label or the pair is dismissed or snoozed.
+- A card statement with nothing to debit reads as reconciled and takes no debit.
 - `GET /api/v1/statements` and `/statements/{id}` list card statements with their totals, what is registered and what still waits, the debit, and a status.
 - `PUT` and `DELETE /api/v1/statements/{id}/settlement` set and remove the debit of a statement by hand. A removed debit is not linked again by itself.
 - `GET /api/v1/cashback/programs`, `PATCH /api/v1/cashback/programs/{id}`, and `GET /api/v1/cashback/entries`. A card has one programme.
@@ -28,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The running-balance check of a file that lists the newest line first flagged every line.
+- Past 50 000 lines the rule diagnostics and suggestions read the oldest lines and left out recent ones. They read the newest.
 - A tag with a space, an accent, or a capital could be created and then never used. Parts, rules, and bulk edits take a tag by its name, whatever its case.
 - A new code for a subcategory, and a new name for a tag, left rules and split templates with the old one. A merge of subcategories left the split templates. All of them follow now, and the waiting rows are proposed again.
 - The member report applied the joint share of the last day to every month. Each month now uses the share in force at its end, as the settlement does.
@@ -55,6 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The options of a `generic_csv` import profile are the column mapping the parser reads; other options are `422 invalid_body`. A profile that 0.1.0 saved does not work: create it again.
+- `GET /api/v1/imports` takes the opaque cursor of the other lists. A batch id as a cursor, or a cursor of another account filter, is `422 invalid_cursor`.
 - A second equal cash line answers `duplicate_line` instead of `conflict`.
 - The preview of the whole ruleset runs the rules and the history, not the model, which only the worker holds.
 - `GET /api/v1/transactions` and `GET /api/v1/staging/rows` list the newest value date first; a staged row without one comes before the dated rows. Their cursors, and the cursor of `POST /api/v1/rules:test`, are opaque and tied to the filters: an older cursor, an edited one, or one of another request is `422 invalid_cursor`.

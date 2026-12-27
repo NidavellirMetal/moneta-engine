@@ -14,7 +14,7 @@ _CAP = 50_000
 
 
 def observed(db: DbSession, since: date) -> list[ObservedLine]:
-    """Load confirmed lines on or after `since`, oldest first, up to the scan cap.
+    """Load the newest confirmed lines on or after `since`, up to the scan cap, oldest first.
 
     Returns:
         The lines. A missing account is skipped.
@@ -23,11 +23,11 @@ def observed(db: DbSession, since: date) -> list[ObservedLine]:
         select(Txn, Account.kind)
         .join(Account, Account.id == Txn.account_id)
         .where(Txn.value_date >= since, Txn.confirmed_at.is_not(None))
-        .order_by(Txn.value_date, Txn.id)
+        .order_by(Txn.value_date.desc(), Txn.id.desc())
         .limit(_CAP)
     )
     found: list[ObservedLine] = []
-    for txn, kind in db.execute(stmt):
+    for txn, kind in reversed(db.execute(stmt).all()):
         found.append(ObservedLine(txn_line(txn, str(kind)), _structure(db, txn.id)))
     return found
 

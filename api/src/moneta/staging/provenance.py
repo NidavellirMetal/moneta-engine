@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from moneta.models import ImportRow
+from moneta.rules.row_labels import PROPOSED, changed
 from moneta_classify.pipeline_types import Explanation, PipelineProposal
 
 
@@ -75,6 +76,29 @@ def _guess_of(detail: Explanation) -> dict[str, object]:
     return found
 
 
+def shown_explanation(row: ImportRow, names: dict[str, str]) -> dict[str, object] | None:
+    """Return the stored explanation as the inbox shows it.
+
+    The rule that decided is named, and a row a person edited leads with that.
+
+    Args:
+        row: The staged row.
+        names: Rule names by id.
+
+    Returns:
+        The explanation, or None when none was stored.
+    """
+    shown = {key: value for key, value in (row.explanation or {}).items() if key != PROPOSED}
+    if not shown:
+        return None
+    rule_id = _text(shown.get("rule_id"))
+    if rule_id is not None:
+        shown["rule_name"] = names.get(rule_id)
+    if row.edited:
+        shown["step"] = "manual"
+    return shown
+
+
 def provenance_of(row: ImportRow) -> Provenance:
     """Read what a confirmation copies to the allocations.
 
@@ -84,7 +108,7 @@ def provenance_of(row: ImportRow) -> Provenance:
         The provenance, empty when the row has none.
     """
     why = row.explanation or {}
-    source = (row.proposal or {}).get("source")
+    source = _source(row, why)
     if source == "model":
         return Provenance(model_version=_text(why.get("model_version")))
     rule_id = _text(why.get("rule_id"))
@@ -92,6 +116,18 @@ def provenance_of(row: ImportRow) -> Provenance:
     if source != "rule" or rule_id is None or not isinstance(version, int):
         return Provenance()
     return Provenance(UUID(rule_id), version)
+
+
+def _source(row: ImportRow, why: dict[str, object]) -> object:
+    """Return what proposed the labels the row has now.
+
+    An edit that changed no label or amount leaves them to whatever proposed them.
+
+    Returns:
+        The source.
+    """
+    source = (row.proposal or {}).get("source")
+    return why.get("step") if source == "manual" and not changed(row) else source
 
 
 def _text(value: object) -> str | None:

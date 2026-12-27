@@ -9,9 +9,10 @@ from moneta.locks import lock_rows
 from moneta.models import ImportBatch, ImportRow
 from moneta.pipeline.document import proposal_digest
 from moneta.staging.bodies import ProposalEdit, SkipBody
+from moneta.staging.feedback import remember
 from moneta.staging.groups import leaves_a_member
 from moneta.staging.ledger import Verdict, close_batches
-from moneta.staging.review import row_view
+from moneta.staging.review import row_views
 
 
 def edit_row(db: DbSession, row_id: UUID, body: ProposalEdit) -> Verdict:
@@ -25,6 +26,7 @@ def edit_row(db: DbSession, row_id: UUID, body: ProposalEdit) -> Verdict:
         return row
     parts = [part.model_dump(mode="json") for part in body.allocations]
     digest = proposal_digest(parts)
+    remember(row)
     stored = dict(row.proposal or {})
     stored["allocations"] = parts
     stored["hash"] = digest.hex()
@@ -34,7 +36,7 @@ def edit_row(db: DbSession, row_id: UUID, body: ProposalEdit) -> Verdict:
     row.proposal = stored
     row.proposal_hash = digest
     row.edited = True
-    return Verdict(200, None, row_view(row))
+    return Verdict(200, None, row_views(db, [row])[0])
 
 
 def skip_rows(db: DbSession, body: SkipBody, user_id: UUID, now: datetime) -> Verdict:
@@ -80,7 +82,7 @@ def reopen_row(db: DbSession, row_id: UUID, user_id: UUID, now: datetime) -> Ver
     if batch is not None and batch.status == "done":
         batch.status = "open"
         batch.done_at = None
-    return Verdict(200, None, row_view(row))
+    return Verdict(200, None, row_views(db, [row])[0])
 
 
 def _pending(db: DbSession, row_id: UUID) -> ImportRow | Verdict:

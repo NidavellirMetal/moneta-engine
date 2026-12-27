@@ -25,6 +25,7 @@ from moneta.staging.relink import queue_relink
 from moneta.staging.statements import store_statement
 from moneta_classify.link_model import ParentPart
 from moneta_contracts.statements import ParsedLine, ParsedStatement
+from moneta_ingest.balances import has_balances
 from moneta_ingest.fingerprint import NormalizedLine, normalize_lines
 
 _SECONDS = 10
@@ -49,6 +50,7 @@ class Upload:
     data: bytes
     statement: ParsedStatement
     identity: Identity | None = None
+    profile_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -187,6 +189,7 @@ def _batch(
     """
     return ImportBatch(
         account_id=account.id,
+        profile_id=upload.profile_id,
         file_sha256=hashlib.sha256(upload.data).digest(),
         file_name=upload.name,
         file_size=len(upload.data),
@@ -195,6 +198,7 @@ def _batch(
         period_end=upload.statement.period_end,
         status="open",
         stats=(upload.identity.stats() if upload.identity else {})
+        | _balance(upload.statement)
         | {
             "pending": _count(chosen, "pending"),
             "skipped": _count(chosen, "skipped"),
@@ -203,6 +207,17 @@ def _batch(
         created_by=user_id,
         created_at=now,
     )
+
+
+def _balance(statement: ParsedStatement) -> dict[str, object]:
+    """Keep the rows that break the running balance, when the file allows the check.
+
+    Returns:
+        The stats entry, or nothing.
+    """
+    if not has_balances(statement.lines):
+        return {}
+    return {"balance_mismatch": [note.row for note in statement.notes]}
 
 
 def _row(batch_id: UUID, item: _Staged, drafted: Drafted) -> dict[str, object]:
