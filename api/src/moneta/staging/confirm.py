@@ -13,6 +13,8 @@ from moneta.models import (
 )
 from moneta.pipeline.document import proposal_digest
 from moneta.staging.bodies import BulkConfirm, ConfirmBody, ConfirmItem
+from moneta.staging.cashback import record_cashback
+from moneta.staging.effects import accepted, prepare
 from moneta.staging.groups import leaves_a_member, members_of
 from moneta.staging.ledger import (
     Verdict,
@@ -52,6 +54,7 @@ def confirm_one(
     Returns:
         The new transaction ids, or a refusal.
     """
+    prepare(db, [row_id])
     row = lock_rows(db, [row_id]).get(row_id)
     if row is None:
         return _plain(404, "not_found")
@@ -72,6 +75,7 @@ def confirm_many(db: DbSession, body: BulkConfirm, user_id: UUID, now: datetime)
     Returns:
         The new transaction ids, or a refusal.
     """
+    prepare(db, [item.row_id for item in body.items])
     rows = _selected(db, body)
     if isinstance(rows, Verdict):
         return rows
@@ -96,6 +100,8 @@ def _register(db: DbSession, rows: list[ImportRow], actor: _Actor) -> Verdict:
             return txn_id
         written.append(str(txn_id))
     batch_ids = {row.batch_id for row in rows}
+    if not accepted(db, rows):
+        return _plain(409, "account_mismatch")
     close_batches(db, batch_ids, actor.now)
     after_confirm(db, actor.now, len(written), batch_ids)
     return Verdict(200, None, {"status": "confirmed", "txn_ids": written})
@@ -121,6 +127,7 @@ def _one(db: DbSession, row: ImportRow, actor: _Actor) -> UUID | Verdict:
     if refused is not None:
         return refused
     _claim_overlap(db, row, line, words, txn.id)
+    record_cashback(db, row, txn)
     mirrored = _mirror(db, txn, words, line, actor)
     if isinstance(mirrored, Verdict):
         return mirrored
@@ -242,6 +249,8 @@ def _drafts(row: ImportRow) -> list[AllocationDraft] | Verdict:
     parts = raw.get("allocations")
     if not isinstance(parts, list):
         return _plain(422, "invalid_body")
+    if any(isinstance(part, dict) and part.get("scope_code") is None for part in parts):
+        return _plain(422, "scope_required")
     try:
         drafts = [AllocationDraft.model_validate(part) for part in parts]
         check_allocations(_amount(row), drafts)

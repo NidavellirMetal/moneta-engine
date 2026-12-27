@@ -9,6 +9,7 @@ class TfidfVectorizer:
         analyzer: str = "word",
         ngram_range: tuple[int, int] = (1, 1),
         min_df: int = 1,
+        max_features: int | None = None,
         sublinear_tf: bool = False,
     ) -> None:
         """Store the vectorizer settings."""

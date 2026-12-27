@@ -55,7 +55,7 @@ def decide(
     """Apply linkers, rules, history, the model, then the account default.
 
     A refund that did not copy a purchase reads the merchant's purchases and stays at most
-    at medium.
+    at medium. So does a line that a model without the precision target labels.
 
     Returns:
         The proposal. It does not register the line.
@@ -93,7 +93,9 @@ def _unlinked(
         return found
     score = batch.scores.get(line.link.line_id)
     if score is not None:
-        return _model(line, score, result, ask)
+        proposal = _model(line, score, result, ask)
+        trusted = batch.data.model is not None and batch.data.model.trusted
+        return proposal if trusted else cap_at_medium(proposal, ask.threshold)
     return _fallback(line, result, ask)
 
 
@@ -167,7 +169,7 @@ def _history(
     Returns:
         A history proposal, or nothing when the merchant is too thin.
     """
-    query = _query(line)
+    query = history_query(line)
     hit = match_history(query, past.get((query.merchant_key, query.sign), ()))
     if hit is None:
         return None
@@ -218,7 +220,7 @@ def _fallback(line: PipelineLine, result: RuleResult, ask: Ask) -> PipelinePropo
     )
 
 
-def _query(line: PipelineLine) -> HistoryQuery:
+def history_query(line: PipelineLine) -> HistoryQuery:
     """Build the history query for one line.
 
     A refund asks for the merchant's purchases.

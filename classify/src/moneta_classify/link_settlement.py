@@ -22,7 +22,8 @@ def propose_settlements(
 ) -> list[SettlementProposal]:
     """Match card-settlement debits to statements. Each statement is used once.
 
-    A statement that names a card explains only the debit of that card.
+    A statement that names a card explains only the debit of that card. Until a card has a
+    debit name, a direct debit of exactly its statement's amount, when due, is proposed for it.
 
     Returns:
         One proposal per matching debit, earliest first.
@@ -30,33 +31,49 @@ def propose_settlements(
     rows = list(enumerate(lines))
     taken: set[str] = set()
     found: list[SettlementProposal] = []
-    for _index, line in _debits(rows, settlement_merchants):
-        found.append(_one(line, statements, taken))
+    for _index, line in _debits(rows, statements, settlement_merchants):
+        proposal = _one(line, statements, taken)
+        named = line.key.merchant_key in settlement_merchants
+        if named or proposal.status is Reconciliation.RECONCILED:
+            found.append(proposal)
     return found
 
 
 def _debits(
     rows: Sequence[tuple[int, LinkLine]],
+    statements: Sequence[StatementView],
     merchants: frozenset[str],
 ) -> list[tuple[int, LinkLine]]:
-    """Return settlement debits, earliest first.
+    """Return the debits that may settle a card, earliest first.
 
     Returns:
         The matching rows.
     """
-    chosen = [(index, line) for index, line in rows if _is_settlement(line, merchants)]
+    chosen = [(index, line) for index, line in rows if _is_settlement(line, statements, merchants)]
     return sorted(chosen, key=lambda item: (item[1].value_date, item[0]))
 
 
-def _is_settlement(line: LinkLine, merchants: frozenset[str]) -> bool:
-    """Return whether a line is a card account's settlement debit.
+def _is_settlement(
+    line: LinkLine,
+    statements: Sequence[StatementView],
+    merchants: frozenset[str],
+) -> bool:
+    """Return whether a line may be the settlement debit of a card.
 
     Returns:
-        True for a direct debit with one of those merchant keys.
+        True for a direct debit under a card's name, or of exactly the amount of a due
+        statement whose card has none yet.
     """
     if line.txn_type is not TxnType.DIRECT_DEBIT:
         return False
-    return line.key.merchant_key in merchants
+    if line.key.merchant_key in merchants:
+        return True
+    return any(
+        item.merchant_key is None
+        and item.amount_debited_minor == abs(line.amount_minor)
+        and near(item.due_date, line.value_date, _WINDOW)
+        for item in statements
+    )
 
 
 def _one(

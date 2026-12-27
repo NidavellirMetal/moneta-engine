@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The legacy workbook gave no row: the reader now follows the sheets and columns of the real workbook, and a sheet that is present but gives no row is an error.
 - The cashback of the old workbook is read as each programme writes it, and links to its purchase. Refunds in the cash and card sheets are kept, and a card line counts in the month of its value date.
 - A statement whose parsed result is larger than 64 KiB, about 300 lines, was reported as a timeout.
+- A ledger of about ten thousand lines never got a model. The fit took 28 minutes and the worker drops a job after 15. Another solver takes less than a minute, and the image no longer starts one thread for each processor of the host.
+- A model whose test lines miss the precision target of 0.97 could still mark a proposal as high confidence. Its proposals now stop at medium.
+- The model page showed that history answered no line. The share is now measured on the lines that the test period holds.
 
 ### Changed
 
@@ -68,6 +71,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A file is staged with a fixed number of database statements, and its rows are inserted together.
 - An alias pattern written as a regular expression runs in RE2. Backreferences and lookarounds no longer match.
 - An alias change also renames the merchant of pending rows, and queues their batches.
+- A card file stores its statement once for each account and period, and a confirmed line names it. Another open batch is refreshed, so a debit that already waits finds it.
+- Confirming a card line records the cashback printed for it. A purchase that already has a migrated cashback entry gets no second one.
+- A card line that the workbook migration registered is skipped as a duplicate, once, when the amount is equal and the day is at most three days away. A person can reopen it.
+- Confirming writes the fee and refund links that were proposed, whichever end is confirmed first.
+- A direct debit of exactly a due statement's amount is proposed as its settlement while the card has no debit name. Confirming it settles the statement and gives the card that name.
+- A merchant that was split in 30% of its confirmed lines is proposed with one label and `needs_split_hint`.
+- **Breaking:** a file whose account number belongs to another account, or a card statement chosen for an account that is not a credit card, is refused with 409 `account_mismatch`. The first confirmed line of a bank file gives its account the number, kept as a keyed hash and its last four characters.
 - `POST /api/v1/imports/{id}:reclassify` queues the refresh for the worker. `updated` counts the rows that will be recomputed, and `job_id` names the job, or is null when there is nothing to do.
 - A refresh in the worker scores with the fitted model. The explanation of each proposal is stored on the row: the step, the band, the rule, the history count and share, and the three leading scopes and categories of the model. It holds no statement text.
 - `GET /api/v1/transactions/{id}/explain` answers with what was stored for the line. A rule saved later is still named in `rule`, and does not change `step`. A line with nothing stored is read from rules and from 24 months of history.
@@ -84,6 +94,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A refresh no longer removes the `possible_duplicate_of` warning of a row.
 - `:reclassify` no longer replaces model proposals with the account default.
 - In a file of several years, an early refund no longer loses its purchase to newer purchases of the same merchant.
+- A worker without the active model no longer replaces model proposals with the account default.
+- In a file of several years, an early conversion fee no longer loses its purchase.
+- A refresh no longer fails for an account without a default scope. A part that only the default would place has a null `scope_code`, the proposal says `unresolved: scope_required`, and a confirmation is refused until a scope is chosen.
 - A rule on the account kind, or on the original currency, now gives the same proposal at import and at refresh.
 - A proposal is no longer stamped with a ruleset version newer than the rules it was made with.
 - A split template with fixed parts larger than a small line no longer fails the whole import.

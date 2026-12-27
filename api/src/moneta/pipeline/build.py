@@ -25,6 +25,8 @@ from moneta_contracts.rule_actions import SplitAction
 from moneta_contracts.templates import TemplatePart
 
 _FLOOR = Decimal("0.850")
+# Stands for the default scope of an account that has none. It is never stored.
+UNSET_SCOPE = "scope_unset_without_an_account_default"
 _PARTS: TypeAdapter[list[TemplatePart]] = TypeAdapter(list[TemplatePart])
 _NO_PARTS: Mapping[str, Sequence[ParentPart]] = MappingProxyType({})
 
@@ -85,7 +87,7 @@ def _pipe(subject: Subject, prior: frozenset[str]) -> PipelineLine:
         replace(link, fx=fx),
         sign_of(link.amount_minor),
         subject.owner.kind,
-        subject.owner.scope_code,
+        subject.owner.scope_code or UNSET_SCOPE,
     )
 
 

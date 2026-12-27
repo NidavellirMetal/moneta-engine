@@ -26,6 +26,7 @@ from moneta.models import (
 from moneta.reading import day_of
 from moneta.staging.decide import waiting_rows
 from moneta.staging.provenance import provenance_of
+from moneta.staging.statements import statement_of_batch
 from moneta_contracts.api import AllocationDraft
 
 
@@ -208,6 +209,7 @@ def _txn(db: DbSession, row: ImportRow, words: _Text, line: _Amounts, actor: _Ac
     return Txn(
         account_id=account_id,
         batch_id=row.batch_id,
+        statement_id=statement_of_batch(db, row.batch_id),
         booking_date=line.booking,
         value_date=line.value,
         description_raw=words.description,
