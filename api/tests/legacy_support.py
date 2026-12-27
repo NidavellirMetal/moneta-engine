@@ -11,6 +11,7 @@ from moneta.models import (
     Allocation,
     AppUser,
     CashbackEntry,
+    CashbackProgram,
     Category,
     HouseholdMember,
     ImportRow,
@@ -117,6 +118,9 @@ def curated_rows() -> tuple[tuple[object, ...], ...]:
 _TEXTS = ("COMPRA LOJA TESTE", "COMPRA LOJA CASA", "COMPRA LOJA OUTRA", "TAXA TESTE")
 
 
+_PROGRAMMES = ("cetelem", "curve", "plutus")
+
+
 _INCOMES = ("Rendimento teste", "Ordenado Mensal Conjunto")
 
 
@@ -129,7 +133,9 @@ def forget(db: Session) -> None:
         delete(TxnLink).where(or_(TxnLink.from_txn_id.in_(txn_ids), TxnLink.to_txn_id.in_(txn_ids)))
     )
     db.execute(delete(CashbackEntry).where(CashbackEntry.txn_id.in_(txn_ids)))
-    db.execute(delete(CashbackEntry).where(CashbackEntry.merchant.in_(_TEXTS)))
+    programmes = select(CashbackProgram.id).where(CashbackProgram.code.in_(_PROGRAMMES))
+    db.execute(delete(CashbackEntry).where(CashbackEntry.program_id.in_(programmes)))
+    db.execute(delete(CashbackProgram).where(CashbackProgram.code.in_(_PROGRAMMES)))
     db.execute(delete(Txn).where(Txn.confirmed_by.in_(owned)))
     db.execute(delete(LegacyOverlap).where(LegacyOverlap.description_norm.in_(_TEXTS)))
     db.execute(delete(SettlementAdjustment).where(SettlementAdjustment.label == "Ajuste teste"))

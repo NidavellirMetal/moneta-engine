@@ -11,11 +11,11 @@ from pipeline_support import session
 KIND = "reclassify_staging"
 
 
-def refreshed() -> None:
-    """Drop every other job, then run the waiting refreshes. Each one must succeed."""
+def refreshed(kind: str = KIND) -> None:
+    """Drop every other job, then run the waiting ones of this kind. Each one must succeed."""
     later = datetime.now(UTC) + timedelta(hours=1)
     with session() as db:
-        db.execute(delete(Job).where(Job.kind != KIND))
+        db.execute(delete(Job).where(Job.kind != kind))
         db.commit()
         while run_once(db, later) is not None:
             pass

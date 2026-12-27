@@ -19,7 +19,7 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | ME-007, ME-OPS-001, PYDEVOPS-001 | Pins, workflows, and the Wolfi image: on `main` after the foundation pull request |
 | ME-008 | Done. The HTTP edge, sign-in, uploads, and the CSV export |
 | ME-009 | Open. `compose.yaml`, its smoke test, and every command but `seed-demo` are in. The 0.1.0 image runs only `serve` |
-| ME-010 | Open. T2 and T4 are done. Import and refresh use every step. Confirm writes statements' settlement, cashback, and links (T5, first half); the statement and cashback routes and `recompute_links` are not done. The preview still builds its own input (T1), and T3, T6, T7 are not done |
+| ME-010 | Open. T2, T4, and T5 are done. Import and refresh use every step. The preview still builds its own input (T1), and T3, T6, T7 are not done |
 | ME-011 | Open. One error table and the typed base are in, with sign-in, probes, members, scopes, accounts, and reports typed. Transactions, the inbox, and the rule test are newest first with a signed cursor; the other lists still page by id |
 
 ## Commands
@@ -101,7 +101,9 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - Only the worker holds a fitted model (`jobs/memory.held`). A route must not score: `:reclassify` queues, and explain reads `import_row.explanation`. A test runs the queued refresh with `refresh_support.refreshed()`.
 - A card statement is stored at upload (`staging/statements.py`); its lines, cashback entries, and settlement follow at confirm. A statement row belongs to the batch of its file, so a writer holds that batch (`staging/effects.py`).
 - A card prints no account number: only the account kind is checked. Nothing else writes `account.settlement_merchant_key`; the first confirmed exact settlement does.
-- A debit confirmed before its statement is uploaded, including a migrated one, settles nothing yet (`recompute_links`, PR 8b).
+- `staging/relink.py` adds missing settlements and links after a confirmation or a card file. It never moves what exists; a person's removal is read from `audit_log` (`statement`/`unsettle`, `txn`/`unlink`). The workbook migration queues no such job: the next card file or confirmation settles migrated debits.
+- The statement page reads with a fixed number of queries (`test_statement_queries.py`).
+- The design's `parse_import` job is not built: a file is parsed in the request sandbox.
 - Tests with a card account use `statement_support.card_household`, which removes statements, cashback, and programmes.
 - An alias regex runs in RE2.
 - A list of dated lines orders by value date descending, then id, and takes its cursor from `moneta/cursors.py`. The cursor is signed with the session secret and tied to the list and the filters; put a filter's values in a fixed order before it is digested. The import history, the runs, and the other lists still page by id (`http.parse_cursor`). The worker's observed-value scan (`jobs/observed.py`) still takes the oldest 50 000 lines.
