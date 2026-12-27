@@ -11,14 +11,15 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Text, func, select, update
+from sqlalchemy import Text, cast, exists, func, select, update
 from sqlalchemy.orm import Session as DbSession
 
-from moneta.models import AuditLog, RuleStat
+from moneta.models import AuditLog, RuleStat, Txn
 
 HIT = "hit"
 OVERRIDE = "override"
 _ENTITY = "rule"
+_NAMED = 3
 
 
 @dataclass(frozen=True)
@@ -95,6 +96,30 @@ def withdraw(db: DbSession, txn_ids: Collection[UUID]) -> None:
     for rule_id in sorted({rule_id for rule_id, _action in found}):
         hits, changed = found.get((rule_id, HIT), 0), found.get((rule_id, OVERRIDE), 0)
         _add(db, rule_id, -hits, -changed)
+
+
+def common_corrections(db: DbSession) -> dict[str, tuple[str, ...]]:
+    """Read what people most often chose instead of each rule's proposal.
+
+    A correction of a line that was removed since does not count.
+
+    Returns:
+        At most three label sets for each rule id, most common first.
+    """
+    to = func.jsonb_extract_path_text(AuditLog.diff, "to", type_=Text)
+    line = func.jsonb_extract_path_text(AuditLog.diff, "txn_id", type_=Text)
+    stmt = (
+        select(AuditLog.entity_id, to)
+        .where(AuditLog.entity == _ENTITY, AuditLog.action == OVERRIDE)
+        .where(exists().where(cast(Txn.id, Text) == line))
+        .group_by(AuditLog.entity_id, to)
+        .order_by(AuditLog.entity_id, func.count().desc(), to)
+    )
+    found: dict[str, tuple[str, ...]] = {}
+    for rule_id, chosen in db.execute(stmt):
+        held = found.get(str(rule_id), ())
+        found[str(rule_id)] = (*held, str(chosen))[:_NAMED]
+    return found
 
 
 def lock_stats(db: DbSession) -> None:

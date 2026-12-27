@@ -1,5 +1,6 @@
 """Each lint code, including the age and rate edges. Nothing is registered."""
 
+from dataclasses import replace
 from datetime import date
 
 from moneta_classify.rule_eval import SourceRule, compile_ruleset
@@ -101,6 +102,17 @@ def test_override_rate_edges() -> None:
     assert not run(5, 0)
     assert not run(6, 1)
     assert run(5, 1) == (LintFinding("high_override", "one", ()),)
+
+
+def test_a_high_override_names_what_people_chose_instead() -> None:
+    """The caller supplies the corrections, most common first."""
+    rules = compile_ruleset((_rule("one", 10, "casa"),))
+    facts = replace(
+        _facts(hits={"one": 5}, overridden={"one": 5}),
+        corrections={"one": ("joint/saude/", "joint/lazer/")},
+    )
+    (found,) = lint_rules(rules, (), facts)
+    assert found.detail == ("joint/saude/", "joint/lazer/")
 
 
 def _observed(alvo: bool, index: int) -> ObservedLine:

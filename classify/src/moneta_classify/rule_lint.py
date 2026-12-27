@@ -158,6 +158,8 @@ def _matched_since(
 def _overrides(ruleset: CompiledRuleset, facts: LintFacts) -> list[LintFinding]:
     """At least five hits and at least one fifth of them changed by a person.
 
+    The finding names what people chose instead.
+
     Returns:
         The high-override findings.
     """
@@ -166,7 +168,8 @@ def _overrides(ruleset: CompiledRuleset, facts: LintFacts) -> list[LintFinding]:
         hits = facts.hits.get(rule.rule_id, 0)
         changed = facts.overridden.get(rule.rule_id, 0)
         if _MIN_HITS <= hits <= changed * _OVERRIDE_PARTS:
-            found.append(LintFinding("high_override", rule.rule_id, ()))
+            named = facts.corrections.get(rule.rule_id, ())
+            found.append(LintFinding("high_override", rule.rule_id, named))
     return found
 
 

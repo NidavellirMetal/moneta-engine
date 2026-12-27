@@ -10,6 +10,7 @@ from moneta.jobs.observed import observed
 from moneta.jobs.queue import enqueue, postpone
 from moneta.models import Category, Job, Rule, RuleLint, RuleStat, Subcategory
 from moneta.rules.document import ruleset_version
+from moneta.rules.feedback import common_corrections
 from moneta.rules.sources import compile_active
 from moneta_classify.rule_facts import LintFacts, LintFinding, LintWindow
 from moneta_classify.rule_lint import lint_rules
@@ -56,7 +57,14 @@ def _facts(db: DbSession, window: LintWindow) -> LintFacts:
     Returns:
         The facts.
     """
-    return LintFacts(window, _created(db), _counts(db, True), _counts(db, False), _inactive(db))
+    return LintFacts(
+        window,
+        _created(db),
+        _counts(db, True),
+        _counts(db, False),
+        _inactive(db),
+        common_corrections(db),
+    )
 
 
 def _debounced(db: DbSession) -> Job | None:
