@@ -4078,7 +4078,7 @@
       },
       "post": {
         "summary": "Create Adjustment",
-        "description": "Record an amount one adult already paid the other.\n\nReturns:\n    The adjustment, or a problem response.",
+        "description": "Record an amount the payer owes the payee. A payment is a transfer line, not this.\n\nReturns:\n    The adjustment, or a problem response.",
         "operationId": "create_adjustment_api_v1_settings_settlement_adjustments_post",
         "requestBody": {
           "required": true,
@@ -6987,7 +6987,7 @@
           "payee_member_id"
         ],
         "title": "AdjustmentDraft",
-        "description": "An amount one adult already paid the other, outside the ledger."
+        "description": "An amount the payer owes the payee, outside the ledger. It is a debt, not a payment."
       },
       "AdjustmentPage": {
         "properties": {
@@ -7055,7 +7055,7 @@
           "payee_member_id"
         ],
         "title": "AdjustmentView",
-        "description": "An amount one adult already paid the other, outside the ledger."
+        "description": "An amount the payer owes the payee, outside the ledger. It is a debt, not a payment."
       },
       "AliasDraft": {
         "properties": {

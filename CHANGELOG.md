@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `compose.yaml` starts the database, one upgrade run, the API, and the worker. `scripts/smoke-compose.sh` runs every command against a built image.
 - The joint report lists every active category in the order of the taxonomy, what the partner brought in and owes for each period, and the settlement of the two adults. A year has the fixed and discretionary rates against the reference income.
 - The member report lists the categories the adult spent alone and the investments. A year has the fixed, discretionary, and investment rates.
-- `GET` and `PUT /api/v1/settings/reference-income` hold the income that the yearly rates compare with. `GET`, `POST`, and `DELETE /api/v1/settings/settlement-adjustments` hold what one adult already paid the other.
+- `GET` and `PUT /api/v1/settings/reference-income` hold the income that the yearly rates compare with. `GET`, `POST`, and `DELETE /api/v1/settings/settlement-adjustments` hold what one adult owes the other outside the ledger. A payment stays a transfer line.
 - `GET /api/v1/categories/{id}/subcategories` lists the details of a category.
 - `GET` and `PUT /api/v1/settings/saved-views` keep names for the filters of a list, for each user.
 - `POST /api/v1/transactions` takes `allow_duplicate`, so two equal cash purchases on one day can both be registered.

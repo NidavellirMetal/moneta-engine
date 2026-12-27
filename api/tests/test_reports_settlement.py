@@ -9,7 +9,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, select, update
 
 from auth_support import database
-from json_support import documents, nested
+from json_support import document, documents, nested
+from ledger_support import call
 from moneta.models import HouseholdMember, ReferenceIncome, Scope, ScopeShare
 from report_support import Line, buy, kept, post, read
 
@@ -103,3 +104,23 @@ def _forget(members: tuple[UUID, UUID], income: UUID) -> None:
         db.execute(delete(ScopeShare).where(ScopeShare.member_id.in_(members)))
         db.execute(delete(ReferenceIncome).where(ReferenceIncome.id == income))
     _settle(list(members), party=False)
+
+
+def test_an_adjustment_raises_what_its_payer_owes(account: tuple[TestClient, str]) -> None:
+    """It is a debt. A payment is a transfer line in the ledger."""
+    with kept(account) as (client, _username, _checking, _cash), _pair():
+        before = nested(read(client, _JOINT)["settlement"])
+        payer, partner = nested(before["payer"]), nested(before["partner"])
+        body: dict[str, object] = {
+            "entry_date": "2099-05-10",
+            "label": "Acerto de teste",
+            "amount_minor": 700,
+            "payer_member_id": partner["member_id"],
+            "payee_member_id": payer["member_id"],
+        }
+        status, text = call(client, "POST", "/api/v1/settings/settlement-adjustments", body)
+        assert status == 201, text
+        after = nested(read(client, _JOINT)["settlement"])
+        path = f"/api/v1/settings/settlement-adjustments/{document(text)['id']}"
+        assert call(client, "DELETE", path)[0] == 204
+        assert (before["transfer_minor"], after["transfer_minor"]) == (0, 700)

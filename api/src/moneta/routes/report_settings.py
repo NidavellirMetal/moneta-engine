@@ -99,7 +99,7 @@ def _add_changes(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) 
 
     @app.post(_ADJUSTMENTS, status_code=201, response_model=AdjustmentView)
     def create_adjustment(body: AdjustmentDraft, request: Request) -> Response:
-        """Record an amount one adult already paid the other.
+        """Record an amount the payer owes the payee. A payment is a transfer line, not this.
 
         Returns:
             The adjustment, or a problem response.

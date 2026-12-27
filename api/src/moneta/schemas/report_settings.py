@@ -19,7 +19,7 @@ class IncomeList(View):
 
 
 class AdjustmentView(View):
-    """An amount one adult already paid the other, outside the ledger."""
+    """An amount the payer owes the payee, outside the ledger. It is a debt, not a payment."""
 
     id: str
     entry_date: str
