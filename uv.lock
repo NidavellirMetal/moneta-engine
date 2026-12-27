@@ -1385,7 +1385,7 @@ wheels = [
 
 [[package]]
 name = "moneta"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "api" }
 dependencies = [
     { name = "alembic" },
@@ -1424,7 +1424,7 @@ requires-dist = [
 
 [[package]]
 name = "moneta-classify"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "classify" }
 dependencies = [
     { name = "google-re2" },
@@ -1455,7 +1455,7 @@ mutation = [
 
 [[package]]
 name = "moneta-contracts"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "contracts" }
 dependencies = [
     { name = "pydantic" },
@@ -1466,7 +1466,7 @@ requires-dist = [{ name = "pydantic", specifier = ">=2.10" }]
 
 [[package]]
 name = "moneta-engine"
-version = "0.1.0"
+version = "0.2.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]
@@ -1517,7 +1517,7 @@ dev = [
 
 [[package]]
 name = "moneta-ingest"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "ingest" }
 dependencies = [
     { name = "google-re2" },
