@@ -247,6 +247,8 @@ def _drafts(row: ImportRow) -> list[AllocationDraft] | Verdict:
     parts = raw.get("allocations")
     if not isinstance(parts, list):
         return _plain(422, "invalid_body")
+    if any(isinstance(part, dict) and part.get("scope_code") is None for part in parts):
+        return _plain(422, "scope_required")
     try:
         drafts = [AllocationDraft.model_validate(part) for part in parts]
         check_allocations(_amount(row), drafts)
