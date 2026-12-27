@@ -4,7 +4,7 @@
 # `skipped: <job> (reason)`, and the run fails when a job below is neither run nor named.
 # The first marker is the jobs of ci.yml (GS-CI-008). The second is the jobs of the other workflows.
 # ci-jobs: python-quality dead-code
-# other-jobs: required openapi-diff docs policy pins scaffold-verify threshold-drift suppressions migration image-guard lint build scan compose-smoke publish cleanup version-preflight version supply-chain images release release-digests dependency-review codeql scorecard published-image deviation-reminder eol-watch
+# other-jobs: required openapi-diff docs policy pins scaffold-verify threshold-drift suppressions migration image-guard lint build scan compose-smoke publish cleanup version-preflight version supply-chain images release release-digests dependency-review codeql scorecard published-image deviation-reminder eol-watch mutation restore
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -77,6 +77,18 @@ ops_and_release() {
 	# and version-preflight, from the pinned reusable workflows. It names the steps it cannot run.
 	sh scripts/run-ops-local.sh .github/workflows/ops.yml
 	sh scripts/run-ops-local.sh .github/workflows/release.yml
+	restore_check
+}
+
+# scheduled.yml: a dump of a filled database is restored into an empty one. The script syncs an
+# environment without the tools of the other parts, so it has one of its own.
+restore_check() {
+	for name in BACKUP_LIST=stores RESTORE_LIST=stores SOURCE=source BACKUP=backup SCRATCH=scratch RESTORE=restore COUNTS=counts; do
+		export "${name%%=*}_COMMAND=bash scripts/restore-step.sh ${name#*=}"
+	done
+	UV_BOOTSTRAP="$(command -v uv)" UV_PROJECT_ENVIRONMENT="${CACHE}/venv-restore" \
+		python3 "${COMMON}/scripts/restore_check.py" --stores scripts/restore-stores.json
+	bash scripts/restore-step.sh cleanup
 }
 
 secrets_sast() {
@@ -186,7 +198,7 @@ if [ -n "${broken}" ]; then
 	exit 1
 fi
 
-ran python-quality dead-code openapi-diff docs policy pins scaffold-verify threshold-drift suppressions migration
+ran python-quality dead-code openapi-diff docs policy pins scaffold-verify threshold-drift suppressions migration restore
 ran lint build scan compose-smoke version-preflight
 
 echo "==> jobs that only GitHub or a schedule can run"
@@ -204,6 +216,7 @@ skipped codeql "needs the code scanning upload"
 skipped scorecard "needs the GitHub API and runs on the default branch"
 skipped published-image "weekly: scans the published image and uploads to code scanning"
 skipped deviation-reminder "weekly: writes issues"
+skipped mutation "monthly: cd classify, then uv sync --all-groups and uv run mutmut run (about a minute)"
 skipped eol-watch "weekly: reads endoflife.date and writes issues"
 
 echo "==> every job of the workflows is run or named above"

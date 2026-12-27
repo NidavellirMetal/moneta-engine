@@ -27,3 +27,23 @@ where = ["src"]
 [tool.deptry.package_module_name_map]
 google-re2 = "re2"
 scikit-learn = "sklearn"
+
+[dependency-groups]
+# python-mutation.yml syncs this member alone, so the group names what the tests need.
+mutation = [
+  "hypothesis>=6.140",
+  "mutmut>=3.10.0",
+  "pytest>=8.0",
+]
+
+# The code that divides money and decides a rule (PY-TEST-005).
+[tool.mutmut]
+source_paths = [
+  "src/moneta_classify/splitter.py",
+  "src/moneta_classify/splitter_math.py",
+  "src/moneta_classify/link_ratio.py",
+  "src/moneta_classify/history_split.py",
+  "src/moneta_classify/rule_eval.py",
+]
+also_copy = ["src"]
+pytest_add_cli_args = ["-o", "addopts=", "-p", "no:cacheprovider"]
