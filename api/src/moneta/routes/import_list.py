@@ -6,8 +6,9 @@ from fastapi import FastAPI, Request
 from starlette.responses import JSONResponse, Response
 
 from moneta.cursors import Cursors
-from moneta.errors import finish, problem
-from moneta.http import Clock, Opener, page_size, read_place, require_user
+from moneta.errors import problem
+from moneta.http import Clock, Opener, page_size, read_place, require_user, send
+from moneta.schemas.imports import ImportPage, ImportView
 from moneta.settings import Settings
 from moneta.staging.history import batch_detail, list_batches
 
@@ -15,7 +16,7 @@ from moneta.staging.history import batch_detail, list_batches
 def add_import_list_routes(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the import history routes."""
 
-    @app.get("/api/v1/imports")
+    @app.get("/api/v1/imports", response_model=ImportPage)
     def list_imports(
         request: Request,
         limit: int = 50,
@@ -37,9 +38,9 @@ def add_import_list_routes(app: FastAPI, settings: Settings, open_db: Opener, no
         with open_db() as db:
             items, nxt = list_batches(db, account_id, after, page_size(limit))
         written = None if nxt is None else cursors.write(nxt)
-        return finish(JSONResponse({"items": items, "next_cursor": written}))
+        return send(ImportPage, {"items": items, "next_cursor": written})
 
-    @app.get("/api/v1/imports/{batch_id}")
+    @app.get("/api/v1/imports/{batch_id}", response_model=ImportView)
     def read_import(batch_id: UUID, request: Request) -> Response:
         """Read one upload.
 
@@ -53,7 +54,7 @@ def add_import_list_routes(app: FastAPI, settings: Settings, open_db: Opener, no
             body = batch_detail(db, batch_id)
         if body is None:
             return problem("not_found")
-        return finish(JSONResponse(body))
+        return send(ImportView, body)
 
 
 def _signed(

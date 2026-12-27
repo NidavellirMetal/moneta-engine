@@ -1998,7 +1998,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedView"
+                }
               }
             }
           },
@@ -2008,6 +2010,33 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "account_id",
+                  "file"
+                ],
+                "properties": {
+                  "account_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "profile_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
                 }
               }
             }
@@ -2068,7 +2097,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPage"
+                }
               }
             }
           },
@@ -2127,7 +2158,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RevertedImport"
+                }
               }
             }
           },
@@ -2176,7 +2209,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshView"
+                }
               }
             }
           },
@@ -2225,7 +2260,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ImportView"
+                }
               }
             }
           },
@@ -7451,6 +7488,52 @@
         "title": "Attestation",
         "description": "The summary a person confirmed before a bulk change."
       },
+      "BalanceCheck": {
+        "properties": {
+          "mismatch_count": {
+            "type": "integer",
+            "title": "Mismatch Count"
+          },
+          "mismatch_rows": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Mismatch Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mismatch_count",
+          "mismatch_rows"
+        ],
+        "title": "BalanceCheck",
+        "description": "The rows whose balance does not follow from the row before. The first fifty are named."
+      },
+      "Bands": {
+        "properties": {
+          "high": {
+            "type": "integer",
+            "title": "High"
+          },
+          "medium": {
+            "type": "integer",
+            "title": "Medium"
+          },
+          "low": {
+            "type": "integer",
+            "title": "Low"
+          }
+        },
+        "type": "object",
+        "required": [
+          "high",
+          "medium",
+          "low"
+        ],
+        "title": "Bands",
+        "description": "Pending rows by how sure their proposal is."
+      },
       "BeforeParts": {
         "properties": {
           "parts": {
@@ -8700,6 +8783,143 @@
         ],
         "title": "ImportBody",
         "description": "How to read a document. Apply commits every accepted row or none."
+      },
+      "ImportPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ImportView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ImportPage",
+        "description": "One page of uploads, newest first."
+      },
+      "ImportView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "possible_duplicates": {
+            "type": "integer",
+            "title": "Possible Duplicates"
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BalanceCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bands": {
+            "$ref": "#/components/schemas/Bands"
+          },
+          "refresh_pending": {
+            "type": "boolean",
+            "title": "Refresh Pending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "account_id",
+          "account_name",
+          "file_name",
+          "status",
+          "created_at",
+          "period_start",
+          "period_end",
+          "pending",
+          "confirmed",
+          "skipped",
+          "lines",
+          "possible_duplicates",
+          "balance",
+          "bands",
+          "refresh_pending"
+        ],
+        "title": "ImportView",
+        "description": "One upload. `status` is open, done, reverted, or failed.\n\n`balance` is null when the file holds no balances."
       },
       "IncomeDraft": {
         "properties": {
@@ -10594,6 +10814,32 @@
         "title": "RecentImport",
         "description": "An upload, by its state and time."
       },
+      "RefreshView": {
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated",
+          "job_id"
+        ],
+        "title": "RefreshView",
+        "description": "How many pending rows will get a new proposal, and the job that does it."
+      },
       "RemainderPart": {
         "properties": {
           "scope_code": {
@@ -10707,6 +10953,35 @@
         ],
         "title": "RestoreBody",
         "description": "The historical version to copy forward. History itself is not rewritten."
+      },
+      "RevertedImport": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "unlinked_count": {
+            "type": "integer",
+            "title": "Unlinked Count"
+          },
+          "reopened_count": {
+            "type": "integer",
+            "title": "Reopened Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "unlinked_count",
+          "reopened_count"
+        ],
+        "title": "RevertedImport",
+        "description": "A reverted batch, with what changed in other batches and lines."
       },
       "RevertedView": {
         "properties": {
@@ -12558,6 +12833,40 @@
         ],
         "title": "TxnType",
         "description": "Normalized type of a source line."
+      },
+      "UploadedView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "possible_duplicates": {
+            "type": "integer",
+            "title": "Possible Duplicates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "pending",
+          "skipped",
+          "possible_duplicates"
+        ],
+        "title": "UploadedView",
+        "description": "The batch that an upload staged. `status` is open."
       },
       "UserView": {
         "properties": {

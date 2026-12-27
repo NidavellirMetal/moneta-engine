@@ -12,8 +12,6 @@ from moneta.openapi_doc import build_document
 
 # Operations whose success answer is not declared yet. Remove a line when you type one.
 _UNTYPED = frozenset({
-    "GET /api/v1/imports",
-    "GET /api/v1/imports/{batch_id}",
     "GET /api/v1/rule-groups",
     "GET /api/v1/rule-suggestions",
     "GET /api/v1/rules",
@@ -32,9 +30,6 @@ _UNTYPED = frozenset({
     "PATCH /api/v1/split-templates/{template_id}",
     "PATCH /api/v1/staging/rows/{row_id}",
     "PATCH /api/v1/transactions/{txn_id}",
-    "POST /api/v1/imports",
-    "POST /api/v1/imports/{batch_id}:reclassify",
-    "POST /api/v1/imports/{batch_id}:revert",
     "POST /api/v1/rule-groups",
     "POST /api/v1/rule-suggestions/{suggestion_id}:accept",
     "POST /api/v1/rule-suggestions/{suggestion_id}:dismiss",

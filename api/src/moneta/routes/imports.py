@@ -5,10 +5,11 @@ from uuid import UUID
 from fastapi import FastAPI, Request
 from starlette.responses import JSONResponse, Response
 
-from moneta.errors import finish, problem
-from moneta.http import Clock, Opener, commit, require_user
+from moneta.errors import problem
+from moneta.http import Clock, Opener, commit, require_user, send
 from moneta.jobs.refresh import request_refresh
 from moneta.routes.upload import add_upload_route
+from moneta.schemas.imports import RefreshView, RevertedImport
 from moneta.settings import Settings
 from moneta.staging.revert import revert_batch
 from moneta_ingest.bankinter_xls import install as install_xls
@@ -31,7 +32,7 @@ def add_import_routes(app: FastAPI, settings: Settings, open_db: Opener, now: Cl
 def _add_revert(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the revert route."""
 
-    @app.post("/api/v1/imports/{batch_id}:revert")
+    @app.post("/api/v1/imports/{batch_id}:revert", response_model=RevertedImport)
     def revert(batch_id: UUID, request: Request, force: bool = False) -> Response:
         """Discard the inbox rows and this batch's registered lines.
 
@@ -54,13 +55,13 @@ def _add_revert(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -
             "unlinked_count": result.unlinked,
             "reopened_count": result.reopened,
         }
-        return finish(JSONResponse(body))
+        return send(RevertedImport, body)
 
 
 def _add_reclassify(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the inbox refresh. It does not register a line."""
 
-    @app.post("/api/v1/imports/{batch_id}:reclassify")
+    @app.post("/api/v1/imports/{batch_id}:reclassify", response_model=RefreshView)
     def reclassify(batch_id: UUID, request: Request) -> Response:
         """Ask the worker to recompute the pending proposals the person has not edited.
 
@@ -78,4 +79,4 @@ def _add_reclassify(app: FastAPI, settings: Settings, open_db: Opener, now: Cloc
         if refused is not None:
             return problem("conflict")
         job = None if asked.job_id is None else str(asked.job_id)
-        return finish(JSONResponse({"updated": asked.updated, "job_id": job}))
+        return send(RefreshView, {"updated": asked.updated, "job_id": job})
