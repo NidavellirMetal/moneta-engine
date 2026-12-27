@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
+from moneta.errors import problem
 from moneta.http import (
     Bound,
     Clock,
@@ -21,7 +22,9 @@ from moneta.http import (
 from moneta.models import Account, Scope
 from moneta.schemas.accounts import AccountPage, AccountView
 from moneta.settings import Settings
-from moneta_contracts.taxonomy import AccountDraft
+from moneta_contracts.taxonomy import AccountDraft, AccountPatch
+
+_COPIED = {"name", "kind", "institution", "currency", "closed_on", "settlement_merchant_key"}
 
 
 def _view(row: Account) -> dict[str, object]:
@@ -38,6 +41,9 @@ def _view(row: Account) -> dict[str, object]:
         "institution": row.institution,
         "currency": row.currency,
         "default_scope_id": scope,
+        "identifier_last4": row.identifier_last4,
+        "closed_on": row.closed_on,
+        "settlement_merchant_key": row.settlement_merchant_key,
     }
 
 
@@ -104,8 +110,8 @@ def _add_account_routes_2(app: FastAPI, settings: Settings, open_db: Opener, now
     """Register one route."""
 
     @app.patch("/api/v1/accounts/{account_id}", response_model=AccountView)
-    def patch_account(account_id: UUID, body: AccountDraft, request: Request) -> Response:
-        """Replace the public fields of an account.
+    def patch_account(account_id: UUID, body: AccountPatch, request: Request) -> Response:
+        """Change the fields the body names.
 
         Returns:
             The updated account, or a problem response.
@@ -116,15 +122,25 @@ def _add_account_routes_2(app: FastAPI, settings: Settings, open_db: Opener, now
             row = db.get(Account, account_id)
             if row is None:
                 return missing()
-            scope_id = _scope_id(db, body.default_scope_code)
-            if body.default_scope_code is not None and scope_id is None:
-                return missing()
-            row.name = body.name
-            row.kind = body.kind.value
-            row.institution = body.institution
-            row.currency = body.currency
-            row.default_scope_id = scope_id
+            if (code := _apply(db, row, body)) is not None:
+                return problem(code)
             return saved(db, row, _view, model=AccountView)
+
+
+def _apply(db: DbSession, row: Account, body: AccountPatch) -> str | None:
+    """Copy the named fields.
+
+    Returns:
+        A problem code, or None.
+    """
+    named = body.model_dump(exclude_unset=True)
+    if "default_scope_code" in named:
+        row.default_scope_id = _scope_id(db, body.default_scope_code)
+        if body.default_scope_code is not None and row.default_scope_id is None:
+            return "not_found"
+    for field in _COPIED & named.keys():
+        setattr(row, field, named[field])
+    return None
 
 
 def _scope_id(db: DbSession, code: str | None) -> UUID | None:

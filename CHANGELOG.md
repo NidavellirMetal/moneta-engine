@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `GET /api/v1/categories/{id}/subcategories` lists the details of a category.
 - `GET` and `PUT /api/v1/settings/saved-views` keep names for the filters of a list, for each user.
 - `POST /api/v1/transactions` takes `allow_duplicate`, so two equal cash purchases on one day can both be registered.
+- `GET /api/v1/users` lists the sign-in users by id and display name, and `GET /api/v1/scopes/{id}/shares` lists the shares of a scope.
+- An account answers its `identifier_last4`, `closed_on`, and `settlement_merchant_key`.
+- A new rule takes `suggestion_id`. Saving it accepts the suggestion and links it to the rule.
 
 ### Fixed
 
@@ -61,6 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The preview of a rule with a split template changed nothing. A split inside one scope no longer counts as a scope change.
 - The list of scope changes of a preview could end before the last one.
 - A rule run that failed half way could not be undone.
+- `PATCH /api/v1/accounts/{id}` needed every field and could not close an account. A field that is left out stays as it is.
+- The search of the transactions missed a word typed without its accents.
 
 ### Changed
 
@@ -73,6 +78,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The migration reads the database once and writes in batches, so a workbook of 11,000 rows is registered in seconds. Cash and card rows keep the scope and the label of their sheet.
 - `parity-report` adds cash and card rows to the totals of their scope.
 - The OpenAPI document declares the answers of the sign-in, probe, member, scope, account, and report routes, and the problem body with its list of codes. The answers are unchanged.
+- `POST /api/v1/rule-suggestions/{id}:accept` only returns the draft of the rule. The suggestion stays open until a rule is saved with its `suggestion_id`.
+- The OpenAPI document declares the query parameters of the rule, rule finding, and rule suggestion lists.
 - **Breaking:** `MONETA_TRUSTED_PROXY` is removed and startup refuses it. Set `MONETA_TRUSTED_PROXIES` to the addresses of the proxies. A bind outside the loopback needs that list and secure cookies.
 - With `MONETA_COOKIE_SECURE=false` the cookies are `moneta_session` and `moneta_csrf`, because a browser drops a `__Host-` cookie that is not Secure.
 - A file is parsed off the event loop, so other requests are answered meanwhile. One process takes four uploads and runs two parsers. Beyond that the answer is 503 `busy` with `Retry-After`.

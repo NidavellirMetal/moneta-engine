@@ -3,7 +3,6 @@
 from collections.abc import Callable
 from datetime import timedelta
 from typing import Annotated
-from urllib.parse import parse_qsl
 from uuid import UUID
 
 from fastapi import FastAPI, Request
@@ -13,7 +12,16 @@ from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
 from moneta.errors import problem
-from moneta.http import Bound, Clock, Opener, next_cursor, parse_cursor, require_user, send
+from moneta.http import (
+    Bound,
+    Clock,
+    Opener,
+    next_cursor,
+    page_size,
+    parse_cursor,
+    require_user,
+    send,
+)
 from moneta.http import commit as commit_db
 from moneta.jobs.queue import enqueue
 from moneta.ledger.outcome import Outcome
@@ -34,7 +42,7 @@ from moneta.schemas.rule_tools import (
 from moneta.settings import Settings
 
 _Change = Callable[[DbSession, Actor], Outcome]
-_Page = Callable[[DbSession, Actor, UUID | None, int, dict[str, str]], Outcome]
+_Page = Callable[[DbSession, UUID | None, int], Outcome]
 
 
 class DismissBody(BaseModel):
@@ -50,13 +58,15 @@ def add_diagnostic_routes(app: FastAPI, settings: Settings, open_db: Opener, now
     bound_settings = settings
 
     @app.get("/api/v1/rules:lint", response_model=FindingPage)
-    def lint_page(request: Request) -> Response:
+    def lint_page(request: Request, limit: int = 50, cursor: str | None = None) -> Response:
         """List stored findings.
 
         Returns:
             One page.
         """
-        return _page(Bound(request, open_db, bound_settings, now), _lint, FindingPage)
+        return _page(
+            Bound(request, open_db, bound_settings, now), _lint, FindingPage, cursor, limit
+        )
 
     @app.post("/api/v1/rules:lint", status_code=202, response_model=QueuedCheck)
     def lint_now(request: Request) -> Response:
@@ -68,17 +78,19 @@ def add_diagnostic_routes(app: FastAPI, settings: Settings, open_db: Opener, now
         return _run(Bound(request, open_db, bound_settings, now), _queue, QueuedCheck)
 
     @app.get("/api/v1/rule-suggestions", response_model=SuggestionPage)
-    def suggestions(request: Request) -> Response:
+    def suggestions(request: Request, limit: int = 50, cursor: str | None = None) -> Response:
         """List open suggestions.
 
         Returns:
             One page.
         """
-        return _page(Bound(request, open_db, bound_settings, now), _suggest, SuggestionPage)
+        return _page(
+            Bound(request, open_db, bound_settings, now), _suggest, SuggestionPage, cursor, limit
+        )
 
     @app.post("/api/v1/rule-suggestions/{suggestion_id}:accept", response_model=DraftView)
     def accept(suggestion_id: UUID, request: Request) -> Response:
-        """Return the prefilled draft. The rule is not saved.
+        """Return the prefilled draft. The suggestion stays open until a rule is saved with it.
 
         Returns:
             The draft.
@@ -135,7 +147,7 @@ def _queue(db: DbSession, actor: Actor) -> Outcome:
 
 
 def _accept(db: DbSession, suggestion_id: UUID) -> Outcome:
-    """Mark a suggestion accepted and return its draft.
+    """Return the draft of an open suggestion. Nothing is written.
 
     Returns:
         The draft, or a refusal.
@@ -145,7 +157,6 @@ def _accept(db: DbSession, suggestion_id: UUID) -> Outcome:
         return Outcome(404, "not_found", {})
     if row.status != "open":
         return Outcome(409, "conflict", {})
-    row.status = "accepted"
     return Outcome(200, None, row.proposed)
 
 
@@ -169,9 +180,7 @@ def _dismiss(db: DbSession, actor: Actor, suggestion_id: UUID, body: DismissBody
     return Outcome(200, None, {"status": row.status, "snooze_until": until})
 
 
-def _lint(
-    db: DbSession, _actor: Actor, cursor: UUID | None, limit: int, _params: dict[str, str]
-) -> Outcome:
+def _lint(db: DbSession, cursor: UUID | None, limit: int) -> Outcome:
     """One page of findings.
 
     Returns:
@@ -186,9 +195,7 @@ def _lint(
     return Outcome(200, None, {"items": items, "next_cursor": nxt})
 
 
-def _suggest(
-    db: DbSession, _actor: Actor, cursor: UUID | None, limit: int, _params: dict[str, str]
-) -> Outcome:
+def _suggest(db: DbSession, cursor: UUID | None, limit: int) -> Outcome:
     """One page of open suggestions.
 
     Returns:
@@ -236,25 +243,22 @@ def _suggest_view(row: RuleSuggestion) -> dict[str, object]:
     }
 
 
-def _page(bound: Bound, action: _Page, model: type[BaseModel]) -> Response:
+def _page(
+    bound: Bound, action: _Page, model: type[BaseModel], cursor: str | None, limit: int
+) -> Response:
     """Return one page.
 
     Returns:
         The page, or a problem response.
     """
-    query = bound.request.url.query
-    params = dict(parse_qsl(query, keep_blank_values=True))
-    cursor = params.get("cursor")
-    parsed, error = parse_cursor(cursor)
-    if error is not None:
-        return problem("invalid_cursor")
     person = require_user(bound.request, bound.open_db, bound.settings, bound.now)
     if isinstance(person, JSONResponse):
         return person
-    user_id = UUID(person.id)
+    parsed, error = parse_cursor(cursor)
+    if error is not None:
+        return problem("invalid_cursor")
     with bound.open_db() as db:
-        outcome = action(db, Actor(user_id, bound.now()), parsed, _limit(params), params)
-        return _sent(db, outcome, model)
+        return _sent(db, action(db, parsed, page_size(limit)), model)
 
 
 def _run(bound: Bound, action: _Change, model: type[BaseModel]) -> Response:
@@ -286,15 +290,3 @@ def _sent(db: DbSession, outcome: Outcome, model: type[BaseModel]) -> Response:
     if failed is not None:
         return problem("conflict", about="suggestion")
     return send(model, outcome.body, outcome.status)
-
-
-def _limit(params: dict[str, str]) -> int:
-    """Read a page size.
-
-    Returns:
-        The page size, from 1 to 200.
-    """
-    raw = params.get("limit", "")
-    if not raw.isdecimal():
-        return 50
-    return min(max(int(raw), 1), 200)

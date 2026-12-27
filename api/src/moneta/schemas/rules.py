@@ -52,7 +52,7 @@ ActionView = Annotated[ClassifyView | SplitView | TagView, Field(discriminator="
 class RuleSnapshot(View):
     """What a revision keeps of a rule. `priority` is null when the rule is archived.
 
-    `origin` is `user`, `suggested`, or `imported` today.
+    `origin` is `manual`, `from_transaction`, `suggestion`, or `imported` today.
     """
 
     name: str

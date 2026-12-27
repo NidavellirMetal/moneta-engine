@@ -1,7 +1,7 @@
 """List rules. The cursor follows id. Priority is a field on each item."""
 
-from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import String, cast, or_, select
@@ -9,50 +9,20 @@ from sqlalchemy.orm import Session as DbSession
 from sqlalchemy.sql import Select
 
 from moneta.models import Rule, RuleLint
-from moneta.reading import uuid_of
 
-_ORIGINS = frozenset({"manual", "from_transaction", "suggestion", "imported"})
-_BAD = object()
+Origin = Literal["manual", "from_transaction", "suggestion", "imported"]
 
 
 @dataclass(frozen=True)
 class RuleFilter:
     """The filters a rule list accepts."""
 
-    q: str | None
-    group_id: UUID | None
-    enabled: bool | None
-    archived: bool
-    lint_code: str | None
-    origin: str | None
-
-
-def from_query(params: Mapping[str, str]) -> RuleFilter | None:
-    """Read the list filters. None means a boolean was not true or false.
-
-    Returns:
-        The filter, or None when a boolean is invalid.
-    """
-    enabled = _bool(params, "enabled")
-    archived = _bool(params, "archived")
-    if enabled is _BAD or archived is _BAD:
-        return None
-    group = uuid_of(params.get("group_id"))
-    if "group_id" in params and group is None:
-        return None
-    return RuleFilter(
-        params.get("q"),
-        group,
-        None if enabled is None else bool(enabled),
-        archived is True,
-        params.get("lint_code"),
-        params.get("origin"),
-    )
-
-
-def origin_ok(origin: str | None) -> bool:
-    """Return whether the origin filter is empty or one of the stored values."""
-    return origin is None or origin in _ORIGINS
+    q: str | None = None
+    group_id: UUID | None = None
+    enabled: bool | None = None
+    archived: bool = False
+    lint_code: str | None = None
+    origin: Origin | None = None
 
 
 def query(db: DbSession, parsed: UUID | None, limit: int, chosen: RuleFilter) -> list[Rule]:
@@ -104,22 +74,6 @@ def _search(stmt: Select[tuple[Rule]], chosen: RuleFilter) -> Select[tuple[Rule]
             )
         )
     return stmt
-
-
-def _bool(params: Mapping[str, str], name: str) -> bool | None | object:
-    """Read an optional boolean.
-
-    Returns:
-        The boolean, None when absent, or `_BAD` when the text is neither.
-    """
-    if name not in params:
-        return None
-    raw = params[name]
-    if raw == "true":
-        return True
-    if raw == "false":
-        return False
-    return _BAD
 
 
 def _like(text: str) -> str:

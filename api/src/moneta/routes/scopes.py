@@ -88,6 +88,7 @@ def add_scope_routes(app: FastAPI, settings: Settings, open_db: Opener, now: Clo
     _add_scope_routes_1(app, settings, open_db, now)
     _add_scope_routes_2(app, settings, open_db, now)
     _add_scope_routes_3(app, settings, open_db, now)
+    _add_shares(app, settings, open_db, now)
 
 
 def _scopes(db: DbSession, parsed: UUID | None, limit: int) -> list[Scope]:
@@ -174,17 +175,7 @@ def _add_scope_routes_2(app: FastAPI, settings: Settings, open_db: Opener, now: 
                 )
             if commit(db) == "conflict":
                 return problem("conflict")
-        payload = {
-            "shares": [
-                {
-                    "member_id": str(part.member_id),
-                    "share_bp": part.share_bp,
-                    "valid_from": part.valid_from.isoformat(),
-                }
-                for part in body.shares
-            ]
-        }
-        return send(SharesResult, payload)
+        return send(SharesResult, {"shares": [_share(part) for part in body.shares]})
 
 
 def _add_scope_routes_3(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
@@ -208,3 +199,39 @@ def _add_scope_routes_3(app: FastAPI, settings: Settings, open_db: Opener, now: 
             if commit(db) == "conflict":
                 return problem("conflict")
             return send(ScopeView, _view(row))
+
+
+def _add_shares(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
+    """Register the list of shares."""
+
+    @app.get("/api/v1/scopes/{scope_id}/shares", response_model=SharesResult)
+    def read_shares(scope_id: UUID, request: Request) -> Response:
+        """List every share of a scope, newest date first.
+
+        Returns:
+            The shares, or a problem response. A date counts until the next one.
+        """
+        if isinstance(user := require_user(request, open_db, settings, now), JSONResponse):
+            return user
+        with open_db() as db:
+            if db.get(Scope, scope_id) is None:
+                return missing()
+            stmt = (
+                select(ScopeShare)
+                .where(ScopeShare.scope_id == scope_id)
+                .order_by(ScopeShare.valid_from.desc(), ScopeShare.member_id)
+            )
+            return send(SharesResult, {"shares": [_share(row) for row in db.scalars(stmt)]})
+
+
+def _share(part: ShareDraft | ScopeShare) -> dict[str, object]:
+    """Copy one share.
+
+    Returns:
+        The share JSON.
+    """
+    return {
+        "member_id": str(part.member_id),
+        "share_bp": part.share_bp,
+        "valid_from": part.valid_from.isoformat(),
+    }

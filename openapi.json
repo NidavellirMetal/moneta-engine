@@ -55,7 +55,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserView"
+                  "$ref": "#/components/schemas/moneta__auth__payloads__UserView"
                 }
               }
             }
@@ -124,7 +124,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserView"
+                  "$ref": "#/components/schemas/moneta__auth__payloads__UserView"
                 }
               }
             }
@@ -161,7 +161,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserView"
+                  "$ref": "#/components/schemas/moneta__auth__payloads__UserView"
                 }
               }
             }
@@ -414,6 +414,73 @@
         }
       }
     },
+    "/api/v1/users": {
+      "get": {
+        "summary": "List Users",
+        "description": "List the users, also a disabled one, because older lines name them.\n\nReturns:\n    One page of users, or a problem response.",
+        "operationId": "list_users_api_v1_users_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/scopes": {
       "get": {
         "summary": "List Scopes",
@@ -555,6 +622,55 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharesResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Read Shares",
+        "description": "List every share of a scope, newest date first.\n\nReturns:\n    The shares, or a problem response. A date counts until the next one.",
+        "operationId": "read_shares_api_v1_scopes__scope_id__shares_get",
+        "parameters": [
+          {
+            "name": "scope_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scope Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -767,7 +883,7 @@
     "/api/v1/accounts/{account_id}": {
       "patch": {
         "summary": "Patch Account",
-        "description": "Replace the public fields of an account.\n\nReturns:\n    The updated account, or a problem response.",
+        "description": "Change the fields the body names.\n\nReturns:\n    The updated account, or a problem response.",
         "operationId": "patch_account_api_v1_accounts__account_id__patch",
         "parameters": [
           {
@@ -786,7 +902,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AccountDraft"
+                "$ref": "#/components/schemas/AccountPatch"
               }
             }
           }
@@ -4539,6 +4655,131 @@
         "summary": "List Rules",
         "description": "List rules. The ETag is the ruleset version.\n\nReturns:\n    One page, or a problem response.",
         "operationId": "list_rules_api_v1_rules_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "group_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group Id"
+            }
+          },
+          {
+            "name": "enabled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Enabled"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Archived"
+            }
+          },
+          {
+            "name": "lint_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lint Code"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "manual",
+                    "from_transaction",
+                    "suggestion",
+                    "imported"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4546,6 +4787,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RulePage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -4567,14 +4818,14 @@
         "description": "Save a rule. It does not register a line.\n\nReturns:\n    The rule, or a problem response.",
         "operationId": "post_rule_api_v1_rules_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RuleBody"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -5279,6 +5530,34 @@
         "summary": "Lint Page",
         "description": "List stored findings.\n\nReturns:\n    One page.",
         "operationId": "lint_page_api_v1_rules_lint_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5286,6 +5565,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FindingPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -5335,6 +5624,34 @@
         "summary": "Suggestions",
         "description": "List open suggestions.\n\nReturns:\n    One page.",
         "operationId": "suggestions_api_v1_rule_suggestions_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5342,6 +5659,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SuggestionPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -5362,7 +5689,7 @@
     "/api/v1/rule-suggestions/{suggestion_id}:accept": {
       "post": {
         "summary": "Accept",
-        "description": "Return the prefilled draft. The rule is not saved.\n\nReturns:\n    The draft.",
+        "description": "Return the prefilled draft. The suggestion stays open until a rule is saved with it.\n\nReturns:\n    The draft.",
         "operationId": "accept_api_v1_rule_suggestions__suggestion_id__accept_post",
         "parameters": [
           {
@@ -6936,6 +7263,71 @@
         "title": "AccountPage",
         "description": "One page of accounts."
       },
+      "AccountPatch": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccountKind"
+          },
+          "institution": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Institution"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency"
+          },
+          "default_scope_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Scope Code"
+          },
+          "closed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed On"
+          },
+          "settlement_merchant_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Merchant Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AccountPatch",
+        "description": "The fields an account edit changes. A field that is left out keeps its value.\n\nThe first four can be left out but not be null. Their defaults are never stored.\n\n`settlement_merchant_key` is the merchant key of the bank line that pays a card. The first\nconfirmed debit sets it, and null makes the next one set it again."
+      },
       "AccountView": {
         "properties": {
           "id": {
@@ -6968,6 +7360,40 @@
               }
             ],
             "title": "Default Scope Id"
+          },
+          "identifier_last4": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identifier Last4"
+          },
+          "closed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed On"
+          },
+          "settlement_merchant_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Merchant Key"
           }
         },
         "type": "object",
@@ -6977,10 +7403,13 @@
           "kind",
           "institution",
           "currency",
-          "default_scope_id"
+          "default_scope_id",
+          "identifier_last4",
+          "closed_on",
+          "settlement_merchant_key"
         ],
         "title": "AccountView",
-        "description": "An account, without its identifier."
+        "description": "An account. Of its number only the last four characters are kept in the clear.\n\nThey and `settlement_merchant_key` are null until a confirmed line sets them."
       },
       "AdHoc": {
         "properties": {
@@ -11546,6 +11975,18 @@
               }
             ],
             "title": "Change Note"
+          },
+          "suggestion_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion Id"
           }
         },
         "additionalProperties": false,
@@ -11556,7 +11997,7 @@
           "action"
         ],
         "title": "RuleBody",
-        "description": "A new rule. Priority is omitted to place it last."
+        "description": "A new rule. Priority is omitted to place it last.\n\n`suggestion_id` names the open suggestion that the rule answers, which is then accepted."
       },
       "RuleCounters": {
         "properties": {
@@ -11834,7 +12275,7 @@
           "archived_at"
         ],
         "title": "RuleSnapshot",
-        "description": "What a revision keeps of a rule. `priority` is null when the rule is archived.\n\n`origin` is `user`, `suggested`, or `imported` today."
+        "description": "What a revision keeps of a rule. `priority` is null when the rule is archived.\n\n`origin` is `manual`, `from_transaction`, `suggestion`, or `imported` today."
       },
       "RuleTest": {
         "properties": {
@@ -12491,7 +12932,7 @@
           "shares"
         ],
         "title": "SharesResult",
-        "description": "The shares that were stored."
+        "description": "Shares of one scope."
       },
       "SkipBody": {
         "properties": {
@@ -14052,34 +14493,34 @@
         "title": "UpdatedView",
         "description": "How many rows a change of several rows reached."
       },
-      "UserView": {
+      "UserPage": {
         "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/moneta__schemas__users__UserView"
+            },
+            "type": "array",
+            "title": "Items"
           },
-          "username": {
-            "type": "string",
-            "title": "Username"
-          },
-          "display_name": {
-            "type": "string",
-            "title": "Display Name"
-          },
-          "locale": {
-            "type": "string",
-            "title": "Locale"
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
           }
         },
         "type": "object",
         "required": [
-          "id",
-          "username",
-          "display_name",
-          "locale"
+          "items",
+          "next_cursor"
         ],
-        "title": "UserView",
-        "description": "The signed-in user, without a password hash."
+        "title": "UserPage",
+        "description": "One page of users."
       },
       "ValidView": {
         "properties": {
@@ -14212,6 +14653,54 @@
         ],
         "title": "YearTotal",
         "description": "The spending of one year."
+      },
+      "moneta__auth__payloads__UserView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "locale": {
+            "type": "string",
+            "title": "Locale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "username",
+          "display_name",
+          "locale"
+        ],
+        "title": "UserView",
+        "description": "The signed-in user, without a password hash."
+      },
+      "moneta__schemas__users__UserView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "display_name"
+        ],
+        "title": "UserView",
+        "description": "A person who can sign in, as others in the household see them."
       },
       "Problem": {
         "description": "RFC 9457 problem details, a stable `code`, and the fields at fault.",

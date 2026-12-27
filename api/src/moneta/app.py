@@ -47,6 +47,7 @@ from moneta.routes.statements import add_statement_routes
 from moneta.routes.taxonomy import add_taxonomy_routes
 from moneta.routes.templates import add_template_routes
 from moneta.routes.transactions import add_transaction_routes
+from moneta.routes.users import add_user_routes
 from moneta.schemas.base import StatusView
 from moneta.settings import Settings
 
@@ -143,6 +144,7 @@ def create_app(
     )
     add_auth_routes(app, settings, open_db, limiter, clock)
     add_member_routes(app, settings, open_db, clock)
+    add_user_routes(app, settings, open_db, clock)
     add_scope_routes(app, settings, open_db, clock)
     add_account_routes(app, settings, open_db, clock)
     add_taxonomy_routes(app, settings, open_db, clock)

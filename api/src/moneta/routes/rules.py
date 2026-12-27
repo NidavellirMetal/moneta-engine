@@ -2,10 +2,9 @@
 
 from collections.abc import Callable
 from typing import Annotated
-from urllib.parse import parse_qsl
 from uuid import UUID
 
-from fastapi import FastAPI, Header, Request
+from fastapi import Depends, FastAPI, Header, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
@@ -18,6 +17,7 @@ from moneta.http import (
     Opener,
     load_page,
     next_cursor,
+    page_size,
     parse_cursor,
     require_user,
     send,
@@ -38,7 +38,7 @@ from moneta.rules.bodies import (
 from moneta.rules.document import page_views, ruleset_version, view
 from moneta.rules.groups import create_group, page, update_group
 from moneta.rules.groups import view as group_view
-from moneta.rules.listing import RuleFilter, from_query, origin_ok, query
+from moneta.rules.listing import RuleFilter, query
 from moneta.rules.order import bulk_edit, reorder
 from moneta.rules.revisions import list_revisions, restore_revision
 from moneta.rules.store import archive_rule, create_rule, duplicate_rule, restore_rule, update_rule
@@ -60,21 +60,18 @@ def _add_reads(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) ->
     """Register the list, read, and history routes."""
 
     @app.get("/api/v1/rules", response_model=RulePage)
-    def list_rules(request: Request) -> Response:
+    def list_rules(
+        request: Request,
+        chosen: Annotated[RuleFilter, Depends()],
+        limit: int = 50,
+        cursor: str | None = None,
+    ) -> Response:
         """List rules. The ETag is the ruleset version.
 
         Returns:
             One page, or a problem response.
         """
-        raw = dict(parse_qsl(request.url.query, keep_blank_values=True))
-        chosen = from_query(raw)
-        if chosen is None or not origin_ok(chosen.origin):
-            return problem("invalid_body")
-        limit = _limit(raw.get("limit"))
-        if limit is None:
-            return problem("invalid_body")
-        bound = Bound(request, open_db, settings, now)
-        return _page(bound, raw.get("cursor"), limit, chosen)
+        return _page(Bound(request, open_db, settings, now), cursor, page_size(limit), chosen)
 
     @app.get("/api/v1/rules/{rule_id}", response_model=RuleView)
     def read_rule(rule_id: UUID, request: Request) -> Response:
@@ -275,10 +272,9 @@ def _listed(bound: Bound, parsed: UUID | None, limit: int, chosen: RuleFilter) -
     Returns:
         The page.
     """
-    bounded = min(max(limit, 1), 200)
     with bound.open_db() as db:
-        rows = query(db, parsed, bounded, chosen)
-        ids, nxt = next_cursor([row.id for row in rows], bounded)
+        rows = query(db, parsed, limit, chosen)
+        ids, nxt = next_cursor([row.id for row in rows], limit)
         items = page_views(db, rows[: len(ids)])
         body: dict[str, object] = {"items": items, "next_cursor": nxt}
         version = items[0]["ruleset_version"] if items else ruleset_version(db)
@@ -348,19 +344,6 @@ def _etag(outcome: Outcome) -> object:
     """
     if "ruleset_version" in outcome.body:
         return outcome.body["ruleset_version"]
-    return None
-
-
-def _limit(raw: str | None) -> int | None:
-    """Read the page size. The default is 50.
-
-    Returns:
-        The size, or None when it is not an integer.
-    """
-    if raw is None:
-        return 50
-    if raw.isdigit():
-        return int(raw)
     return None
 
 

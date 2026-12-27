@@ -20,7 +20,7 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | ME-008 | Done. The HTTP edge, sign-in, uploads, and the CSV export |
 | ME-009 | Open. `compose.yaml`, its smoke test, and every command but `seed-demo` are in. The 0.1.0 image runs only `serve` |
 | ME-010 | Open. T1 to T7 are done. Import, refresh, and the preview use every step they should |
-| ME-011 | Open. One error table and the typed base are in, with sign-in, probes, members, scopes, accounts, categories, reports, and their settings typed. The routes of ME-011-T3 are done; a beneficiary is a household member, so `GET /members` is its list. Transactions, the inbox, and the rule test are newest first with a signed cursor; the other lists still page by id |
+| ME-011 | Open. One error table and the typed base are in, with sign-in, probes, members, scopes, accounts, categories, reports, their settings, transactions, rules, and templates typed. A suggestion is accepted by saving a rule with its `suggestion_id`; `:accept` only drafts it. The routes of ME-011-T3 are done; a beneficiary is a household member, so `GET /members` is its list. Transactions, the inbox, and the rule test are newest first with a signed cursor; the other lists still page by id |
 
 ## Commands
 
