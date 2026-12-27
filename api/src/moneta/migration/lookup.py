@@ -164,4 +164,4 @@ def _staged(db: DbSession) -> set[_Staged]:
         Source, row number, and amount.
     """
     stmt = select(LegacyOverlap.source, LegacyOverlap.row_no, LegacyOverlap.amount_minor)
-    return {(source, row_no, amount) for source, row_no, amount in db.execute(stmt)}
+    return set(db.execute(stmt))
