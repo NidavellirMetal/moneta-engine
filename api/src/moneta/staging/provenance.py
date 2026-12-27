@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from moneta.models import ImportRow
+from moneta.staging.feedback import changed
 from moneta_classify.pipeline_types import Explanation, PipelineProposal
 
 
@@ -84,7 +85,7 @@ def provenance_of(row: ImportRow) -> Provenance:
         The provenance, empty when the row has none.
     """
     why = row.explanation or {}
-    source = (row.proposal or {}).get("source")
+    source = _source(row, why)
     if source == "model":
         return Provenance(model_version=_text(why.get("model_version")))
     rule_id = _text(why.get("rule_id"))
@@ -92,6 +93,18 @@ def provenance_of(row: ImportRow) -> Provenance:
     if source != "rule" or rule_id is None or not isinstance(version, int):
         return Provenance()
     return Provenance(UUID(rule_id), version)
+
+
+def _source(row: ImportRow, why: dict[str, object]) -> object:
+    """Return what proposed the labels the row has now.
+
+    An edit that changed no label or amount leaves them to whatever proposed them.
+
+    Returns:
+        The source.
+    """
+    source = (row.proposal or {}).get("source")
+    return why.get("step") if source == "manual" and not changed(row) else source
 
 
 def _text(value: object) -> str | None:

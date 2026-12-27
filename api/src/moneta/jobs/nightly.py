@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session as DbSession
 from moneta.jobs.schedule import schedule_nightly
 from moneta.jobs.sessions import purge_sessions
 from moneta.models import Allocation, Job, RuleStat, Txn
+from moneta.rules.feedback import lock_stats
 from moneta.runs.prune import prune_runs
 
 _DONE = timedelta(days=30)
@@ -75,5 +76,6 @@ def count_recent_hits(db: DbSession, now: datetime) -> None:
         .where(Allocation.rule_id == RuleStat.rule_id, Txn.confirmed_at >= now - _RECENT)
         .scalar_subquery()
     )
+    lock_stats(db)
     stmt = update(RuleStat).values(hits_30d=recent).returning(RuleStat.rule_id)
     db.scalars(stmt.execution_options(synchronize_session=False)).all()

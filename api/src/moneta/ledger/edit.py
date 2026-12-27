@@ -10,6 +10,7 @@ from moneta.ledger.attest import accept, moved
 from moneta.ledger.bodies import AllocationReplace, BulkUpdate
 from moneta.ledger.codes import Resolved, category_id, scope_id, subcategory_of, tag_ids
 from moneta.ledger.follow import follow, lock_lines
+from moneta.ledger.origins import after_edit, origins
 from moneta.ledger.outcome import Outcome
 from moneta.ledger.parts import prepared, store
 from moneta.ledger.view import detail
@@ -58,10 +59,12 @@ def replace_allocations(
     refused = _attest_parts(db, txn, body, parts)
     if refused is not None:
         return refused
+    before = origins(db, [txn.id])
     store(db, txn.id, parts)
     txn.updated_at = now
     _record(db, txn.id, user_id, "allocate", {"count": len(parts)})
     follow(db, held, user_id, now)
+    after_edit(db, before, user_id, now)
     return _detail(db, txn.id, 200)
 
 
@@ -79,11 +82,13 @@ def bulk_update(db: DbSession, body: BulkUpdate, user_id: UUID, now: datetime) -
     refused = _attest_bulk(db, body, held.lines)
     if refused is not None:
         return refused
+    before = origins(db, body.ids)
     for txn_id in body.ids:
         code = _one(db, txn_id, body, user_id, now)
         if code is not None:
             return Outcome(422, code, {})
     follow(db, held, user_id, now)
+    after_edit(db, before, user_id, now)
     return Outcome(200, None, {"updated": len(body.ids)})
 
 

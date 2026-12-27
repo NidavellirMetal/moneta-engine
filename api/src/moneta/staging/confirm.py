@@ -15,6 +15,7 @@ from moneta.pipeline.document import proposal_digest
 from moneta.staging.bodies import BulkConfirm, ConfirmBody, ConfirmItem
 from moneta.staging.cashback import record_cashback
 from moneta.staging.effects import accepted, prepare
+from moneta.staging.feedback import note_confirmed
 from moneta.staging.groups import leaves_a_member, members_of
 from moneta.staging.ledger import (
     Verdict,
@@ -106,6 +107,7 @@ def _register(db: DbSession, rows: list[ImportRow], actor: _Actor) -> Verdict:
     close_batches(db, batch_ids, actor.now)
     after_confirm(db, actor.now, len(written), batch_ids)
     queue_relink(db, batch_ids, actor.now)
+    note_confirmed(db, rows, actor.user_id, actor.now)
     return Verdict(200, None, {"status": "confirmed", "txn_ids": written})
 
 
