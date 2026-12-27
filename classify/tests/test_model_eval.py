@@ -86,8 +86,8 @@ def test_a_household_ledger_trains_in_time() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         model = train_model(_ledger(600))
-    assert model.scope.n_iter_.max() < 50
-    assert model.label.n_iter_.max() < 50
+    assert max(model.scope.n_iter_) < 50
+    assert max(model.label.n_iter_) < 50
 
 
 def test_many_different_words_do_not_grow_the_model() -> None:
@@ -98,7 +98,7 @@ def test_many_different_words_do_not_grow_the_model() -> None:
         word = hashlib.sha256(str(number // 2).encode()).hexdigest()[:24]
         side = ("joint", "casa") if number % 4 < 2 else ("personal", "comida")
         rows.append(sample_line("LOJA TESTE", *side, when, SampleChoice(text=word, amount=-900)))
-    assert train_model(rows).label.coef_.shape[1] < 6100
+    assert len(train_model(rows).label.coef_[0]) < 6100
 
 
 def _measure(samples: Sequence[Sample]) -> RunMetrics:
