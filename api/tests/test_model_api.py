@@ -89,8 +89,8 @@ def test_one_confirmed_line_does_not_activate_a_model(account: tuple[TestClient,
             _wipe(db)
         register(client, account_id)
         with _db() as db:
-            # The upload queued its refresh; the confirmation queued two more jobs.
-            ran = [run_once(db, now) for _ in range(3)]
+            # The upload queued a refresh; the confirmation a retrain, a suggestion, and links.
+            ran = [run_once(db, now) for _ in range(4)]
             assert all(job is not None and _done(db, job) for job in ran)
             assert _queued(db) == 0
             _wipe(db)

@@ -23,6 +23,7 @@ from moneta.logging import log
 from moneta.models import Job, ModelRun
 from moneta.reading import uuid_of
 from moneta.runs.perform import perform
+from moneta.staging.relink import relink
 
 _Act = Callable[[DbSession, Job, datetime], None]
 
@@ -129,7 +130,10 @@ def retrain_job(db: DbSession, job: Job, now: datetime) -> None:
         retrain(db, now)
         return
     if job.kind == "reclassify_staging":
-        _reclassify(db, job)
+        refresh_batch(db, _batch_of(job))
+        return
+    if job.kind == "recompute_links":
+        relink(db, _batch_of(job))
         return
     if job.kind == "apply_reclassify_run":
         perform(db, job, now)
@@ -191,8 +195,11 @@ def _diagnostic(db: DbSession, job: Job, now: datetime) -> bool:
     return False
 
 
-def _reclassify(db: DbSession, job: Job) -> None:
-    """Refresh one batch. A missing id is refused.
+def _batch_of(job: Job) -> UUID:
+    """Read the batch a job names. A missing id is refused.
+
+    Returns:
+        The batch id.
 
     Raises:
         ValueError: The payload has no batch.
@@ -201,4 +208,4 @@ def _reclassify(db: DbSession, job: Job) -> None:
     if batch_id is None:
         message = job.kind
         raise ValueError(message)
-    refresh_batch(db, batch_id)
+    return batch_id

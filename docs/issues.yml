@@ -622,7 +622,7 @@ milestones:
             guardrail_refs:
               - PY-CONC-001
           - id: ME-010-T5
-            status: open
+            status: done
             title: Create statements, cashback entries, and links on confirm
             instructions:
               files:

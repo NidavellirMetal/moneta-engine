@@ -35,8 +35,9 @@ def settle(db: DbSession, rows: Sequence[ImportRow]) -> None:
     """
     for row in rows:
         statement = _proposed(db, row)
-        if statement is not None:
-            _pay(db, row, statement)
+        amount = row.parsed.get("amount_minor")
+        if statement is not None and row.txn_id is not None and isinstance(amount, int):
+            pay(db, statement, row.txn_id, amount, row.parsed.get("merchant_key"))
 
 
 def _proposed(db: DbSession, row: ImportRow) -> Statement | None:
@@ -67,12 +68,22 @@ def _is_payment(row: ImportRow) -> bool:
     return all(isinstance(part, dict) and part.get("category_code") == _CATEGORY for part in parts)
 
 
-def _pay(db: DbSession, row: ImportRow, statement: Statement) -> None:
-    """Point the statement at the debit, and learn the debit name of its card."""
-    amount = row.parsed.get("amount_minor")
-    statement.settlement_txn_id = row.txn_id
-    statement.reconciled = isinstance(amount, int) and abs(amount) == statement.amount_debited_minor
+def pay(db: DbSession, statement: Statement, txn_id: UUID, amount: int, merchant: object) -> None:
+    """Point the statement at a debit, and learn the debit name of its card.
+
+    Only an exact amount reconciles the statement and names the card.
+
+    Args:
+        db: The session. It holds the batch of the statement, the debit, and the account of a
+            card without a debit name.
+        statement: The statement.
+        txn_id: The debit.
+        amount: The amount of the debit, in minor units.
+        merchant: The merchant key of the debit.
+    """
+    statement.settlement_txn_id = txn_id
+    statement.reconciled = abs(amount) == statement.amount_debited_minor
     card = db.get_one(Account, statement.account_id)
-    name = row.parsed.get("merchant_key")
-    if statement.reconciled and card.settlement_merchant_key is None and isinstance(name, str):
-        card.settlement_merchant_key = name
+    unnamed = statement.reconciled and card.settlement_merchant_key is None
+    if unnamed and isinstance(merchant, str):
+        card.settlement_merchant_key = merchant
