@@ -13,6 +13,7 @@ from moneta.models import (
 )
 from moneta.pipeline.document import proposal_digest
 from moneta.staging.bodies import BulkConfirm, ConfirmBody, ConfirmItem
+from moneta.staging.effects import accepted, prepare
 from moneta.staging.groups import leaves_a_member, members_of
 from moneta.staging.ledger import (
     Verdict,
@@ -52,6 +53,7 @@ def confirm_one(
     Returns:
         The new transaction ids, or a refusal.
     """
+    prepare(db, [row_id])
     row = lock_rows(db, [row_id]).get(row_id)
     if row is None:
         return _plain(404, "not_found")
@@ -72,6 +74,7 @@ def confirm_many(db: DbSession, body: BulkConfirm, user_id: UUID, now: datetime)
     Returns:
         The new transaction ids, or a refusal.
     """
+    prepare(db, [item.row_id for item in body.items])
     rows = _selected(db, body)
     if isinstance(rows, Verdict):
         return rows
@@ -96,6 +99,8 @@ def _register(db: DbSession, rows: list[ImportRow], actor: _Actor) -> Verdict:
             return txn_id
         written.append(str(txn_id))
     batch_ids = {row.batch_id for row in rows}
+    if not accepted(db, batch_ids):
+        return _plain(409, "account_mismatch")
     close_batches(db, batch_ids, actor.now)
     after_confirm(db, actor.now, len(written), batch_ids)
     return Verdict(200, None, {"status": "confirmed", "txn_ids": written})

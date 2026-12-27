@@ -19,6 +19,7 @@ from moneta.pipeline.groups import group_ids
 from moneta.pipeline.labels import parent_parts
 from moneta.pipeline.subjects import Owner, Subject, of_line, owner_of
 from moneta.staging.decide import RowFate, fates
+from moneta.staging.identity import Identity
 from moneta_classify.link_model import ParentPart
 from moneta_contracts.statements import ParsedLine, ParsedStatement
 from moneta_ingest.fingerprint import NormalizedLine, normalize_lines
@@ -44,6 +45,7 @@ class Upload:
     kind: str
     data: bytes
     statement: ParsedStatement
+    identity: Identity | None = None
 
 
 @dataclass(frozen=True)
@@ -185,7 +187,8 @@ def _batch(
         period_start=upload.statement.period_start,
         period_end=upload.statement.period_end,
         status="open",
-        stats={
+        stats=(upload.identity.stats() if upload.identity else {})
+        | {
             "pending": _count(chosen, "pending"),
             "skipped": _count(chosen, "skipped"),
             "possible_duplicates": _warnings(chosen),

@@ -8801,6 +8801,7 @@
             "title": "Code",
             "type": "string",
             "x-extensible-enum": [
+              "account_mismatch",
               "allocation_sum_mismatch",
               "already_imported",
               "attestation_mismatch",

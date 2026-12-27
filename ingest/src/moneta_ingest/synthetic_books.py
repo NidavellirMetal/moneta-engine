@@ -59,7 +59,12 @@ def _sheet(book: _Workbook) -> _Writable:
     return added
 
 
-def _workbook(rows: list[list[object]], *, marker: str = "Bankinter") -> bytes:
+def _workbook(
+    rows: list[list[object]],
+    *,
+    marker: str = "Bankinter",
+    number: str = "0000 000000000",
+) -> bytes:
     """Build an OLE2 workbook in memory.
 
     Returns:
@@ -71,7 +76,7 @@ def _workbook(rows: list[list[object]], *, marker: str = "Bankinter") -> bytes:
     sheet.write(1, 0, marker)
     sheet.write(2, 0, "99-99-2024 a 01-01-2024")
     sheet.write(3, 0, "02-01-2024 a 31-01-2024")
-    sheet.write(4, 0, "Conta à Ordem: 0000 000000000")
+    sheet.write(4, 0, f"Conta à Ordem: {number}")
     for column, title in enumerate(column_titles()):
         sheet.write(5, column, title)
     for offset, row in enumerate(rows):

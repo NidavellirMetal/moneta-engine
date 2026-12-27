@@ -30,6 +30,7 @@ class ErrorCode(StrEnum):
     that it does not know.
     """
 
+    ACCOUNT_MISMATCH = auto()
     ALLOCATION_SUM_MISMATCH = auto()
     ALREADY_IMPORTED = auto()
     ATTESTATION_MISMATCH = auto()
@@ -90,6 +91,7 @@ class ErrorCode(StrEnum):
 _UNREADABLE = "The file could not be parsed."
 
 ERRORS: dict[ErrorCode, tuple[int, str]] = {
+    ErrorCode.ACCOUNT_MISMATCH: (409, "The file belongs to another account."),
     ErrorCode.ALLOCATION_SUM_MISMATCH: (422, "The parts do not add up to the line."),
     ErrorCode.ALREADY_IMPORTED: (409, "This file was already imported."),
     ErrorCode.ATTESTATION_MISMATCH: (409, "The scope summary does not match."),
