@@ -1,5 +1,6 @@
 """Rules and split templates follow a subcategory or a tag that changes its name."""
 
+from collections.abc import Mapping
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -72,7 +73,7 @@ def test_a_new_kind_keeps_the_rules_as_they_are(account: tuple[TestClient, str])
         _clean(client, rule_id, template_id)
 
 
-def _users(client: TestClient, labels: dict[str, object]) -> tuple[str, str]:
+def _users(client: TestClient, labels: Mapping[str, object]) -> tuple[str, str]:
     """Save a rule and a template with these labels.
 
     Returns:
@@ -116,7 +117,7 @@ def _part(client: TestClient, template_id: str) -> dict[str, object]:
 
 
 def _ok(
-    client: TestClient, method: str, path: str, body: dict[str, object] | None = None
+    client: TestClient, method: str, path: str, body: Mapping[str, object] | None = None
 ) -> dict[str, object]:
     """Send a request that must succeed.
 
