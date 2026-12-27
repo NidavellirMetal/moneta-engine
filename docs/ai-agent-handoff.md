@@ -19,7 +19,7 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | ME-007, ME-OPS-001, PYDEVOPS-001 | Pins, workflows, and the Wolfi image: on `main` after the foundation pull request |
 | ME-008 | Done. The HTTP edge, sign-in, uploads, and the CSV export |
 | ME-009 | Open. `compose.yaml`, its smoke test, and every command but `seed-demo` are in. The 0.1.0 image runs only `serve` |
-| ME-010 | Open. T2, T4, and T5 are done. Import and refresh use every step. The preview still builds its own input (T1), and T3, T6, T7 are not done |
+| ME-010 | Open. T1, T2, T4, T5, and T6 are done. Import, refresh, and the preview use every step they should. T3 and T7 are not done |
 | ME-011 | Open. One error table and the typed base are in, with sign-in, probes, members, scopes, accounts, categories, reports, and their settings typed. The routes of ME-011-T3 are done; a beneficiary is a household member, so `GET /members` is its list. Transactions, the inbox, and the rule test are newest first with a signed cursor; the other lists still page by id |
 
 ## Commands
@@ -82,7 +82,7 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - `alembic check` reports a false difference for an index on a JSON expression, so the inbox sorts on `import_row.value_date`. Staging fills it, and the upgrade backfills it. It is nullable, because 0.1.0 does not write it.
 - The worker is `jobs/loop.py`. A claim commits on its own with a token; the result transaction ends with an update by that token, and zero rows rolls it back (`jobs/lease.py`). A job must not write to its own `job` row, because the heartbeat updates it from another connection.
 - `enqueue` joins the waiting job of the same `dedupe_key` and locks it until the caller commits. A job given back to the queue loses its key, because a newer job may already hold it.
-- A dead apply job sets its preview to `failed` (`runs/abandon.py`, called where `jobs/lease.py` marks a job dead). `revert` still takes only `applied`, so lines a failed apply had committed are undone after a second, successful acceptance.
+- A dead apply job sets its preview to `failed` (`runs/abandon.py`, called where `jobs/lease.py` marks a job dead). `revert` takes `applied` and `failed`, and undoes the lines that were written.
 - `run_once` does not do the nightly work; the loop calls `run_nightly` first. A test of one job needs no night.
 - `alembic.ini` sets up logging and turns off the loggers that exist. A test that reads `caplog` turns its logger back on. The worker does not use `logging`: it calls `moneta.logging.log`.
 - `entry.py` loads each command of `moneta.commands` when it is asked for, so `worker --check` imports no model and no API. Keep heavy imports out of `entry.py`, and keep the import in `docker/moneta` inside the `__main__` guard.
@@ -95,7 +95,8 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - A pending row with `decided_by` set is one a person reopened. Confirming it may take the next free occurrence.
 - A writer of a registered line takes `locks.lock_txns` first. `runs/perform.py` and `runs/revert.py` do not yet.
 - Staging loads in sets and inserts in bulk; `test_pipeline_statements.py` fails when the statement count grows with the file. 5,000 synthetic lines took 2 to 6 s on the development host. The built image was not measured (it took 64 s before).
-- Proposals are built only by `moneta/pipeline/`: `build_input`, then `document.draft`. A preview (`runs/score.py`) does not use it yet.
+- Proposals are built only by `moneta/pipeline/`: `build_input`, then `document.draft`. A preview (`runs/score.py`) uses `build_input` for the ruleset and `rule_input` for one rule.
+- Lock a line that will be relabelled with `ledger/follow.lock_lines` and call `follow` after the write, so that its fees follow. `runs/snapshots.py` stores all a revert needs; a new column of `allocation` belongs there and in `runs/write.py`.
 - The heads use `newton-cg` and at most 6,000 description fragments. Measured on 9,500 lines and 197 classes: 36 s and 640 MB. `saga` does not converge (28 minutes), and `lbfgs` needs 1.7 GB, above the 1 GB of the worker. A small balanced ledger hides both, so test a solver change on a ledger with rare categories. Raise `_CODE` in `jobs/retrain.py` when the fit changes.
 - The image sets `OMP_NUM_THREADS` and `OPENBLAS_NUM_THREADS` to 2. Without them a fit in a limited container took up to 75 times as long.
 - `MemoryModel.trusted` is false when the holdout misses the precision target. `decide` then keeps the proposal under the threshold.

@@ -11,7 +11,7 @@ from moneta_contracts.api import AllocationDraft
 
 
 @dataclass(frozen=True)
-class _Extra:
+class Extra:
     """The note and the beneficiary, kept off the main part."""
 
     note: str | None
@@ -28,7 +28,7 @@ class Resolved:
     subcategory_id: UUID | None
     source: str
     tags: tuple[UUID, ...]
-    extra: _Extra
+    extra: Extra
 
 
 def resolve(db: DbSession, drafts: list[AllocationDraft]) -> list[Resolved] | str:
@@ -73,7 +73,7 @@ def _rest(db: DbSession, draft: AllocationDraft, scope: UUID, category: UUID) ->
     tags = tag_ids(db, list(draft.tags))
     if tags is None:
         return "invalid_body"
-    extra = _Extra(draft.note, draft.beneficiary_id)
+    extra = Extra(draft.note, draft.beneficiary_id)
     return Resolved(
         draft.amount_minor, scope, category, sub, draft.source.value, tuple(tags), extra
     )

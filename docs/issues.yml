@@ -574,7 +574,7 @@ milestones:
           - SQL-MIG-003
         tasks:
           - id: ME-010-T1
-            status: open
+            status: done
             title: Build one pipeline input for import, refresh, and preview
             instructions:
               files:
@@ -633,7 +633,7 @@ milestones:
             guardrail_refs:
               - PY-TEST-002
           - id: ME-010-T6
-            status: open
+            status: done
             title: Keep a manual edit when a rule run is applied
             instructions:
               files:

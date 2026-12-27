@@ -13,8 +13,9 @@ from moneta.models import ReclassifyItem, ReclassifyRun, Txn
 from moneta.rules.actor import Actor
 from moneta.rules.document import ruleset_version
 from moneta.runs.bodies import ApplyBody
-from moneta.runs.parts import amount_of, fingerprint, parts_of, snapshot, text_of
+from moneta.runs.parts import amount_of, fingerprint, parts_of, text_of
 from moneta.runs.preview import view_of
+from moneta.runs.snapshots import snapshots
 
 
 def queue_apply(
@@ -101,9 +102,10 @@ def _live(db: DbSession, run_id: UUID) -> bytes:
     Returns:
         The digest.
     """
-    stmt = select(ReclassifyItem).where(ReclassifyItem.run_id == run_id)
-    rows = [(str(item.txn_id), snapshot(db, item.txn_id)) for item in db.scalars(stmt)]
-    return fingerprint(rows)
+    stmt = select(ReclassifyItem.txn_id).where(ReclassifyItem.run_id == run_id)
+    ids = db.scalars(stmt).all()
+    found = snapshots(db, ids)
+    return fingerprint([(str(txn_id), found.get(txn_id, [])) for txn_id in ids])
 
 
 def _chosen(db: DbSession, run_id: UUID, body: ApplyBody) -> list[UUID]:

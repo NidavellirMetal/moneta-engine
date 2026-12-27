@@ -1,12 +1,9 @@
-"""Snapshots of registered parts. A snapshot does not change the line."""
+"""Compare stored parts, and read them back. Nothing here changes a line."""
 
 from hashlib import sha256
-from uuid import UUID
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session as DbSession
-
-from moneta.models import Allocation, Category, Scope, Subcategory
+from moneta.ledger.keep import Kept
+from moneta.reading import uuid_of
 from moneta_contracts.api import AllocationDraft
 from moneta_contracts.enums import AllocationSource
 
@@ -21,27 +18,25 @@ _SOURCES = {
 }
 
 
-def snapshot(db: DbSession, txn_id: UUID) -> list[dict[str, object]]:
-    """Copy the parts of one registered line.
-
-    Returns:
-        One object per part, in position order.
-    """
-    scopes = {row.id: row.code for row in db.scalars(select(Scope))}
-    labels = {row.id: row.code for row in db.scalars(select(Category))}
-    subs = {row.id: row.code for row in db.scalars(select(Subcategory))}
-    stmt = select(Allocation).where(Allocation.txn_id == txn_id).order_by(Allocation.position)
-    return [_snap(row, scopes, labels, subs) for row in db.scalars(stmt)]
-
-
 def same(before: list[dict[str, object]], after: list[dict[str, object]]) -> bool:
     """Return whether two snapshots name the same scopes, labels, and amounts."""
     return _signature(before) == _signature(after)
 
 
+def untouched(before: list[dict[str, object]], now: list[dict[str, object]]) -> bool:
+    """Return whether nobody changed a line since it was copied.
+
+    A tag, a note, a beneficiary, and a label set by hand all count as a change.
+    """
+    return sorted(map(_content, before)) == sorted(map(_content, now))
+
+
 def scope_change(before: list[dict[str, object]], after: list[dict[str, object]]) -> bool:
-    """Return whether the set of scope codes differs."""
-    return _column(before, "scope_code") != _column(after, "scope_code")
+    """Return whether any scope would own another amount of the line.
+
+    A split inside one scope changes nobody's share.
+    """
+    return _shares(before) != _shares(after)
 
 
 def fingerprint(rows: list[tuple[str, list[dict[str, object]]]]) -> bytes:
@@ -122,36 +117,33 @@ def source_of(part: dict[str, object]) -> AllocationSource:
     return AllocationSource.MODEL
 
 
-def _snap(
-    row: Allocation,
-    scopes: dict[UUID, str],
-    labels: dict[UUID, str],
-    subs: dict[UUID, str],
-) -> dict[str, object]:
-    """Copy one part.
+def kept_in(part: dict[str, object]) -> Kept:
+    """Read what a stored part carries beside its labels.
 
     Returns:
-        The stored object.
+        The tags, the note, and the beneficiary. A missing field is empty.
     """
-    item: dict[str, object] = {}
-    item["id"] = str(row.id)
-    item["amount_minor"] = row.amount_minor
-    item["scope_code"] = scopes.get(row.scope_id, "")
-    item["category_code"] = labels.get(row.category_id, "")
-    item["source"] = row.source
-    item["subcategory_code"] = _label(row.subcategory_id, subs)
-    return item
+    raw = part.get("tags")
+    tags = [uuid_of(item) for item in raw] if isinstance(raw, list) else []
+    return Kept(
+        tuple(tag for tag in tags if tag is not None),
+        text_of(part, "note") or None,
+        uuid_of(part.get("beneficiary_id")),
+    )
 
 
-def _label(sub_id: UUID | None, subs: dict[UUID, str]) -> str:
-    """Return a subcategory code.
+def stored_kept(item: Kept) -> dict[str, object]:
+    """Write what a part carries beside its labels.
 
     Returns:
-        The code, or an empty string.
+        The stored fields.
     """
-    if sub_id is None:
-        return ""
-    return subs.get(sub_id, "")
+    person = item.beneficiary_id
+    return {
+        "tags": [str(tag) for tag in item.tags],
+        "note": item.note,
+        "beneficiary_id": None if person is None else str(person),
+    }
 
 
 def _sub(part: dict[str, object]) -> str | None:
@@ -185,13 +177,17 @@ def _quad(part: dict[str, object]) -> tuple[str, str, str, int]:
     )
 
 
-def _column(parts: list[dict[str, object]], key: str) -> tuple[str, ...]:
-    """Collect one string column.
+def _shares(parts: list[dict[str, object]]) -> dict[str, int]:
+    """Add the amounts of each scope.
 
     Returns:
-        The sorted values.
+        The totals that are not zero, by scope code.
     """
-    return tuple(sorted(text_of(part, key) for part in parts))
+    found: dict[str, int] = {}
+    for part in parts:
+        scope = text_of(part, "scope_code")
+        found[scope] = found.get(scope, 0) + amount_of(part)
+    return {scope: amount for scope, amount in found.items() if amount}
 
 
 def _bits(parts: list[dict[str, object]]) -> str:
@@ -200,16 +196,15 @@ def _bits(parts: list[dict[str, object]]) -> str:
     Returns:
         A stable string.
     """
-    return ",".join(sorted(_identity(part) for part in parts))
+    return ",".join(sorted(f"{text_of(part, 'id')}:{_content(part)}" for part in parts))
 
 
-def _identity(part: dict[str, object]) -> str:
-    """Render one part's id, amount, scope, and category.
+def _content(part: dict[str, object]) -> str:
+    """Render what a person can change on one part, without its id.
 
     Returns:
         A stable string.
     """
-    amount = amount_of(part)
-    scope = text_of(part, "scope_code")
-    category = text_of(part, "category_code")
-    return f"{text_of(part, 'id')}:{amount}:{scope}:{category}"
+    kept = kept_in(part)
+    tags = sorted(str(tag) for tag in kept.tags)
+    return repr((_quad(part), text_of(part, "source"), tags, kept.note, str(kept.beneficiary_id)))
