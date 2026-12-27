@@ -56,6 +56,18 @@ class MemberMonth:
         return own * _WHOLE + joint * self.share_bp
 
 
+def _own(
+    parts: Sequence[Slice], scope: str
+) -> tuple[dict[tuple[date, str], int], dict[date, dict[str, int]]]:
+    """Add up what one personal scope holds.
+
+    Returns:
+        The amounts by month and kind, and the spending by month and category.
+    """
+    own = tuple(part for part in parts if part.scope == scope and part.kind in _PERSONAL)
+    return add_up(own), by_category(part for part in own if part.kind == "expense")
+
+
 def member_months(
     parts: Sequence[Slice],
     scope: str,
@@ -74,9 +86,7 @@ def member_months(
     Returns:
         The months, oldest first.
     """
-    own = tuple(part for part in parts if part.scope == scope and part.kind in _PERSONAL)
-    sums = add_up(own)
-    spent = by_category(part for part in own if part.kind == "expense")
+    sums, spent = _own(parts, scope)
     joint = by_category(part for part in parts if kept(part, legacy=legacy))
     months = sorted({month for month, _kind in sums} | joint.keys())
     return tuple(
