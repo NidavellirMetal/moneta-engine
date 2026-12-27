@@ -62,14 +62,12 @@ def test_a_month_adds_income_spending_and_a_trailing_average(
         post(client, Line(cash, "receitas", 5000, "2099-04-03", txn_type="transfer_in"))
         post(client, Line(cash, "investimentos", -400, "2099-04-04", txn_type="investment"))
         after = answer(client, _PATH, DashboardReport)
-        assert after.income_minor - before.income_minor == 5000
-        assert after.expenses_minor - before.expenses_minor == -2000
-        assert after.savings_minor - before.savings_minor == 3000
+        assert _figures(after) == tuple(
+            was + added
+            for was, added in zip(_figures(before), (5000, -2000, 400, 2000, 100), strict=True)
+        )
         assert after.savings_minor == after.income_minor + after.expenses_minor
         assert after.savings_rate_bp == after.savings_minor * 10_000 // after.income_minor
-        assert after.invested_minor - before.invested_minor == 400
-        assert _house(after)[0] - _house(before)[0] == 2000
-        assert _house(after)[1] - _house(before)[1] == 100
         assert _merchant(after) - _merchant(before) == 2000
 
 
@@ -95,6 +93,20 @@ def _trend(query: str) -> str:
     if "dimension" in query:
         return f"/api/v1/reports/trends?from=2099-04-01&to=2099-04-30&{query}"
     return f"/api/v1/reports/trends?dimension=category&key=varias&{query}"
+
+
+def _figures(report: DashboardReport) -> tuple[int, ...]:
+    """What the test's lines change.
+
+    Returns:
+        Income, spending, investments, and the house category with its average.
+    """
+    return (
+        report.income_minor,
+        report.expenses_minor,
+        report.invested_minor,
+        *_house(report),
+    )
 
 
 def _house(report: DashboardReport) -> tuple[int, int]:
