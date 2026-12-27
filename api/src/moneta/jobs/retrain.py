@@ -1,9 +1,11 @@
 """Fit the in-memory model from confirmed lines and store its metrics."""
 
 import hashlib
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
@@ -11,11 +13,13 @@ from sqlalchemy.orm import Session as DbSession
 from moneta.jobs.memory import loaded, refuse, refused, remember
 from moneta.jobs.refresh import open_batches, queue_batches
 from moneta.models import Allocation, Category, ModelRun, Scope, Subcategory, Txn
+from moneta.rules.facts import sign_of
 from moneta_classify.evaluate import evaluate_samples, metrics_document
 from moneta_classify.features import Sample, SampleLabel, SampleText
+from moneta_classify.history_types import PastLine, PastPart
 from moneta_classify.model import train_model
 
-_CODE = "1"
+_CODE = "2"
 _NEWEST = 50_000
 _Row = tuple[Txn, Allocation, str, str, str | None]
 
@@ -43,13 +47,14 @@ def retrain(db: DbSession, now: datetime) -> None:
     if not rows:
         return
     samples = [_sample(txn, part, scope, category, sub) for txn, part, scope, category, sub in rows]
+    lines = _lines(rows)
     version = _version(rows)
     if _settled(db, now, version):
         return
     db.commit()
     try:
-        metrics = evaluate_samples(samples, (), samples[0].label.scope_code)
-        fitted = train_model(samples)
+        metrics = evaluate_samples(samples, lines)
+        fitted = train_model(samples, trusted=metrics.gate.reached)
     except ValueError:
         refuse(version)
         skipped = _Stored(version, len(samples), {"skipped": "time_split"}, {}, False)
@@ -95,16 +100,37 @@ def _sample(txn: Txn, part: Allocation, scope: str, category: str, sub: str | No
     Returns:
         The sample.
     """
-    sign = "debit" if txn.amount_minor < 0 else "credit"
     return Sample(
         text=SampleText(
-            txn.description_norm, txn.merchant_key, txn.txn_type, str(txn.account_id), sign
+            txn.description_norm,
+            txn.merchant_key,
+            txn.txn_type,
+            str(txn.account_id),
+            sign_of(txn.amount_minor),
         ),
         label=SampleLabel(scope, category, sub),
         amount_minor=part.amount_minor,
         value_date=txn.value_date,
         weight=_weight(part.amount_minor, txn.amount_minor),
     )
+
+
+def _lines(rows: list[_Row]) -> list[PastLine]:
+    """Put the parts of each confirmed line together again.
+
+    Returns:
+        The lines, as the history step reads them.
+    """
+    parts: defaultdict[UUID, list[PastPart]] = defaultdict(list)
+    for txn, part, scope, category, sub in rows:
+        parts[txn.id].append(PastPart(scope, category, sub, part.amount_minor))
+    found = {txn.id: txn for txn, *_ in rows}
+    return [
+        PastLine(
+            txn.merchant_key, sign_of(txn.amount_minor), txn.value_date, tuple(parts[key]), str(key)
+        )
+        for key, txn in found.items()
+    ]
 
 
 def _weight(part: int, total: int) -> Decimal:
