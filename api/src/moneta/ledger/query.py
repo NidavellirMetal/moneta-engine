@@ -4,10 +4,11 @@ from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import exists, func, or_, select, tuple_
 from sqlalchemy.orm import Session as DbSession
 from sqlalchemy.sql import Select
 
+from moneta.cursors import Mark
 from moneta.models import Allocation, AllocationTag, Txn, TxnLink
 
 _LIKE = str.maketrans({"\\": "\\\\", "%": "\\%", "_": "\\_"})
@@ -66,21 +67,34 @@ class TxnQuery:
 def list_txns(
     db: DbSession,
     chosen: TxnQuery,
-    cursor: UUID | None,
+    after: Mark | None,
     limit: int,
-) -> tuple[list[Txn], str | None]:
-    """Return one page of registered lines, ordered by id.
+) -> tuple[list[Txn], Mark | None]:
+    """Return one page of registered lines, newest first, then by id.
 
     Returns:
-        The page and the next cursor.
+        The page, and the place the next page starts after.
     """
-    stmt = _filtered(select(Txn), chosen).order_by(Txn.id)
-    if cursor is not None:
-        stmt = stmt.where(Txn.id > cursor)
+    stmt = _filtered(select(Txn), chosen).order_by(Txn.value_date.desc(), Txn.id.desc())
+    if after is not None:
+        stmt = stmt.where(tuple_(Txn.value_date, Txn.id) < tuple_(after.day, after.id))
     window = list(db.scalars(stmt.limit(limit + 1)))
     page = window[:limit]
-    nxt = None if len(window) <= limit else str(page[-1].id)
+    nxt = None if len(window) <= limit else Mark(page[-1].value_date, page[-1].id)
     return page, nxt
+
+
+def totals(db: DbSession, chosen: TxnQuery) -> tuple[int, int]:
+    """Count the lines the filters match, on every page, and add their amounts.
+
+    Returns:
+        The count and the total in minor units. A line counts whole, also when only one of its
+        parts matched.
+    """
+    matched = _filtered(select(Txn), chosen).subquery()
+    stmt = select(func.count(), func.coalesce(func.sum(matched.c.amount_minor), 0))
+    count, total = db.execute(stmt.select_from(matched)).one()
+    return int(count), int(total)
 
 
 def _filtered(stmt: Select[Txn], chosen: TxnQuery) -> Select[Txn]:

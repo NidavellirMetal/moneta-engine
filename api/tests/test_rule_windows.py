@@ -136,9 +136,9 @@ def test_a_bad_draft_is_refused(account: tuple[TestClient, str]) -> None:
     """A bad match, a bad action, and an unknown account are refused or skipped."""
     assert account[1]
     with _db() as db:
-        refused = score_draft(db, _probe({"nope": True}, _classify_action()), _WHEN)
+        refused = score_draft(db, _probe({"nope": True}, _classify_action()), _WHEN, "s" * 32)
         assert refused.status == 422
-        unknown = score_draft(db, _probe(_leaf(), {"type": "noop"}), _WHEN)
+        unknown = score_draft(db, _probe(_leaf(), {"type": "noop"}), _WHEN, "s" * 32)
         assert unknown.status == 422
         assert unknown.code == "rule_invalid"
         assert _text({"merchant_key": 1}, "merchant_key") is None

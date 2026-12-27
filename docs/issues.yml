@@ -721,7 +721,7 @@ milestones:
               - APP-HTTP-005
               - APP-HTTP-006
           - id: ME-011-T2
-            status: open
+            status: done
             title: Order lists by date with a composite cursor
             instructions:
               files:

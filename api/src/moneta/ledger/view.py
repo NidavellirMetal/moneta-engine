@@ -8,8 +8,34 @@ from sqlalchemy.orm import Session as DbSession
 from moneta.models import Allocation, AllocationTag, AuditLog, Txn, TxnLink
 
 
-def item_view(txn: Txn) -> dict[str, object]:
-    """A list row.
+def page_items(db: DbSession, rows: list[Txn]) -> list[dict[str, object]]:
+    """The rows of one list page, read in a fixed number of statements.
+
+    Returns:
+        One JSON object for each line, with its description, parts, and link flag.
+    """
+    ids = [row.id for row in rows]
+    parts = _allocations(db, ids)
+    linked = _linked(db, ids)
+    return [_item(row, parts.get(row.id, []), row.id in linked) for row in rows]
+
+
+def _item(txn: Txn, parts: list[dict[str, object]], linked: bool) -> dict[str, object]:
+    """What a list row and the detail share.
+
+    Returns:
+        The JSON object.
+    """
+    body = _head(txn)
+    body["description"] = txn.description_raw
+    body["confirmed_by"] = str(txn.confirmed_by)
+    body["linked"] = linked
+    body["allocations"] = parts
+    return body
+
+
+def _head(txn: Txn) -> dict[str, object]:
+    """The fields of the line itself.
 
     Returns:
         The JSON object.
@@ -60,27 +86,44 @@ def _document(db: DbSession, txn: Txn) -> dict[str, object]:
     Returns:
         The JSON object.
     """
-    head = item_view(txn)
+    links = _links(db, txn.id)
+    head = _item(txn, _allocations(db, [txn.id]).get(txn.id, []), bool(links))
     head["booking_date"] = txn.booking_date.isoformat()
-    head["description"] = txn.description_raw
-    head["confirmed_by"] = str(txn.confirmed_by)
     head["updated_at"] = txn.updated_at.isoformat()
-    head["allocations"] = _allocations(db, txn.id)
-    head["links"] = _links(db, txn.id)
+    head["links"] = links
     head["audit"] = _events(db, txn.id)
     return head
 
 
-def _allocations(db: DbSession, txn_id: UUID) -> list[dict[str, object]]:
-    """The parts of one line, in position order.
+def _allocations(db: DbSession, txn_ids: list[UUID]) -> dict[UUID, list[dict[str, object]]]:
+    """The parts of these lines, each line in position order.
 
     Returns:
-        The JSON list.
+        The parts by line.
     """
-    stmt = select(Allocation).where(Allocation.txn_id == txn_id).order_by(Allocation.position)
+    stmt = (
+        select(Allocation)
+        .where(Allocation.txn_id.in_(txn_ids))
+        .order_by(Allocation.txn_id, Allocation.position)
+    )
     rows = list(db.scalars(stmt))
     tags = _tags(db, [row.id for row in rows])
-    return [_part(row, tags.get(row.id, ())) for row in rows]
+    grouped: dict[UUID, list[dict[str, object]]] = {}
+    for row in rows:
+        grouped.setdefault(row.txn_id, []).append(_part(row, tags.get(row.id, ())))
+    return grouped
+
+
+def _linked(db: DbSession, txn_ids: list[UUID]) -> set[UUID]:
+    """Which of these lines are on either side of a link.
+
+    Returns:
+        Their ids.
+    """
+    stmt = select(TxnLink.from_txn_id, TxnLink.to_txn_id).where(
+        or_(TxnLink.from_txn_id.in_(txn_ids), TxnLink.to_txn_id.in_(txn_ids))
+    )
+    return {side for pair in db.execute(stmt) for side in pair}
 
 
 def _part(row: Allocation, tags: tuple[str, ...]) -> dict[str, object]:
@@ -90,6 +133,7 @@ def _part(row: Allocation, tags: tuple[str, ...]) -> dict[str, object]:
         The JSON object.
     """
     sub = None if row.subcategory_id is None else str(row.subcategory_id)
+    beneficiary = None if row.beneficiary_id is None else str(row.beneficiary_id)
     return {
         "id": str(row.id),
         "position": row.position,
@@ -97,6 +141,7 @@ def _part(row: Allocation, tags: tuple[str, ...]) -> dict[str, object]:
         "scope_id": str(row.scope_id),
         "category_id": str(row.category_id),
         "subcategory_id": sub,
+        "beneficiary_id": beneficiary,
         "note": row.note,
         "source": row.source,
         "tags": list(tags),

@@ -15,6 +15,7 @@ from starlette.responses import JSONResponse
 
 from moneta.auth.payloads import UserView
 from moneta.auth.signed import signed_session
+from moneta.cursors import BadCursor, Cursors, Mark
 from moneta.errors import finish, problem
 from moneta.settings import Settings
 from moneta_contracts.labels import LocalizedLabel
@@ -262,3 +263,24 @@ def saved[RowT](
     if commit(db) is not None:
         return problem("conflict")
     return _answer(model, view(row))
+
+
+def read_place(cursors: Cursors, raw: str | None) -> Mark | JSONResponse | None:
+    """Read the cursor of a list that goes by date.
+
+    Returns:
+        The place, None for the first page, or the refusal.
+    """
+    try:
+        return cursors.read(raw)
+    except BadCursor:
+        return problem("invalid_cursor")
+
+
+def page_size(limit: int) -> int:
+    """Keep a page between 1 and 200 items.
+
+    Returns:
+        The size.
+    """
+    return min(max(limit, 1), 200)

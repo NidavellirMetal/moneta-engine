@@ -6387,6 +6387,21 @@
             ],
             "title": "Tags"
           },
+          "add_tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Add Tags"
+          },
           "attestation": {
             "anyOf": [
               {
@@ -8625,8 +8640,7 @@
           "cursor": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "uuid"
+                "type": "string"
               },
               {
                 "type": "null"

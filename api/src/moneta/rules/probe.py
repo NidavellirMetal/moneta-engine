@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
+from moneta.cursors import BadCursor, Cursors
 from moneta.ledger.outcome import Outcome
 from moneta.models import Account, Allocation, Category, ImportRow, Scope, Subcategory, Txn
 from moneta.rules.check import checked_action, checked_match, errors_of
@@ -37,7 +38,7 @@ def validate_draft(db: DbSession, match: dict[str, object], action: dict[str, ob
     return Outcome(200, None, {"valid": True})
 
 
-def test_draft(db: DbSession, body: TestBody, today: date) -> Outcome:
+def test_draft(db: DbSession, body: TestBody, today: date, secret: str) -> Outcome:
     """Score a draft against a window or one synthetic line.
 
     Returns:
@@ -50,7 +51,13 @@ def test_draft(db: DbSession, body: TestBody, today: date) -> Outcome:
         return Outcome(200, None, {"ad_hoc": _adhoc(db, ruleset, body.ad_hoc, today)})
     if body.period is None:
         return Outcome(422, "invalid_body", {})
-    query = ScanQuery(body.period, today, body.account_ids, body.limit, body.cursor)
+    drafted = body.model_dump_json(exclude={"cursor", "limit"})
+    cursors = Cursors.of(secret, "rule-test", drafted)
+    try:
+        after = cursors.read(body.cursor)
+    except BadCursor:
+        return Outcome(422, "invalid_cursor", {})
+    query = ScanQuery(body.period, today, body.account_ids, body.limit, after, cursors)
     return Outcome(200, None, scan(db, ruleset, query))
 
 
