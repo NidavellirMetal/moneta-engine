@@ -77,19 +77,6 @@ def hold(db: DbSession, rules: list[Rule], actor: Actor, *, disable: bool) -> Ou
     return None
 
 
-def rewrite_subcategory(
-    db: DbSession,
-    category_code: str,
-    source_code: str,
-    target_code: str,
-    actor: Actor,
-) -> None:
-    """Point rules at the subcategory that survived a merge."""
-    for rule in rules_for_subcategory(db, category_code, source_code):
-        rule.action = _retarget(rule.action, source_code, target_code)
-        bump(db, rule, actor, "merge", "update")
-
-
 def _named(db: DbSession, payload: dict[str, object]) -> list[Rule]:
     """Active rules whose action contains this object.
 
@@ -98,15 +85,3 @@ def _named(db: DbSession, payload: dict[str, object]) -> list[Rule]:
     """
     stmt = select(Rule).where(Rule.archived_at.is_(None), Rule.action.contains(payload))
     return list(db.scalars(stmt))
-
-
-def _retarget(action: dict[str, object], source_code: str, target_code: str) -> dict[str, object]:
-    """Replace one subcategory code.
-
-    Returns:
-        A new action object.
-    """
-    copied: dict[str, object] = {}
-    for key, value in action.items():
-        copied[key] = target_code if key == "subcategory_code" and value == source_code else value
-    return copied

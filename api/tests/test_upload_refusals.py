@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from auth_support import csrf
 from import_support import _CSV, _household, _object, _upload
+from json_support import document
 from moneta.staging.receive import UploadGate
 from moneta_ingest.sniff import MAX_UPLOAD_BYTES
 from upload_support import send_file
@@ -32,7 +33,7 @@ def _raw(client: TestClient, body: str, content_type: str) -> tuple[int, str]:
     """
     headers = {**csrf(client), "content-type": content_type}
     sent = client.post(_URL, content=body.encode(), headers=headers)
-    return sent.status_code, str(sent.json().get("code"))
+    return sent.status_code, str(document(sent.text).get("code"))
 
 
 def _form(account_id: str, name: str = 'filename="mov.csv"') -> str:

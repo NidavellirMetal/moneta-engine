@@ -35,8 +35,8 @@ def test_a_missing_account_cannot_take_a_manual_line(account: tuple[TestClient, 
         assert code_of(text) == "not_found"
 
 
-def test_a_repeated_cash_line_is_a_conflict(account: tuple[TestClient, str]) -> None:
-    """The same cash line cannot be entered twice."""
+def test_a_repeated_cash_line_is_refused(account: tuple[TestClient, str]) -> None:
+    """The same cash line is not entered twice by accident."""
     with _household(account) as (client, _name, _account):
         cash_id = _cash(client)
         try:
@@ -44,6 +44,6 @@ def test_a_repeated_cash_line_is_a_conflict(account: tuple[TestClient, str]) -> 
             status, text = call(client, "POST", "/api/v1/transactions", cash_body(cash_id, -500))
             assert first == 201
             assert status == 409
-            assert code_of(text) == "conflict"
+            assert code_of(text) == "duplicate_line"
         finally:
             _drop(cash_id)

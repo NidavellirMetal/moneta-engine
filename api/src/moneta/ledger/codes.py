@@ -118,16 +118,16 @@ def subcategory_of(
 
 
 def tag_ids(db: DbSession, names: list[str]) -> list[UUID] | None:
-    """Resolve tag names. A repeated name is kept once.
+    """Resolve tag names, whatever their case. A repeated name is kept once.
 
     Returns:
         The ids, or None when a name is unknown.
     """
-    wanted = list(dict.fromkeys(names))
+    wanted = list(dict.fromkeys(name.lower() for name in names))
     if not wanted:
         return []
     rows = db.execute(select(Tag.name, Tag.id).where(Tag.name.in_(wanted)))
-    found = dict(rows.all())
+    found = {name.lower(): tag_id for name, tag_id in rows}
     if any(name not in found for name in wanted):
         return None
     return [found[name] for name in wanted]

@@ -114,7 +114,7 @@ def test_a_cursor_of_another_list_filter_or_maker_is_refused(
         assert cursor is not None
         assert inbox is not None
         body, mac = cursor.split(".")
-        place = json.loads(base64.urlsafe_b64decode(body + "=="))
+        place = document(base64.urlsafe_b64decode(body + "==").decode())
         place["i"] = str(uuid4())
         forged = base64.urlsafe_b64encode(json.dumps(place).encode()).decode().rstrip("=")
         for bad in (str(uuid4()), "nope", f"{forged}.{mac}", f"{body}.AAAA", inbox, "é.é"):

@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from moneta_contracts.rule_limits import Code
+from moneta_contracts.rule_limits import Code, TagName
 
 
 class ClassifyAction(BaseModel):
@@ -18,7 +18,7 @@ class ClassifyAction(BaseModel):
     category_code: Code
     subcategory_code: Code | None = None
     beneficiary_id: UUID | None = None
-    tags: Annotated[list[Code], Field(max_length=20)] = []
+    tags: Annotated[list[TagName], Field(max_length=20)] = []
 
 
 class SplitAction(BaseModel):
@@ -36,4 +36,4 @@ class TagAction(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     type: Annotated[str, Field(pattern="^tag$")]
-    tags: Annotated[list[Code], Field(min_length=1, max_length=20)]
+    tags: Annotated[list[TagName], Field(min_length=1, max_length=20)]

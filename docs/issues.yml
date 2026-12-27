@@ -733,7 +733,7 @@ milestones:
               - APP-PAGE-002
               - SQL-KEY-003
           - id: ME-011-T3
-            status: open
+            status: done
             title: Add the missing routes and report columns
             instructions:
               files:

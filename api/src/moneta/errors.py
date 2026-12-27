@@ -45,6 +45,7 @@ class ErrorCode(StrEnum):
     CSRF_REQUIRED = auto()
     DATABASE_UNAVAILABLE = auto()
     DISABLED = auto()
+    DUPLICATE_LINE = auto()
     EDITED_AFTER_CONFIRM = auto()
     EMPTY = auto()
     ENCRYPTED_PDF = auto()
@@ -103,6 +104,7 @@ ERRORS: dict[ErrorCode, tuple[int, str]] = {
     ErrorCode.BUSY: (503, "Too many passwords are being checked. Try again."),
     ErrorCode.CASH_ACCOUNT_REQUIRED: (422, "A cash account is required."),
     ErrorCode.CONFLICT: (409, "That value is already in use."),
+    ErrorCode.DUPLICATE_LINE: (409, "An equal line is already registered."),
     ErrorCode.CSRF_MISMATCH: (403, "The CSRF token does not match."),
     ErrorCode.CSRF_REQUIRED: (403, "The CSRF header is required."),
     ErrorCode.DATABASE_UNAVAILABLE: (503, "The database is unavailable."),

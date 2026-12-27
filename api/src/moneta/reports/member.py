@@ -4,97 +4,90 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
-from moneta.reports.columns import Slice
-from moneta.reports.joint import joint_months
+from moneta.reports.columns import Slice, add_up, by_category
+from moneta.reports.joint import kept
+from moneta.reports.months import month_end
+from moneta.reports.shares import Dated, in_force
 
-_RECEIVED = frozenset({"income", "transfer"})
+_WHOLE = 10_000
+_PERSONAL = frozenset({"income", "transfer", "expense", "investment"})
 
 
 @dataclass(frozen=True)
 class MemberMonth:
-    """The signed month for one personal scope."""
+    """The month of one personal scope. Spending and investments are positive."""
 
     month: date
     scope: str
     received: int
-    own: int
-    share: int
-    expenses: int
-    difference: int
+    invested: int
+    categories: dict[str, int]
+    joint: dict[str, int]
+    share_bp: int
+
+    @property
+    def own(self) -> int:
+        """What the adult spent alone."""
+        return sum(self.categories.values())
+
+    @property
+    def share(self) -> int:
+        """The adult's part of the joint spending."""
+        return sum(self.joint.values()) * self.share_bp // _WHOLE
+
+    @property
+    def expenses(self) -> int:
+        """Own spending and the joint share, as a negative amount."""
+        return -(self.own + self.share)
+
+    @property
+    def difference(self) -> int:
+        """What was received, less everything spent."""
+        return self.received + self.expenses
+
+    def burden(self, codes: frozenset[str]) -> int:
+        """Add own and joint spending of some categories.
+
+        Returns:
+            Ten-thousandths of a minor unit, so the joint share is not rounded.
+        """
+        own = sum(amount for code, amount in self.categories.items() if code in codes)
+        joint = sum(amount for code, amount in self.joint.items() if code in codes)
+        return own * _WHOLE + joint * self.share_bp
 
 
 def member_months(
     parts: Sequence[Slice],
     scope: str,
+    shares: Dated,
     *,
     legacy: bool,
-    share_bp: int,
 ) -> tuple[MemberMonth, ...]:
-    """Build one row per month this scope, or the joint total, touches.
+    """Build one row for each month this scope, or the joint total, touches.
+
+    Args:
+        parts: The confirmed parts of the period.
+        scope: The personal scope of the adult.
+        shares: The joint shares of that adult. Each month uses the one in force at its end.
+        legacy: Whether to leave out the joint columns the old sheet omitted.
 
     Returns:
         The months, oldest first.
     """
-    months = _months(parts, scope, legacy)
-    return tuple(_month(month, parts, scope, legacy, share_bp) for month in months)
-
-
-def _months(parts: Sequence[Slice], scope: str, legacy: bool) -> tuple[date, ...]:
-    """Return months with personal activity or joint spending.
-
-    Returns:
-        The months, oldest first.
-    """
-    found = {part.month for part in parts if _counts(part, scope, legacy)}
-    return tuple(sorted(found))
-
-
-def _counts(part: Slice, scope: str, legacy: bool) -> bool:
-    """Return whether this part can change the member's month."""
-    if part.scope == "joint" and part.kind == "expense":
-        return not (legacy and not part.legacy)
-    return part.scope == scope and part.kind in _RECEIVED.union({"expense"})
-
-
-def _month(
-    month: date,
-    parts: Sequence[Slice],
-    scope: str,
-    legacy: bool,
-    share_bp: int,
-) -> MemberMonth:
-    """Add one month.
-
-    Returns:
-        The month.
-    """
-    received = _signed(parts, month, scope, _RECEIVED)
-    own = -_signed(parts, month, scope, frozenset({"expense"}))
-    share = _joint_total(parts, month, legacy) * share_bp // 10_000
-    expenses = -(own + share)
-    return MemberMonth(month, scope, received, own, share, expenses, received + expenses)
-
-
-def _signed(parts: Sequence[Slice], month: date, scope: str, kinds: frozenset[str]) -> int:
-    """Return the stored sum for one scope and month.
-
-    Returns:
-        The minor units.
-    """
-    return sum(
-        part.amount_minor
-        for part in parts
-        if part.month == month and part.scope == scope and part.kind in kinds
+    own = tuple(part for part in parts if part.scope == scope and part.kind in _PERSONAL)
+    sums = add_up(own)
+    spent = by_category(part for part in own if part.kind == "expense")
+    joint = by_category(part for part in parts if kept(part, legacy=legacy))
+    months = sorted({month for month, _kind in sums} | joint.keys())
+    return tuple(
+        MemberMonth(
+            month,
+            scope,
+            sums.get((month, "income"), 0) + sums.get((month, "transfer"), 0),
+            -sums.get((month, "investment"), 0),
+            spent.get(month, {}),
+            joint.get(month, {}),
+            in_force(shares, month_end(month)),
+        )
+        for month in months
     )
-
-
-def _joint_total(parts: Sequence[Slice], month: date, legacy: bool) -> int:
-    """Return joint spending for one month.
-
-    Returns:
-        The positive total, or zero when the month has no joint column.
-    """
-    for row in joint_months(parts, legacy=legacy):
-        if row.month == month:
-            return row.total
-    return 0

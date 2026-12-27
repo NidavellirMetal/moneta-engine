@@ -24,6 +24,8 @@ from moneta.http import (
 )
 from moneta.jobs.merchants import queue_recompute
 from moneta.models import ImportProfile, LegacyLabelMap, MerchantAlias, Tag
+from moneta.rules.actor import Actor
+from moneta.rules.rename import Rename, rename_tag
 from moneta.settings import Settings
 from moneta.staging.profiles import CSV_PARSER
 from moneta_contracts.enums import TagKind
@@ -169,6 +171,8 @@ def __add_tags_2(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) 
             row = db.get(Tag, tag_id)
             if row is None:
                 return missing()
+            if body.name != row.name:
+                rename_tag(db, Rename(row.name, body.name, "rename"), Actor(UUID(user.id), now()))
             row.name = body.name
             row.kind = body.kind.value
             return saved(db, row, _tag)

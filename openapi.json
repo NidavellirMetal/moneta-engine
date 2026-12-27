@@ -863,7 +863,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryPage"
+                }
               }
             }
           },
@@ -908,7 +910,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryView"
+                }
               }
             }
           },
@@ -977,7 +981,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryView"
+                }
               }
             }
           },
@@ -1005,6 +1011,81 @@
       }
     },
     "/api/v1/categories/{category_id}/subcategories": {
+      "get": {
+        "summary": "List Subcategories",
+        "description": "List the subcategories of a category, active or not.\n\nReturns:\n    One page, or a problem response. An unknown category has an empty page.",
+        "operationId": "list_subcategories_api_v1_categories__category_id__subcategories_get",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubcategoryPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "summary": "Create Subcategory",
         "description": "Add a subcategory.\n\nReturns:\n    The new subcategory, or a problem response.",
@@ -1036,7 +1117,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SubcategoryView"
+                }
               }
             }
           },
@@ -1105,7 +1188,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SubcategoryView"
+                }
               }
             }
           },
@@ -1164,7 +1249,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SubcategoryView"
+                }
               }
             }
           },
@@ -3847,6 +3934,316 @@
         }
       }
     },
+    "/api/v1/settings/reference-income": {
+      "get": {
+        "summary": "List Incomes",
+        "description": "List the reference incomes, oldest first.\n\nReturns:\n    The whole list, or a problem response.",
+        "operationId": "list_incomes_api_v1_settings_reference_income_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomeList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Put Incomes",
+        "description": "Replace the reference incomes.\n\nReturns:\n    The stored list, or a problem response.",
+        "operationId": "put_incomes_api_v1_settings_reference_income_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncomesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomeList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/settlement-adjustments": {
+      "get": {
+        "summary": "List Adjustments",
+        "description": "List settlement adjustments, newest first.\n\nReturns:\n    One page, or a problem response.",
+        "operationId": "list_adjustments_api_v1_settings_settlement_adjustments_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Adjustment",
+        "description": "Record an amount the payer owes the payee. A payment is a transfer line, not this.\n\nReturns:\n    The adjustment, or a problem response.",
+        "operationId": "create_adjustment_api_v1_settings_settlement_adjustments_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustmentDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/settlement-adjustments/{adjustment_id}": {
+      "delete": {
+        "summary": "Delete Adjustment",
+        "description": "Delete an adjustment.\n\nReturns:\n    An empty response, or a problem response.",
+        "operationId": "delete_adjustment_api_v1_settings_settlement_adjustments__adjustment_id__delete",
+        "parameters": [
+          {
+            "name": "adjustment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Adjustment Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/saved-views": {
+      "get": {
+        "summary": "List Views",
+        "description": "List the saved views of the signed-in user.\n\nReturns:\n    The whole list, or a problem response.",
+        "operationId": "list_views_api_v1_settings_saved_views_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedViewList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Put Views",
+        "description": "Replace the saved views of the signed-in user.\n\nReturns:\n    The stored list, or a problem response.",
+        "operationId": "put_views_api_v1_settings_saved_views_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedViewList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/split-templates": {
       "get": {
         "summary": "List Templates",
@@ -5738,7 +6135,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/JointReport"
+                }
               }
             }
           },
@@ -5836,7 +6235,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MemberReport"
+                }
               }
             }
           },
@@ -5884,7 +6285,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardReport"
+                }
               }
             }
           },
@@ -5921,7 +6324,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AnnualReport"
+                }
               }
             }
           },
@@ -5995,7 +6400,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TrendReport"
+                }
               }
             }
           },
@@ -6054,7 +6461,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TagReport"
+                }
               }
             }
           },
@@ -6122,7 +6531,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CashbackReport"
+                }
               }
             }
           },
@@ -6181,7 +6592,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CashReport"
+                }
               }
             }
           },
@@ -6218,7 +6631,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CardReport"
+                }
               }
             }
           },
@@ -6292,10 +6707,18 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The file.",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "string",
+                  "title": "Response Export Report Api V1 Exports Transactions Csv Get"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
               }
             }
           },
@@ -6524,6 +6947,116 @@
         "title": "AdHoc",
         "description": "A synthetic line. It is not a ledger row."
       },
+      "AdjustmentDraft": {
+        "properties": {
+          "entry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Entry Date"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Minor"
+          },
+          "payer_member_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Payer Member Id"
+          },
+          "payee_member_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Payee Member Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entry_date",
+          "label",
+          "amount_minor",
+          "payer_member_id",
+          "payee_member_id"
+        ],
+        "title": "AdjustmentDraft",
+        "description": "An amount the payer owes the payee, outside the ledger. It is a debt, not a payment."
+      },
+      "AdjustmentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdjustmentView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AdjustmentPage",
+        "description": "One page of adjustments, newest first."
+      },
+      "AdjustmentView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "entry_date": {
+            "type": "string",
+            "title": "Entry Date"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "payer_member_id": {
+            "type": "string",
+            "title": "Payer Member Id"
+          },
+          "payee_member_id": {
+            "type": "string",
+            "title": "Payee Member Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "entry_date",
+          "label",
+          "amount_minor",
+          "payer_member_id",
+          "payee_member_id"
+        ],
+        "title": "AdjustmentView",
+        "description": "An amount the payer owes the payee, outside the ledger. It is a debt, not a payment."
+      },
       "AliasDraft": {
         "properties": {
           "pattern": {
@@ -6599,7 +7132,8 @@
           "tags": {
             "items": {
               "type": "string",
-              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              "maxLength": 64,
+              "minLength": 1
             },
             "type": "array",
             "maxItems": 20,
@@ -6680,6 +7214,27 @@
         ],
         "title": "AllocationSource",
         "description": "Where an allocation's labels came from."
+      },
+      "AnnualReport": {
+        "properties": {
+          "pending": {
+            "$ref": "#/components/schemas/PendingView"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/YearTotal"
+            },
+            "type": "array",
+            "title": "Years"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pending",
+          "years"
+        ],
+        "title": "AnnualReport",
+        "description": "Every year that has spending, oldest first."
       },
       "ApplyBody": {
         "properties": {
@@ -6879,7 +7434,8 @@
               {
                 "items": {
                   "type": "string",
-                  "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                  "maxLength": 64,
+                  "minLength": 1
                 },
                 "type": "array"
               },
@@ -6894,7 +7450,8 @@
               {
                 "items": {
                   "type": "string",
-                  "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                  "maxLength": 64,
+                  "minLength": 1
                 },
                 "type": "array"
               },
@@ -6922,6 +7479,304 @@
         ],
         "title": "BulkUpdate",
         "description": "Labels applied to every part of each selected line. Amounts stay put."
+      },
+      "CardReport": {
+        "properties": {
+          "pending": {
+            "$ref": "#/components/schemas/PendingView"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/CardStatement"
+            },
+            "type": "array",
+            "title": "Statements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pending",
+          "statements"
+        ],
+        "title": "CardReport",
+        "description": "Every statement and its debit."
+      },
+      "CardStatement": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "difference_minor": {
+            "type": "integer",
+            "title": "Difference Minor"
+          },
+          "amount_debited_minor": {
+            "type": "integer",
+            "title": "Amount Debited Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "difference_minor",
+          "amount_debited_minor"
+        ],
+        "title": "CardStatement",
+        "description": "Whether the debit of a statement was found and has its amount.\n\n`status` is `missing_statement`, `amount_mismatch`, or `reconciled` today."
+      },
+      "CashLine": {
+        "properties": {
+          "value_date": {
+            "type": "string",
+            "title": "Value Date"
+          },
+          "merchant_key": {
+            "type": "string",
+            "title": "Merchant Key"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value_date",
+          "merchant_key",
+          "amount_minor"
+        ],
+        "title": "CashLine",
+        "description": "One line of a cash account."
+      },
+      "CashMonth": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "withdrawals_minor": {
+            "type": "integer",
+            "title": "Withdrawals Minor"
+          },
+          "recorded_minor": {
+            "type": "integer",
+            "title": "Recorded Minor"
+          },
+          "unexplained_minor": {
+            "type": "integer",
+            "title": "Unexplained Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "withdrawals_minor",
+          "recorded_minor",
+          "unexplained_minor"
+        ],
+        "title": "CashMonth",
+        "description": "Withdrawals of a month, what was recorded, and what nobody explained."
+      },
+      "CashReport": {
+        "properties": {
+          "pending": {
+            "$ref": "#/components/schemas/PendingView"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/CashMonth"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CashLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pending",
+          "months",
+          "lines"
+        ],
+        "title": "CashReport",
+        "description": "Cash month by month, and its lines."
+      },
+      "CashbackMonth": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "reported_minor": {
+            "type": "integer",
+            "title": "Reported Minor"
+          },
+          "estimated_minor": {
+            "type": "integer",
+            "title": "Estimated Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "reported_minor",
+          "estimated_minor"
+        ],
+        "title": "CashbackMonth",
+        "description": "The cashback of one month."
+      },
+      "CashbackReport": {
+        "properties": {
+          "program": {
+            "type": "string",
+            "title": "Program"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "pending": {
+            "$ref": "#/components/schemas/PendingView"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/CashbackStatement"
+            },
+            "type": "array",
+            "title": "Statements"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/CashbackMonth"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "cumulative_minor": {
+            "type": "integer",
+            "title": "Cumulative Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "program",
+          "year",
+          "pending",
+          "statements",
+          "months",
+          "cumulative_minor"
+        ],
+        "title": "CashbackReport",
+        "description": "One programme for one year."
+      },
+      "CashbackStatement": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "eligible_minor": {
+            "type": "integer",
+            "title": "Eligible Minor"
+          },
+          "reported_minor": {
+            "type": "integer",
+            "title": "Reported Minor"
+          },
+          "estimated_minor": {
+            "type": "integer",
+            "title": "Estimated Minor"
+          },
+          "difference_minor": {
+            "type": "integer",
+            "title": "Difference Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "period",
+          "eligible_minor",
+          "reported_minor",
+          "estimated_minor",
+          "difference_minor"
+        ],
+        "title": "CashbackStatement",
+        "description": "The cashback of one statement. The estimate uses the rate of the programme."
+      },
+      "CategoryAmount": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Label"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "amount_minor"
+        ],
+        "title": "CategoryAmount",
+        "description": "Spending in one category. A positive amount is money spent."
+      },
+      "CategoryAverage": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Label"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "average_minor": {
+            "type": "integer",
+            "title": "Average Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "amount_minor",
+          "average_minor"
+        ],
+        "title": "CategoryAverage",
+        "description": "Spending of the month, beside the average of the twelve months before it."
       },
       "CategoryDraft": {
         "properties": {
@@ -6970,6 +7825,35 @@
         ],
         "title": "CategoryKind",
         "description": "How a category affects totals."
+      },
+      "CategoryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "CategoryPage",
+        "description": "One page of categories."
       },
       "CategoryPatch": {
         "properties": {
@@ -7020,6 +7904,72 @@
         "type": "object",
         "title": "CategoryPatch",
         "description": "Fields a category edit may change."
+      },
+      "CategoryView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Label"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "budget_class": {
+            "type": "string",
+            "title": "Budget Class"
+          },
+          "sort": {
+            "type": "integer",
+            "title": "Sort"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "label",
+          "kind",
+          "budget_class",
+          "sort",
+          "active"
+        ],
+        "title": "CategoryView",
+        "description": "A category. `label` maps a locale to its text."
+      },
+      "CodeAmount": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "amount_minor"
+        ],
+        "title": "CodeAmount",
+        "description": "Spending of one category code. A positive amount is money spent."
       },
       "ConfirmBody": {
         "properties": {
@@ -7085,6 +8035,103 @@
         ],
         "title": "ConfirmItem",
         "description": "One selected row and the hash the person was shown."
+      },
+      "DashboardReport": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "income_minor": {
+            "type": "integer",
+            "title": "Income Minor"
+          },
+          "expenses_minor": {
+            "type": "integer",
+            "title": "Expenses Minor"
+          },
+          "savings_minor": {
+            "type": "integer",
+            "title": "Savings Minor"
+          },
+          "savings_rate_bp": {
+            "type": "integer",
+            "title": "Savings Rate Bp"
+          },
+          "invested_minor": {
+            "type": "integer",
+            "title": "Invested Minor"
+          },
+          "cashback_minor": {
+            "type": "integer",
+            "title": "Cashback Minor"
+          },
+          "pending": {
+            "$ref": "#/components/schemas/PendingView"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryAverage"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/StackedMonth"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "transfer_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Minor"
+          },
+          "unexplained_cash_minor": {
+            "type": "integer",
+            "title": "Unexplained Cash Minor"
+          },
+          "imports": {
+            "items": {
+              "$ref": "#/components/schemas/RecentImport"
+            },
+            "type": "array",
+            "title": "Imports"
+          },
+          "merchants": {
+            "items": {
+              "$ref": "#/components/schemas/MerchantAmount"
+            },
+            "type": "array",
+            "title": "Merchants"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "income_minor",
+          "expenses_minor",
+          "savings_minor",
+          "savings_rate_bp",
+          "invested_minor",
+          "cashback_minor",
+          "pending",
+          "categories",
+          "months",
+          "transfer_minor",
+          "unexplained_cash_minor",
+          "imports",
+          "merchants"
+        ],
+        "title": "DashboardReport",
+        "description": "One month. `transfer_minor` is null when no two adults settle."
       },
       "DebitBody": {
         "properties": {
@@ -7339,7 +8386,8 @@
           "tags": {
             "items": {
               "type": "string",
-              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              "maxLength": 64,
+              "minLength": 1
             },
             "type": "array",
             "maxItems": 20,
@@ -7492,6 +8540,212 @@
         ],
         "title": "ImportBody",
         "description": "How to read a document. Apply commits every accepted row or none."
+      },
+      "IncomeDraft": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "monthly_minor": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Monthly Minor"
+          },
+          "months_per_year": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Months Per Year",
+            "default": 14
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid From"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "monthly_minor",
+          "valid_from"
+        ],
+        "title": "IncomeDraft",
+        "description": "A reference income, from a date until the next one."
+      },
+      "IncomeList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IncomeView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "IncomeList",
+        "description": "Every reference income, oldest first."
+      },
+      "IncomeView": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "monthly_minor": {
+            "type": "integer",
+            "title": "Monthly Minor"
+          },
+          "months_per_year": {
+            "type": "integer",
+            "title": "Months Per Year"
+          },
+          "valid_from": {
+            "type": "string",
+            "title": "Valid From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "monthly_minor",
+          "months_per_year",
+          "valid_from"
+        ],
+        "title": "IncomeView",
+        "description": "A reference income, from a date until the next one."
+      },
+      "IncomesBody": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IncomeDraft"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "IncomesBody",
+        "description": "The whole list. It replaces the stored one."
+      },
+      "JointPeriod": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryAmount"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "total_minor": {
+            "type": "integer",
+            "title": "Total Minor"
+          },
+          "partner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartnerFigures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fixed_rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Rate Bp"
+          },
+          "discretionary_rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discretionary Rate Bp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "categories",
+          "total_minor",
+          "partner",
+          "fixed_rate_bp",
+          "discretionary_rate_bp"
+        ],
+        "title": "JointPeriod",
+        "description": "Joint spending of a month, a semester, or a year.\n\n`partner` is null when no two adults settle. A rate is in basis points of the reference income\nof a year, and null in a shorter group or without a reference income."
+      },
+      "JointReport": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "pending": {
+            "$ref": "#/components/schemas/PendingView"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/JointPeriod"
+            },
+            "type": "array",
+            "title": "Periods"
+          },
+          "settlement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettlementView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "group",
+          "pending",
+          "periods",
+          "settlement"
+        ],
+        "title": "JointReport",
+        "description": "The joint report. `settlement` is null when no two adults settle."
       },
       "LegacyDraft": {
         "properties": {
@@ -7729,6 +8983,12 @@
             "maxItems": 20,
             "minItems": 1,
             "title": "Allocations"
+          },
+          "allow_duplicate": {
+            "type": "boolean",
+            "title": "Allow Duplicate",
+            "description": "Register the line although an equal one exists.",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -7863,6 +9123,125 @@
         "title": "MemberPatch",
         "description": "Fields a member edit may change."
       },
+      "MemberPeriod": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "received_minor": {
+            "type": "integer",
+            "title": "Received Minor"
+          },
+          "invested_minor": {
+            "type": "integer",
+            "title": "Invested Minor"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryAmount"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "own_minor": {
+            "type": "integer",
+            "title": "Own Minor"
+          },
+          "share_minor": {
+            "type": "integer",
+            "title": "Share Minor"
+          },
+          "expenses_minor": {
+            "type": "integer",
+            "title": "Expenses Minor"
+          },
+          "difference_minor": {
+            "type": "integer",
+            "title": "Difference Minor"
+          },
+          "fixed_rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Rate Bp"
+          },
+          "discretionary_rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discretionary Rate Bp"
+          },
+          "investment_rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Investment Rate Bp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "received_minor",
+          "invested_minor",
+          "categories",
+          "own_minor",
+          "share_minor",
+          "expenses_minor",
+          "difference_minor",
+          "fixed_rate_bp",
+          "discretionary_rate_bp",
+          "investment_rate_bp"
+        ],
+        "title": "MemberPeriod",
+        "description": "One adult's month, semester, or year.\n\n`categories` and `own_minor` are what the adult spent alone, `share_minor` the part of the\njoint spending, and `expenses_minor` both, as a negative amount. A rate is in basis points of\nwhat the adult received in a year, and null in a shorter group or when nothing was received."
+      },
+      "MemberReport": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "pending": {
+            "$ref": "#/components/schemas/PendingView"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/MemberPeriod"
+            },
+            "type": "array",
+            "title": "Periods"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "group",
+          "pending",
+          "periods"
+        ],
+        "title": "MemberReport",
+        "description": "The report of one adult."
+      },
       "MemberView": {
         "properties": {
           "id": {
@@ -7896,6 +9275,25 @@
         ],
         "title": "MemberView",
         "description": "A household member. `kind` is `adult` or `child` today."
+      },
+      "MerchantAmount": {
+        "properties": {
+          "merchant_key": {
+            "type": "string",
+            "title": "Merchant Key"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "merchant_key",
+          "amount_minor"
+        ],
+        "title": "MerchantAmount",
+        "description": "Spending at one merchant."
       },
       "MergeBody": {
         "properties": {
@@ -7936,6 +9334,64 @@
         "title": "NoteEdit",
         "description": "The only field of a registered line a person may rewrite."
       },
+      "PartnerFigures": {
+        "properties": {
+          "received_minor": {
+            "type": "integer",
+            "title": "Received Minor"
+          },
+          "transferred_minor": {
+            "type": "integer",
+            "title": "Transferred Minor"
+          },
+          "expenses_minor": {
+            "type": "integer",
+            "title": "Expenses Minor"
+          },
+          "contribution_minor": {
+            "type": "integer",
+            "title": "Contribution Minor"
+          },
+          "share_minor": {
+            "type": "integer",
+            "title": "Share Minor"
+          },
+          "difference_minor": {
+            "type": "integer",
+            "title": "Difference Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "received_minor",
+          "transferred_minor",
+          "expenses_minor",
+          "contribution_minor",
+          "share_minor",
+          "difference_minor"
+        ],
+        "title": "PartnerFigures",
+        "description": "What the partner brought in, and the partner's part of the joint spending.\n\n`expenses_minor` is negative. The contribution adds the first three figures, and the\ndifference is the contribution less the share."
+      },
+      "PartyView": {
+        "properties": {
+          "member_id": {
+            "type": "string",
+            "title": "Member Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "member_id",
+          "display_name"
+        ],
+        "title": "PartyView",
+        "description": "An adult who settles the joint spending."
+      },
       "PasswordBody": {
         "properties": {
           "current_password": {
@@ -7958,6 +9414,25 @@
         ],
         "title": "PasswordBody",
         "description": "A password change. The new password must differ from the current one."
+      },
+      "PendingView": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "total_minor": {
+            "type": "integer",
+            "title": "Total Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "total_minor"
+        ],
+        "title": "PendingView",
+        "description": "Rows of the period that wait for a person. They are not in the totals."
       },
       "PercentPart": {
         "properties": {
@@ -7998,7 +9473,8 @@
           "tags": {
             "items": {
               "type": "string",
-              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              "maxLength": 64,
+              "minLength": 1
             },
             "type": "array",
             "maxItems": 20,
@@ -8563,7 +10039,8 @@
           "tags": {
             "items": {
               "type": "string",
-              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              "maxLength": 64,
+              "minLength": 1
             },
             "type": "array",
             "maxItems": 20,
@@ -8591,6 +10068,30 @@
         ],
         "title": "RatioPart",
         "description": "A positive weight. The weights share whatever remains."
+      },
+      "RecentImport": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "created_at"
+        ],
+        "title": "RecentImport",
+        "description": "An upload, by its state and time."
       },
       "RemainderPart": {
         "properties": {
@@ -8631,7 +10132,8 @@
           "tags": {
             "items": {
               "type": "string",
-              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              "maxLength": 64,
+              "minLength": 1
             },
             "type": "array",
             "maxItems": 20,
@@ -8928,6 +10430,47 @@
         "title": "RunBody",
         "description": "A request to preview rule changes on registered lines."
       },
+      "SavedView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "page": {
+            "type": "string",
+            "title": "Page"
+          },
+          "query": {
+            "type": "string",
+            "title": "Query"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "page",
+          "query"
+        ],
+        "title": "SavedView",
+        "description": "A name for the filters of a list."
+      },
+      "SavedViewList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SavedView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SavedViewList",
+        "description": "The saved views of the signed-in user, in their order."
+      },
       "ScopeAttestation": {
         "properties": {
           "scope_id": {
@@ -9091,6 +10634,28 @@
         "title": "ScopeView",
         "description": "A scope. `label` maps a locale to its text."
       },
+      "SettlementView": {
+        "properties": {
+          "payer": {
+            "$ref": "#/components/schemas/PartyView"
+          },
+          "partner": {
+            "$ref": "#/components/schemas/PartyView"
+          },
+          "transfer_minor": {
+            "type": "integer",
+            "title": "Transfer Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "payer",
+          "partner",
+          "transfer_minor"
+        ],
+        "title": "SettlementView",
+        "description": "What the partner owes the payer at the end of the period, since the first line.\n\nA negative figure means that the payer owes the partner."
+      },
       "ShareDraft": {
         "properties": {
           "member_id": {
@@ -9209,6 +10774,33 @@
         ],
         "title": "SkipBody",
         "description": "Rows the person set aside, and why."
+      },
+      "StackedMonth": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "income_minor": {
+            "type": "integer",
+            "title": "Income Minor"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CodeAmount"
+            },
+            "type": "array",
+            "title": "Categories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "income_minor",
+          "categories"
+        ],
+        "title": "StackedMonth",
+        "description": "The income of a month and its spending by category. Categories at zero are left out."
       },
       "StatementDetail": {
         "properties": {
@@ -9684,6 +11276,72 @@
         "title": "SubcategoryDraft",
         "description": "A detail under one category."
       },
+      "SubcategoryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SubcategoryView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "SubcategoryPage",
+        "description": "One page of the subcategories of a category."
+      },
+      "SubcategoryView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "category_id": {
+            "type": "string",
+            "title": "Category Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Label"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "category_id",
+          "code",
+          "label",
+          "active"
+        ],
+        "title": "SubcategoryView",
+        "description": "A detail under one category."
+      },
       "TagDraft": {
         "properties": {
           "name": {
@@ -9716,6 +11374,61 @@
         ],
         "title": "TagKind",
         "description": "Free-form tag grouping."
+      },
+      "TagReport": {
+        "properties": {
+          "pending": {
+            "$ref": "#/components/schemas/PendingView"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/TagTotal"
+            },
+            "type": "array",
+            "title": "Tags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pending",
+          "tags"
+        ],
+        "title": "TagReport",
+        "description": "Every tag used in the period."
+      },
+      "TagTotal": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "total_minor": {
+            "type": "integer",
+            "title": "Total Minor"
+          },
+          "first": {
+            "type": "string",
+            "title": "First"
+          },
+          "last": {
+            "type": "string",
+            "title": "Last"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "total_minor",
+          "first",
+          "last"
+        ],
+        "title": "TagTotal",
+        "description": "The spending under one tag, and its first and last value date."
       },
       "TemplateBody": {
         "properties": {
@@ -9918,6 +11631,46 @@
         "title": "TestBody",
         "description": "A draft plus a window, or one synthetic line."
       },
+      "TrendPoint": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "amount_minor"
+        ],
+        "title": "TrendPoint",
+        "description": "Spending of one month. A month without lines is zero."
+      },
+      "TrendReport": {
+        "properties": {
+          "pending": {
+            "$ref": "#/components/schemas/PendingView"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pending",
+          "points"
+        ],
+        "title": "TrendReport",
+        "description": "A monthly series, oldest first."
+      },
       "TxnType": {
         "type": "string",
         "enum": [
@@ -9967,6 +11720,55 @@
         "title": "UserView",
         "description": "The signed-in user, without a password hash."
       },
+      "ViewDraft": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "page": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "title": "Page"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 1000,
+            "pattern": "^[!-~]*$",
+            "title": "Query"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "page",
+          "query"
+        ],
+        "title": "ViewDraft",
+        "description": "One view. `query` is the query string of the page, without the question mark."
+      },
+      "ViewsBody": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ViewDraft"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ViewsBody",
+        "description": "The whole list. It replaces the stored one."
+      },
       "Window": {
         "properties": {
           "from": {
@@ -10008,6 +11810,33 @@
         ],
         "title": "Window",
         "description": "The registered lines a preview may consider."
+      },
+      "YearTotal": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "total_minor": {
+            "type": "integer",
+            "title": "Total Minor"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryAmount"
+            },
+            "type": "array",
+            "title": "Categories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "total_minor",
+          "categories"
+        ],
+        "title": "YearTotal",
+        "description": "The spending of one year."
       },
       "FieldError": {
         "additionalProperties": false,
@@ -10069,6 +11898,7 @@
               "csrf_required",
               "database_unavailable",
               "disabled",
+              "duplicate_line",
               "edited_after_confirm",
               "empty",
               "encrypted_pdf",
