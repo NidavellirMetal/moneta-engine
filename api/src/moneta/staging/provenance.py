@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from moneta.models import ImportRow
-from moneta.staging.feedback import changed
+from moneta.rules.row_labels import changed
 from moneta_classify.pipeline_types import Explanation, PipelineProposal
 
 

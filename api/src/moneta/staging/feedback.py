@@ -9,28 +9,15 @@ from sqlalchemy.orm import Session as DbSession
 from moneta.jobs.suggest import queue_suggest
 from moneta.models import ImportRow
 from moneta.reading import uuid_of
-from moneta.rules.feedback import HIT, OVERRIDE, Event, count, part_label, structure_of
-
-_PROPOSED = "proposed"
+from moneta.rules.feedback import HIT, OVERRIDE, Event, count, structure_of
+from moneta.rules.row_labels import PROPOSED, changed, labels_of
 
 
 def remember(row: ImportRow) -> None:
     """Keep the labels a row was proposed with, before a person first edits it."""
     why = dict(row.explanation or {})
-    why.setdefault(_PROPOSED, _labels(row))
+    why.setdefault(PROPOSED, labels_of(row))
     row.explanation = why
-
-
-def changed(row: ImportRow) -> bool:
-    """Return whether a person gave the row other labels or amounts than proposed.
-
-    Returns:
-        False for a row that nobody edited, and for an edit of notes or tags.
-    """
-    proposed = (row.explanation or {}).get(_PROPOSED)
-    if not isinstance(proposed, list):
-        return False
-    return sorted(_labels(row)) != sorted(str(item) for item in proposed)
 
 
 def note_confirmed(db: DbSession, rows: Sequence[ImportRow], user_id: UUID, now: datetime) -> None:
@@ -59,25 +46,4 @@ def _event(row: ImportRow) -> Event | None:
     if why.get("step") != "rule" or rule_id is None or row.txn_id is None:
         return None
     action = OVERRIDE if changed(row) else HIT
-    return Event(rule_id, row.txn_id, action, structure_of(_labels(row)))
-
-
-def _labels(row: ImportRow) -> list[str]:
-    """Name the parts of the stored proposal.
-
-    Returns:
-        One label for each part, in order.
-    """
-    parts = (row.proposal or {}).get("allocations")
-    if not isinstance(parts, list):
-        return []
-    return [
-        part_label(
-            part.get("scope_code"),
-            part.get("category_code"),
-            part.get("subcategory_code"),
-            part.get("amount_minor"),
-        )
-        for part in parts
-        if isinstance(part, dict)
-    ]
+    return Event(rule_id, row.txn_id, action, structure_of(labels_of(row)))
