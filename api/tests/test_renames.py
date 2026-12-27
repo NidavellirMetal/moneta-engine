@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 
 from import_support import _household
 from json_support import document, documents, nested
-from ledger_support import call
+from ledger_support import call, told
+from moneta.schemas.rules import RevisionList
 from rule_lifecycle_support import _archive, _category, _rule, _sub
 
 
@@ -55,8 +56,9 @@ def test_a_new_tag_name_reaches_rules_and_templates(account: tuple[TestClient, s
         _ok(client, "PATCH", f"/api/v1/tags/{tag['id']}", {"name": new, "kind": "trip"})
         assert _action(client, rule_id)["tags"] == [new]
         assert _part(client, template_id)["tags"] == [new]
-        history = _ok(client, "GET", f"/api/v1/rules/{rule_id}/revisions")
-        assert documents(history["items"])[-1]["change_note"] == "rename"
+        history = told(client, f"/api/v1/rules/{rule_id}/revisions", RevisionList)
+        assert history.items[-1].change_note == "rename"
+        assert history.items[-1].changed_fields == ["action"]
         _clean(client, rule_id, template_id)
 
 

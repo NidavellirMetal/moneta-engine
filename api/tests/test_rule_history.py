@@ -7,9 +7,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from import_support import _household
-from ledger_support import call
+from ledger_support import call, told
 from moneta.models import Allocation
 from moneta.rules.scan_rows import linked_ids
+from moneta.schemas.explain import ExplainView
 from rule_lifecycle_support import _archive, _saved
 from staging_flow import _cash, _drop
 from test_rule_windows import _action_of, _buy, _match_of
@@ -24,16 +25,15 @@ def test_history_a_link_and_a_stale_rule_are_explained(
     """Explain names a linker, a repeated merchant, and an older rule version."""
     with _household(account) as (client, _name, _account):
         cash_id, first, rule_id = _explained(client)
-        status, text = call(client, "GET", f"/api/v1/transactions/{first}/explain")
+        found = told(client, f"/api/v1/transactions/{first}/explain", ExplainView)
         with _db() as db:
             assert linked_ids(db, [UUID(first)])
         _drop(cash_id)
-        assert status == 200, text
-        flat = text.replace(" ", "")
-        assert '"step":"linker"' in flat
-        assert '"stale_rule_version":true' in flat
-        assert '"history":{"count":' in flat
-        assert rule_id in text
+        assert (found.step, found.linker) == ("linker", "refund")
+        assert found.stale_rule_version
+        assert found.history is not None
+        assert found.history.count == 3
+        assert [(rule.id, rule.archived) for rule in found.inactive_higher] == [(rule_id, True)]
 
 
 def _explained(client: TestClient) -> tuple[str, str, str]:

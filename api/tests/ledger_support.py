@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
+from pydantic import BaseModel
 
 from auth_support import csrf
 from import_support import _CSV, _object
@@ -139,6 +140,19 @@ def call(
     else:
         sent = client.post(path, json=body, headers=headers)
     return int(sent.status_code), str(sent.text)
+
+
+def told[T: BaseModel](
+    client: TestClient, path: str, model: type[T], body: Mapping[str, object] | None = None
+) -> T:
+    """Send a GET, or a POST when there is a body, and read the answer the route declares.
+
+    Returns:
+        The answer.
+    """
+    status, text = call(client, "GET" if body is None else "POST", path, body)
+    assert status == 200, text
+    return model.model_validate_json(text)
 
 
 def code_of(text: str) -> str:

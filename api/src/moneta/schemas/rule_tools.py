@@ -1,5 +1,7 @@
 """Answers of the routes that try, check, suggest, copy, and bring in rules."""
 
+from pydantic import Field
+
 from moneta.schemas.base import Page, View
 from moneta.schemas.rules import ActionView, MatchView
 from moneta.schemas.templates import TemplatePartView
@@ -26,12 +28,6 @@ class SyntheticTrace(View):
     matched: bool
     decided: bool
     trace: list[TraceView]
-
-
-class SyntheticTest(View):
-    """The answer of a test with one invented line."""
-
-    ad_hoc: SyntheticTrace
 
 
 class HeldPart(View):
@@ -70,18 +66,20 @@ class SampleLine(View):
     would_shadow: bool
 
 
-class LedgerTest(View):
-    """What a draft would do with the registered lines of a period.
+class RuleTest(View):
+    """What a draft would do.
 
-    `truncated` says that the period has more lines than the test reads.
+    A test with one invented line answers only `ad_hoc`. A test of a period answers every other
+    field; `truncated` says that the period has more lines than the test reads.
     """
 
-    matched_count: int
-    changes_count: int
-    pending_matched_count: int
-    truncated: bool
-    sample: list[SampleLine]
-    next_cursor: str | None
+    ad_hoc: SyntheticTrace | None = None
+    matched_count: int = 0
+    changes_count: int = 0
+    pending_matched_count: int = 0
+    truncated: bool = False
+    sample: list[SampleLine] = Field(default_factory=list)
+    next_cursor: str | None = None
 
 
 class DraftView(View):

@@ -5913,15 +5913,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/LedgerTest"
-                    },
-                    {
-                      "$ref": "#/components/schemas/SyntheticTest"
-                    }
-                  ],
-                  "title": "Response Test Api V1 Rules Test Post"
+                  "$ref": "#/components/schemas/RuleTest"
                 }
               }
             }
@@ -9685,55 +9677,6 @@
         "title": "JointReport",
         "description": "The joint report. `settlement` is null when no two adults settle."
       },
-      "LedgerTest": {
-        "properties": {
-          "matched_count": {
-            "type": "integer",
-            "title": "Matched Count"
-          },
-          "changes_count": {
-            "type": "integer",
-            "title": "Changes Count"
-          },
-          "pending_matched_count": {
-            "type": "integer",
-            "title": "Pending Matched Count"
-          },
-          "truncated": {
-            "type": "boolean",
-            "title": "Truncated"
-          },
-          "sample": {
-            "items": {
-              "$ref": "#/components/schemas/SampleLine"
-            },
-            "type": "array",
-            "title": "Sample"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Cursor"
-          }
-        },
-        "type": "object",
-        "required": [
-          "matched_count",
-          "changes_count",
-          "pending_matched_count",
-          "truncated",
-          "sample",
-          "next_cursor"
-        ],
-        "title": "LedgerTest",
-        "description": "What a draft would do with the registered lines of a period.\n\n`truncated` says that the period has more lines than the test reads."
-      },
       "LegacyDraft": {
         "properties": {
           "legacy_category": {
@@ -10453,7 +10396,7 @@
           "labels"
         ],
         "title": "ModelGuess",
-        "description": "What the model saw: its three best scopes and labels, as pairs of a code and a decimal probability."
+        "description": "The three best scopes and labels of the model, as pairs of a code and a probability."
       },
       "NoteEdit": {
         "properties": {
@@ -11893,6 +11836,61 @@
         "title": "RuleSnapshot",
         "description": "What a revision keeps of a rule. `priority` is null when the rule is archived.\n\n`origin` is `user`, `suggested`, or `imported` today."
       },
+      "RuleTest": {
+        "properties": {
+          "ad_hoc": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyntheticTrace"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "matched_count": {
+            "type": "integer",
+            "title": "Matched Count",
+            "default": 0
+          },
+          "changes_count": {
+            "type": "integer",
+            "title": "Changes Count",
+            "default": 0
+          },
+          "pending_matched_count": {
+            "type": "integer",
+            "title": "Pending Matched Count",
+            "default": 0
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
+          },
+          "sample": {
+            "items": {
+              "$ref": "#/components/schemas/SampleLine"
+            },
+            "type": "array",
+            "title": "Sample"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "title": "RuleTest",
+        "description": "What a draft would do.\n\nA test with one invented line answers only `ad_hoc`. A test of a period answers every other\nfield; `truncated` says that the period has more lines than the test reads."
+      },
       "RuleView": {
         "properties": {
           "name": {
@@ -13235,19 +13233,6 @@
         ],
         "title": "SuggestionView",
         "description": "A rule that the confirmed lines or corrections of a merchant suggest."
-      },
-      "SyntheticTest": {
-        "properties": {
-          "ad_hoc": {
-            "$ref": "#/components/schemas/SyntheticTrace"
-          }
-        },
-        "type": "object",
-        "required": [
-          "ad_hoc"
-        ],
-        "title": "SyntheticTest",
-        "description": "The answer of a test with one invented line."
       },
       "SyntheticTrace": {
         "properties": {

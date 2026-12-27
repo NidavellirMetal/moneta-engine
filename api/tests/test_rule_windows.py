@@ -6,12 +6,13 @@ from uuid import UUID, uuid4
 from fastapi.testclient import TestClient
 
 from import_support import _CSV, _EXTRA, _household, _object
-from ledger_support import call, cash_body, code_of, register
+from ledger_support import call, cash_body, code_of, register, told
 from moneta.models import Allocation, Rule
 from moneta.rules.explain import _stale
 from moneta.rules.probe import _classify, _first, _kind, _text
 from moneta.rules.probe import test_draft as score_draft
 from moneta.rules.probe_bodies import TestBody as DraftRequest
+from moneta.schemas.rule_tools import RuleTest
 from moneta_classify.rule_eval import RuleResult
 from rule_lifecycle_support import _archive, _category, _group, _rule, _saved, _sub
 from staging_flow import _cash, _confirm, _drop, _pending, _rows, _set, _stage
@@ -35,9 +36,8 @@ def test_an_anonymous_probe_is_refused(account: tuple[TestClient, str]) -> None:
 def test_a_window_can_be_empty_or_paged(account: tuple[TestClient, str]) -> None:
     """A future account, a miss, and a one-line page."""
     with _household(account) as (client, _name, account_id):
-        missed, text = call(client, "POST", "/api/v1/rules:test", _window(str(uuid4()), "3m"))
-        assert missed == 200, text
-        assert '"matched_count":0' in text.replace(" ", "")
+        missed = told(client, "/api/v1/rules:test", RuleTest, _window(str(uuid4()), "3m"))
+        assert (missed.matched_count, missed.sample) == (0, [])
         txn_id = register(client, account_id)
         absent, body = call(client, "POST", "/api/v1/rules:test", _named(account_id, "AUSENTE"))
         assert absent == 200, body
@@ -59,13 +59,12 @@ def test_pending_rows_are_counted_when_the_draft_decides(
     """A matching staged row counts, and a broken document does not."""
     with _household(account) as (client, _name, account_id):
         batch = _stage(client, account_id, _EXTRA.encode())
-        row = _pending(client, batch)
-        status, text = call(client, "POST", "/api/v1/rules:test", _window(account_id, "all"))
-        assert status == 200, text
-        assert '"pending_matched_count":0' not in text.replace(" ", "")
-        _set(str(row["id"]), "description_norm", 1)
-        again, body = call(client, "POST", "/api/v1/rules:test", _window(account_id, "all"))
-        assert again == 200, body
+        before = told(client, "/api/v1/rules:test", RuleTest, _window(account_id, "all"))
+        assert before.pending_matched_count > 0
+        for row in _rows(client, batch):
+            _set(str(row["id"]), "description_norm", 1)
+        after = told(client, "/api/v1/rules:test", RuleTest, _window(account_id, "all"))
+        assert after.pending_matched_count == 0
 
 
 def test_a_confirmed_batch_refreshes_nothing(account: tuple[TestClient, str]) -> None:

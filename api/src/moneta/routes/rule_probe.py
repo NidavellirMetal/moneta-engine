@@ -13,7 +13,7 @@ from moneta.http import Clock, Opener, commit, require_user, send
 from moneta.ledger.outcome import Outcome
 from moneta.rules.probe import prefill, test_draft, validate_draft
 from moneta.rules.probe_bodies import DraftBody, TestBody
-from moneta.schemas.rule_tools import DraftView, LedgerTest, SyntheticTest, ValidView
+from moneta.schemas.rule_tools import DraftView, RuleTest, ValidView
 from moneta.settings import Settings
 
 _Read = Callable[[DbSession], Outcome]
@@ -38,7 +38,7 @@ def add_rule_probe_routes(app: FastAPI, settings: Settings, open_db: Opener, now
             ValidView,
         )
 
-    @app.post("/api/v1/rules:test", response_model=LedgerTest | SyntheticTest)
+    @app.post("/api/v1/rules:test", response_model=RuleTest)
     def test(body: TestBody, request: Request) -> Response:
         """Score an unsaved rule. Nothing is written.
 
@@ -51,7 +51,7 @@ def add_rule_probe_routes(app: FastAPI, settings: Settings, open_db: Opener, now
             open_db,
             now,
             lambda db: test_draft(db, body, now().date(), settings.session_secret),
-            LedgerTest if body.ad_hoc is None else SyntheticTest,
+            RuleTest,
         )
 
     @app.post("/api/v1/rules/from-transaction/{item_id}", response_model=DraftView)

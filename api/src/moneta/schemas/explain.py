@@ -31,7 +31,7 @@ class HistoryShare(View):
 
 
 class ModelGuess(View):
-    """What the model saw: its three best scopes and labels, as pairs of a code and a decimal probability."""
+    """The three best scopes and labels of the model, as pairs of a code and a probability."""
 
     version: str | None
     scopes: list[list[str]]

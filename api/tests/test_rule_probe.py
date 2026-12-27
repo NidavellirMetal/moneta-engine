@@ -5,9 +5,12 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 
 from import_support import _CSV, _household
-from ledger_support import call, code_of, register
+from ledger_support import call, code_of, register, told
+from moneta.schemas.rule_tools import DraftView, RuleTest
 from rule_lifecycle_support import _rule, _saved
 from staging_flow import _pending, _stage
+
+_TEST = "/api/v1/rules:test"
 
 
 def test_a_synthetic_line_is_traced(account: tuple[TestClient, str]) -> None:
@@ -26,16 +29,17 @@ def test_a_saved_line_can_be_shadowed(account: tuple[TestClient, str]) -> None:
     """A later draft is shadowed, and an earlier one would take the line."""
     with _household(account) as (client, _name, account_id):
         txn_id = register(client, account_id)
-        _saved(client)
-        later = _period(account_id, 1_000_000)
-        status, text = call(client, "POST", "/api/v1/rules:test", later)
-        assert status == 200, text
-        assert '"shadowed_by": null' not in text
-        assert txn_id in text
-        earlier = _period(account_id, 1)
-        won, body = call(client, "POST", "/api/v1/rules:test", earlier)
-        assert won == 200, body
-        assert '"would_shadow":true' in body or '"would_shadow": true' in body
+        rule_id, _text = _saved(client)
+        later = told(client, _TEST, RuleTest, _period(account_id, 1_000_000))
+        (line,) = later.sample
+        assert line.id == txn_id
+        assert line.shadowed_by is not None
+        assert line.shadowed_by.id == rule_id
+        assert not line.would_shadow
+        assert (later.matched_count, later.changes_count) == (1, 0)
+        (line,) = told(client, _TEST, RuleTest, _period(account_id, 1)).sample
+        assert line.shadowed_by is None
+        assert line.would_shadow
 
 
 def test_a_credit_line_is_traced(account: tuple[TestClient, str]) -> None:
@@ -56,9 +60,8 @@ def test_a_staged_row_prefills_a_draft(account: tuple[TestClient, str]) -> None:
     with _household(account) as (client, _name, account_id):
         batch = _stage(client, account_id, _CSV.encode())
         row = _pending(client, batch)
-        status, text = call(client, "POST", f"/api/v1/rules/from-transaction/{row['id']}", {})
-        assert status == 200, text
-        assert '"saved": false' in text or '"saved":false' in text
+        draft = told(client, f"/api/v1/rules/from-transaction/{row['id']}", DraftView, {})
+        assert (draft.saved, draft.several_parts) == (False, False)
         listed, page = call(client, "GET", "/api/v1/rules")
         assert listed == 200, page
         assert '"items": []' in page or '"items":[]' in page
