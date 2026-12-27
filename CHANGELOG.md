@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Past 50 000 lines the rule diagnostics and suggestions read the oldest lines and left out recent ones. They read the newest.
 - The rule test read the lines in random order, so past 50 000 lines it could leave out recent ones. It reads the newest first.
 - Two uploads at the same time could leave the same line pending twice, or answer 500 for two copies of one file.
 - A file name with accented letters or a semicolon was stored damaged.
@@ -35,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `GET /api/v1/imports` takes the opaque cursor of the other lists. A batch id as a cursor, or a cursor of another account filter, is `422 invalid_cursor`.
 - `GET /api/v1/transactions` and `GET /api/v1/staging/rows` list the newest value date first; a staged row without one comes before the dated rows. Their cursors, and the cursor of `POST /api/v1/rules:test`, are opaque and tied to the filters: an older cursor, an edited one, or one of another request is `422 invalid_cursor`.
 - `migrate-legacy` prints how many names blocked a run, and the names only with `--show-names`.
 - The migration reads the database once and writes in batches, so a workbook of 11,000 rows is registered in seconds. Cash and card rows keep the scope and the label of their sheet.

@@ -8,7 +8,7 @@ import base64
 import hashlib
 import hmac
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -23,14 +23,19 @@ class BadCursor(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Mark:
-    """The sort columns of one line. A staged line can have no value date."""
+    """The sort columns of one line.
+
+    A list of dated lines sets `day`, which a staged line can lack. A list ordered by the time
+    of writing sets `at` instead.
+    """
 
     day: date | None
     id: UUID
+    at: datetime | None = None
 
 
 class _Place(BaseModel):
-    """What a cursor carries: list, filter digest, value date, and id."""
+    """What a cursor carries: list, filter digest, the sort value, and id."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -38,6 +43,7 @@ class _Place(BaseModel):
     f: str
     d: date | None
     i: UUID
+    t: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -60,7 +66,7 @@ class Cursors:
 
     def write(self, mark: Mark) -> str:
         """Return the cursor that starts after `mark`."""
-        place = _Place(n=self.listing, f=self.digest, d=mark.day, i=mark.id)
+        place = _Place(n=self.listing, f=self.digest, d=mark.day, i=mark.id, t=mark.at)
         body = _text(place.model_dump_json().encode())
         return f"{body}.{self._signature(body)}"
 
@@ -80,7 +86,7 @@ class Cursors:
         place = _place(body)
         if (place.n, place.f) != (self.listing, self.digest):
             raise BadCursor
-        return Mark(place.d, place.i)
+        return Mark(place.d, place.i, place.t)
 
     def _signature(self, body: str) -> str:
         """Sign the encoded body, apart from every other use of the secret.

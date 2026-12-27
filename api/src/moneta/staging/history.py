@@ -3,28 +3,28 @@
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import Select, select
+from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session as DbSession
 
-from moneta.http import next_cursor
+from moneta.cursors import Mark
 from moneta.models import Account, ImportBatch, ImportRow
 
 
 def list_batches(
     db: DbSession,
     account_id: UUID | None,
-    cursor: UUID | None,
+    after: Mark | None,
     limit: int,
-) -> tuple[list[dict[str, object]], str | None]:
+) -> tuple[list[dict[str, object]], Mark | None]:
     """Return one page of uploads, newest first.
 
     Returns:
-        The page and the cursor for the next page.
+        The page, and the place the next page starts after.
     """
-    rows = _page(db, account_id, cursor, limit + 1)
-    kept_ids, nxt = next_cursor([row.id for row in rows], limit)
-    kept = rows[: len(kept_ids)]
-    return _documents(db, kept), nxt
+    rows = _page(db, account_id, after, limit + 1)
+    page = rows[:limit]
+    nxt = None if len(rows) <= limit else Mark(None, page[-1].id, page[-1].created_at)
+    return _documents(db, page), nxt
 
 
 def batch_detail(db: DbSession, batch_id: UUID) -> dict[str, object] | None:
@@ -42,7 +42,7 @@ def batch_detail(db: DbSession, batch_id: UUID) -> dict[str, object] | None:
 def _page(
     db: DbSession,
     account_id: UUID | None,
-    cursor: UUID | None,
+    after: Mark | None,
     limit: int,
 ) -> list[ImportBatch]:
     """Load one page plus the lookahead row.
@@ -53,23 +53,10 @@ def _page(
     stmt = select(ImportBatch).order_by(ImportBatch.created_at.desc(), ImportBatch.id.desc())
     if account_id is not None:
         stmt = stmt.where(ImportBatch.account_id == account_id)
-    if cursor is None:
-        return list(db.scalars(stmt.limit(limit)))
-    return list(db.scalars(_older(stmt, db.get(ImportBatch, cursor)).limit(limit)))
-
-
-def _older(stmt: Select[ImportBatch], mark: ImportBatch | None) -> Select[ImportBatch]:
-    """Keep rows strictly older than the cursor.
-
-    Returns:
-        The statement. An unknown cursor yields an empty page.
-    """
-    if mark is None:
-        return stmt.where(ImportBatch.id.is_(None))
-    same_time = ImportBatch.created_at == mark.created_at
-    return stmt.where(
-        (ImportBatch.created_at < mark.created_at) | (same_time & (ImportBatch.id < mark.id)),
-    )
+    if after is not None:
+        place = tuple_(ImportBatch.created_at, ImportBatch.id)
+        stmt = stmt.where(place < tuple_(after.at, after.id))
+    return list(db.scalars(stmt.limit(limit)))
 
 
 def _documents(db: DbSession, rows: list[ImportBatch]) -> list[dict[str, object]]:
