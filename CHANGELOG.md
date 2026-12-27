@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `GET /api/v1/statements` and `/statements/{id}` list card statements with their totals, what is registered and what still waits, the debit, and a status.
+- `PUT` and `DELETE /api/v1/statements/{id}/settlement` set and remove the debit of a statement by hand. A removed debit is not linked again by itself.
+- `GET /api/v1/cashback/programs`, `PATCH /api/v1/cashback/programs/{id}`, and `GET /api/v1/cashback/entries`. A card has one programme.
+- A `recompute_links` job runs after a confirmation and after a card file. It settles a statement whose debit was confirmed or migrated earlier, and writes a fee or refund link that two confirmations at the same moment left out. It changes no link that exists and restores none that a person removed.
 - A row of `GET /api/v1/transactions` holds its description, its parts, whether it is linked, and who confirmed it. A part names its beneficiary. The list states the `count` and `total_minor` of everything the filters match.
 - `POST /api/v1/transactions:bulk-update` takes `add_tags`, which keeps the tags a part already has. It is refused together with `tags`.
 - The image runs `worker`, `worker --check`, `db upgrade`, `db check`, `user create`, `user disable`, `user reset-password`, `migrate-legacy`, and `parity-report`. The README lists their exit codes. A password is read from standard input.

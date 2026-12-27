@@ -3345,6 +3345,508 @@
         }
       }
     },
+    "/api/v1/statements": {
+      "get": {
+        "summary": "List Statements",
+        "description": "List card statements, newest first.\n\nReturns:\n    One page, or a problem response.",
+        "operationId": "list_statements_api_v1_statements_get",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2200,
+                  "minimum": 1900
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/statements/{statement_id}": {
+      "get": {
+        "summary": "Read Statement",
+        "description": "Read a statement with its lines and its debit.\n\nReturns:\n    The statement, or a problem response.",
+        "operationId": "read_statement_api_v1_statements__statement_id__get",
+        "parameters": [
+          {
+            "name": "statement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Statement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/statements/{statement_id}/settlement": {
+      "put": {
+        "summary": "Put Debit",
+        "description": "Set the debit of a statement. It replaces the one that is set.\n\nReturns:\n    The statement, or a problem response.",
+        "operationId": "put_debit_api_v1_statements__statement_id__settlement_put",
+        "parameters": [
+          {
+            "name": "statement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Statement Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DebitBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Debit",
+        "description": "Remove the debit of a statement.\n\nReturns:\n    Nothing, or a problem response.",
+        "operationId": "delete_debit_api_v1_statements__statement_id__settlement_delete",
+        "parameters": [
+          {
+            "name": "statement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Statement Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cashback/programs": {
+      "get": {
+        "summary": "List Programs",
+        "description": "List cashback programmes, active or not.\n\nReturns:\n    One page, or a problem response.",
+        "operationId": "list_programs_api_v1_cashback_programs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cashback/programs/{program_id}": {
+      "patch": {
+        "summary": "Patch Program",
+        "description": "Edit a programme.\n\nReturns:\n    The programme, or a problem response.",
+        "operationId": "patch_program_api_v1_cashback_programs__program_id__patch",
+        "parameters": [
+          {
+            "name": "program_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Program Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cashback/entries": {
+      "get": {
+        "summary": "List Entries",
+        "description": "List cashback entries, newest first.\n\nReturns:\n    One page, or a problem response.",
+        "operationId": "list_entries_api_v1_cashback_entries_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "program",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Program"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2200,
+                  "minimum": 1900
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "name": "statement_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Statement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/split-templates": {
       "get": {
         "summary": "List Templates",
@@ -6584,6 +7086,62 @@
         "title": "ConfirmItem",
         "description": "One selected row and the hash the person was shown."
       },
+      "DebitBody": {
+        "properties": {
+          "txn_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Txn Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "txn_id"
+        ],
+        "title": "DebitBody",
+        "description": "The bank line a person says pays the statement."
+      },
+      "DebitView": {
+        "properties": {
+          "txn_id": {
+            "type": "string",
+            "title": "Txn Id"
+          },
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "value_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Value Date"
+          },
+          "merchant_key": {
+            "type": "string",
+            "title": "Merchant Key"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "txn_id",
+          "account_id",
+          "account_name",
+          "value_date",
+          "merchant_key",
+          "amount_minor"
+        ],
+        "title": "DebitView",
+        "description": "The bank line that pays a statement."
+      },
       "DismissBody": {
         "properties": {
           "snooze_days": {
@@ -6626,6 +7184,121 @@
         ],
         "title": "DraftBody",
         "description": "An unsaved match and action."
+      },
+      "EntryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EntryView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "EntryPage",
+        "description": "One page of entries, newest first."
+      },
+      "EntryView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "program_id": {
+            "type": "string",
+            "title": "Program Id"
+          },
+          "program_code": {
+            "type": "string",
+            "title": "Program Code"
+          },
+          "entry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Entry Date"
+          },
+          "merchant": {
+            "type": "string",
+            "title": "Merchant"
+          },
+          "base_minor": {
+            "type": "integer",
+            "title": "Base Minor"
+          },
+          "cashback_minor": {
+            "type": "integer",
+            "title": "Cashback Minor"
+          },
+          "rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Bp"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "txn_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Txn Id"
+          },
+          "statement_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "program_id",
+          "program_code",
+          "entry_date",
+          "merchant",
+          "base_minor",
+          "cashback_minor",
+          "rate_bp",
+          "source",
+          "txn_id",
+          "statement_id"
+        ],
+        "title": "EntryView",
+        "description": "One amount of cashback. `source` is `estimated`, `statement`, or `legacy`."
       },
       "FixedPart": {
         "properties": {
@@ -7694,6 +8367,145 @@
         "title": "ProfileDraft",
         "description": "A saved parser. Options are string pairs."
       },
+      "ProgramPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProgramView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ProgramPage",
+        "description": "One page of programmes."
+      },
+      "ProgramPatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "default_rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Rate Bp"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProgramPatch",
+        "description": "The fields a programme edit may change. A field that is not sent stays."
+      },
+      "ProgramView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "default_rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Rate Bp"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "active",
+          "default_rate_bp",
+          "account_id"
+        ],
+        "title": "ProgramView",
+        "description": "A cashback programme."
+      },
       "ProposalEdit": {
         "properties": {
           "allocations": {
@@ -8399,6 +9211,435 @@
         ],
         "title": "SkipBody",
         "description": "Rows the person set aside, and why."
+      },
+      "StatementDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "statement_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Statement Date"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "previous_balance_minor": {
+            "type": "integer",
+            "title": "Previous Balance Minor"
+          },
+          "purchases_minor": {
+            "type": "integer",
+            "title": "Purchases Minor"
+          },
+          "payments_minor": {
+            "type": "integer",
+            "title": "Payments Minor"
+          },
+          "new_balance_minor": {
+            "type": "integer",
+            "title": "New Balance Minor"
+          },
+          "amount_debited_minor": {
+            "type": "integer",
+            "title": "Amount Debited Minor"
+          },
+          "cashback_reported_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cashback Reported Minor"
+          },
+          "settlement_txn_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Txn Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "missing_debit",
+              "debit_mismatch",
+              "lines_missing",
+              "reconciled"
+            ],
+            "title": "Status"
+          },
+          "debit_difference_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Debit Difference Minor"
+          },
+          "lines_minor": {
+            "type": "integer",
+            "title": "Lines Minor"
+          },
+          "lines_difference_minor": {
+            "type": "integer",
+            "title": "Lines Difference Minor"
+          },
+          "line_count": {
+            "type": "integer",
+            "title": "Line Count"
+          },
+          "pending_count": {
+            "type": "integer",
+            "title": "Pending Count"
+          },
+          "pending_minor": {
+            "type": "integer",
+            "title": "Pending Minor"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/StatementLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "debit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DebitView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "account_id",
+          "account_name",
+          "batch_id",
+          "period_start",
+          "period_end",
+          "statement_date",
+          "due_date",
+          "previous_balance_minor",
+          "purchases_minor",
+          "payments_minor",
+          "new_balance_minor",
+          "amount_debited_minor",
+          "cashback_reported_minor",
+          "settlement_txn_id",
+          "status",
+          "debit_difference_minor",
+          "lines_minor",
+          "lines_difference_minor",
+          "line_count",
+          "pending_count",
+          "pending_minor",
+          "lines",
+          "debit"
+        ],
+        "title": "StatementDetail",
+        "description": "A statement with its lines and its debit."
+      },
+      "StatementLine": {
+        "properties": {
+          "txn_id": {
+            "type": "string",
+            "title": "Txn Id"
+          },
+          "booking_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Booking Date"
+          },
+          "value_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Value Date"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "merchant_key": {
+            "type": "string",
+            "title": "Merchant Key"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "cashback_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cashback Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "txn_id",
+          "booking_date",
+          "value_date",
+          "description",
+          "merchant_key",
+          "amount_minor",
+          "cashback_minor"
+        ],
+        "title": "StatementLine",
+        "description": "A registered line that the file of a statement prints."
+      },
+      "StatementPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StatementView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "StatementPage",
+        "description": "One page of statements, newest first."
+      },
+      "StatementView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Period Start"
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Period End"
+          },
+          "statement_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Statement Date"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "previous_balance_minor": {
+            "type": "integer",
+            "title": "Previous Balance Minor"
+          },
+          "purchases_minor": {
+            "type": "integer",
+            "title": "Purchases Minor"
+          },
+          "payments_minor": {
+            "type": "integer",
+            "title": "Payments Minor"
+          },
+          "new_balance_minor": {
+            "type": "integer",
+            "title": "New Balance Minor"
+          },
+          "amount_debited_minor": {
+            "type": "integer",
+            "title": "Amount Debited Minor"
+          },
+          "cashback_reported_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cashback Reported Minor"
+          },
+          "settlement_txn_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settlement Txn Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "missing_debit",
+              "debit_mismatch",
+              "lines_missing",
+              "reconciled"
+            ],
+            "title": "Status"
+          },
+          "debit_difference_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Debit Difference Minor"
+          },
+          "lines_minor": {
+            "type": "integer",
+            "title": "Lines Minor"
+          },
+          "lines_difference_minor": {
+            "type": "integer",
+            "title": "Lines Difference Minor"
+          },
+          "line_count": {
+            "type": "integer",
+            "title": "Line Count"
+          },
+          "pending_count": {
+            "type": "integer",
+            "title": "Pending Count"
+          },
+          "pending_minor": {
+            "type": "integer",
+            "title": "Pending Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "account_id",
+          "account_name",
+          "batch_id",
+          "period_start",
+          "period_end",
+          "statement_date",
+          "due_date",
+          "previous_balance_minor",
+          "purchases_minor",
+          "payments_minor",
+          "new_balance_minor",
+          "amount_debited_minor",
+          "cashback_reported_minor",
+          "settlement_txn_id",
+          "status",
+          "debit_difference_minor",
+          "lines_minor",
+          "lines_difference_minor",
+          "line_count",
+          "pending_count",
+          "pending_minor"
+        ],
+        "title": "StatementView",
+        "description": "One card statement and how far it is covered.\n\n`amount_debited_minor` is positive. A bank line is negative. `lines_minor` adds the\nregistered purchases, and `lines_difference_minor` is every registered line of the file\nminus what the statement prints, so zero means that nothing is missing.\n`debit_difference_minor` is the debit minus the amount debited, without their signs."
       },
       "StatusView": {
         "properties": {
