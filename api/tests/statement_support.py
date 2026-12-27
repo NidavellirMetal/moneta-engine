@@ -51,8 +51,8 @@ def forget_statements(account_id: str) -> None:
         db.commit()
 
 
-def earlier_statement(account_id: str) -> str:
-    """Store a statement of the month before. The synthetic file always prints the same month.
+def earlier_statement(account_id: str, months_back: int = 1) -> str:
+    """Store a statement of a month before. The synthetic file always prints the same month.
 
     Returns:
         Its id.
@@ -60,9 +60,9 @@ def earlier_statement(account_id: str) -> str:
     with session() as db:
         found = Statement(
             account_id=account_id,
-            period_start=date(2023, 12, 5),
-            period_end=date(2024, 1, 4),
-            statement_date=date(2024, 1, 5),
+            period_start=date(2023, 13 - months_back, 5),
+            period_end=date(2023, 13 - months_back, 28),
+            statement_date=date(2024, 1, 6 - months_back),
             previous_balance_minor=0,
             purchases_minor=-100,
             payments_minor=0,
