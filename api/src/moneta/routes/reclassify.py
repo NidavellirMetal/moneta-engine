@@ -6,11 +6,12 @@ from urllib.parse import parse_qsl
 from uuid import UUID
 
 from fastapi import FastAPI, Header, Request
+from pydantic import BaseModel
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
-from moneta.errors import finish, problem
-from moneta.http import Bound, Clock, Opener, parse_cursor, require_user
+from moneta.errors import problem
+from moneta.http import Bound, Clock, Opener, parse_cursor, require_user, send
 from moneta.http import commit as commit_db
 from moneta.ledger.outcome import Outcome
 from moneta.rules.actor import Actor
@@ -19,15 +20,27 @@ from moneta.runs.bodies import ApplyBody, RunBody
 from moneta.runs.preview import open_run
 from moneta.runs.read import list_runs, read_items, read_run
 from moneta.runs.revert import revert_run
+from moneta.schemas.reclassify import (
+    QueuedRunView,
+    RevertedView,
+    RunItemPage,
+    RunPage,
+    RunView,
+    WrittenView,
+)
 from moneta.settings import Settings
 
 _Action = Callable[[DbSession, Actor], Outcome]
+_Reader = Callable[[DbSession, Actor, UUID | None, int, dict[str, str]], Outcome]
+_APPLY = "/api/v1/reclassify-runs/{run_id}:apply"
+# Only an apply that queues a job answers 202, with a shape of its own.
+_QUEUED = 202
 
 
 def add_reclassify_routes(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the reclassify preview routes."""
 
-    @app.post("/api/v1/reclassify-runs", status_code=201)
+    @app.post("/api/v1/reclassify-runs", status_code=201, response_model=RunView)
     def preview(body: RunBody, request: Request) -> Response:
         """Store a preview. Registered lines are not changed.
 
@@ -35,18 +48,18 @@ def add_reclassify_routes(app: FastAPI, settings: Settings, open_db: Opener, now
             The preview.
         """
         bound = Bound(request, open_db, settings, now)
-        return _run(bound, lambda db, actor: open_run(db, actor, body))
+        return _run(bound, RunView, lambda db, actor: open_run(db, actor, body))
 
-    @app.get("/api/v1/reclassify-runs")
+    @app.get("/api/v1/reclassify-runs", response_model=RunPage)
     def listed(request: Request) -> Response:
         """List previews.
 
         Returns:
             One page.
         """
-        return _page(Bound(request, open_db, settings, now), _list)
+        return _page(Bound(request, open_db, settings, now), RunPage, _list)
 
-    @app.get("/api/v1/reclassify-runs/{run_id}")
+    @app.get("/api/v1/reclassify-runs/{run_id}", response_model=RunView)
     def one(run_id: UUID, request: Request) -> Response:
         """Return one preview.
 
@@ -54,18 +67,18 @@ def add_reclassify_routes(app: FastAPI, settings: Settings, open_db: Opener, now
             The preview.
         """
         bound = Bound(request, open_db, settings, now)
-        return _run(bound, lambda db, _actor: read_run(db, run_id))
+        return _run(bound, RunView, lambda db, _actor: read_run(db, run_id))
 
-    @app.get("/api/v1/reclassify-runs/{run_id}/items")
+    @app.get("/api/v1/reclassify-runs/{run_id}/items", response_model=RunItemPage)
     def items(run_id: UUID, request: Request) -> Response:
         """Return the lines a preview would change.
 
         Returns:
             One page.
         """
-        return _page(Bound(request, open_db, settings, now), _items(run_id))
+        return _page(Bound(request, open_db, settings, now), RunItemPage, _items(run_id))
 
-    @app.post("/api/v1/reclassify-runs/{run_id}:apply")
+    @app.post(_APPLY, response_model=WrittenView, responses={202: {"model": QueuedRunView}})
     def apply(
         run_id: UUID,
         body: ApplyBody,
@@ -79,9 +92,11 @@ def add_reclassify_routes(app: FastAPI, settings: Settings, open_db: Opener, now
         """
         match = "" if if_match is None else if_match.strip().strip('"')
         bound = Bound(request, open_db, settings, now)
-        return _run(bound, lambda db, actor: queue_apply(db, actor, run_id, body, match))
+        return _run(
+            bound, WrittenView, lambda db, actor: queue_apply(db, actor, run_id, body, match)
+        )
 
-    @app.post("/api/v1/reclassify-runs/{run_id}:revert")
+    @app.post("/api/v1/reclassify-runs/{run_id}:revert", response_model=RevertedView)
     def revert(run_id: UUID, request: Request) -> Response:
         """Restore lines that still match the applied preview.
 
@@ -89,7 +104,7 @@ def add_reclassify_routes(app: FastAPI, settings: Settings, open_db: Opener, now
             How many lines were restored.
         """
         bound = Bound(request, open_db, settings, now)
-        return _run(bound, lambda db, actor: revert_run(db, actor, run_id))
+        return _run(bound, RevertedView, lambda db, actor: revert_run(db, actor, run_id))
 
 
 def _list(
@@ -107,7 +122,7 @@ def _list(
     return list_runs(db, cursor, limit)
 
 
-def _items(run_id: UUID) -> Callable[[DbSession, Actor, UUID | None, int, dict[str, str]], Outcome]:
+def _items(run_id: UUID) -> _Reader:
     """Bind a preview id to the item page.
 
     Returns:
@@ -132,10 +147,7 @@ def _items(run_id: UUID) -> Callable[[DbSession, Actor, UUID | None, int, dict[s
     return read
 
 
-def _page(
-    bound: Bound,
-    action: Callable[[DbSession, Actor, UUID | None, int, dict[str, str]], Outcome],
-) -> Response:
+def _page(bound: Bound, model: type[BaseModel], action: _Reader) -> Response:
     """Return one page.
 
     Returns:
@@ -151,10 +163,10 @@ def _page(
     user_id = UUID(signed.id)
     actor = Actor(user_id, bound.now())
     with bound.open_db() as db:
-        return _sent(db, action(db, actor, parsed, _limit(params), params))
+        return _sent(db, model, action(db, actor, parsed, _limit(params), params))
 
 
-def _run(bound: Bound, action: _Action) -> Response:
+def _run(bound: Bound, model: type[BaseModel], action: _Action) -> Response:
     """Run one preview change.
 
     Returns:
@@ -166,10 +178,10 @@ def _run(bound: Bound, action: _Action) -> Response:
     user_id = UUID(signed.id)
     actor = Actor(user_id, bound.now())
     with bound.open_db() as db:
-        return _sent(db, action(db, actor))
+        return _sent(db, model, action(db, actor))
 
 
-def _sent(db: DbSession, outcome: Outcome) -> Response:
+def _sent(db: DbSession, model: type[BaseModel], outcome: Outcome) -> Response:
     """Commit a success. A stale preview is kept. Any other refusal rolls back.
 
     Returns:
@@ -184,11 +196,12 @@ def _sent(db: DbSession, outcome: Outcome) -> Response:
         return problem(outcome.code, about="preview")
     if commit_db(db) is not None:
         return problem("conflict", about="preview")
-    response = JSONResponse(outcome.body, status_code=outcome.status)
+    shape = QueuedRunView if outcome.status == _QUEUED else model
+    response = send(shape, outcome.body, outcome.status)
     match = outcome.body.get("result_hash")
     if isinstance(match, str):
         response.headers["etag"] = f'"{match}"'
-    return finish(response)
+    return response
 
 
 def _limit(params: dict[str, str]) -> int:
