@@ -4,8 +4,11 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from import_support import _household
+from import_support import _household, _object
 from ledger_support import bulk, call, code_of, register
+from reclassify_support import preview, rule, window
+from rule_lifecycle_support import _category
+from run_support import cash, labelled, line, shown, tag
 
 
 def test_bulk_sets_the_category(account: tuple[TestClient, str]) -> None:
@@ -45,3 +48,27 @@ def test_an_unknown_category_is_refused(account: tuple[TestClient, str]) -> None
         status, text = bulk(client, {"ids": [txn_id], "category_code": "nosuch"})
         assert status == 422
         assert code_of(text) == "invalid_body"
+
+
+def test_a_label_chosen_for_many_lines_is_by_hand(account: tuple[TestClient, str]) -> None:
+    """A rule run leaves a line alone after a bulk change of its labels, not after a new tag."""
+    with cash(account) as (client, cash_id):
+        chosen, tagged = (
+            line(client, cash_id, amount, labelled(amount, "varias", source="model"))
+            for amount in (-1000, -2000)
+        )
+        name, _tag_id = tag(client)
+        status, text = bulk(client, {"ids": [chosen], "category_code": "varias"})
+        assert status == 200, text
+        status, text = bulk(client, {"ids": [tagged], "add_tags": [name]})
+        assert status == 200, text
+        assert shown(client, chosen)[0]["source"] == "manual"
+        assert shown(client, tagged)[0]["source"] == "model"
+
+        code, _category_id = _category(client)
+        status, text = preview(client, window(rule(client, code, "joint", None), cash_id))
+        assert status == 201, text
+
+        path = f"/api/v1/reclassify-runs/{_object(text)['id']}/items"
+        items = client.get(path).json()["items"]
+        assert [item["txn_id"] for item in items] == [tagged]
