@@ -7,7 +7,8 @@ from sqlalchemy import select
 
 from auth_support import csrf, database
 from moneta.models import Category
-from report_support import body, buy, kept, read
+from moneta.schemas.reports import AnnualReport
+from report_support import answer, body, buy, kept, read
 
 _DAY = "2099-09-04"
 
@@ -15,9 +16,9 @@ _DAY = "2099-09-04"
 def test_a_year_stacks_confirmed_spending(account: tuple[TestClient, str]) -> None:
     """One cash line changes that year's expense total."""
     with kept(account) as (client, _username, _checking, cash):
-        before = _year(read(client, "/api/v1/reports/annual"), 2099)
+        before = _year(answer(client, "/api/v1/reports/annual", AnnualReport), 2099)
         buy(client, cash, "varias", -2000, _DAY)
-        after = _year(read(client, "/api/v1/reports/annual"), 2099)
+        after = _year(answer(client, "/api/v1/reports/annual", AnnualReport), 2099)
         assert after - before == 2000
 
 
@@ -107,20 +108,13 @@ def _point(client: TestClient, dimension: str, key: str) -> int:
     return 0
 
 
-def _year(document: dict[str, object], year: int) -> int:
+def _year(report: AnnualReport, year: int) -> int:
     """One year's expense total.
 
     Returns:
         Zero when the year is absent.
     """
-    rows = document.get("years")
-    assert isinstance(rows, list)
-    for row in rows:
-        if isinstance(row, dict) and row.get("year") == year:
-            amount = row.get("total_minor")
-            assert isinstance(amount, int)
-            return amount
-    return 0
+    return sum(item.total_minor for item in report.years if item.year == year)
 
 
 def _tag_total(client: TestClient) -> int:

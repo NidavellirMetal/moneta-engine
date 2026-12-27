@@ -1,5 +1,7 @@
 """Reference incomes, settlement adjustments, and saved views."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from uuid import uuid4
 
 import pytest
@@ -53,30 +55,51 @@ def test_an_income_that_makes_no_sense_is_refused(account: tuple[TestClient, str
 
 def test_an_adjustment_is_added_listed_and_deleted(account: tuple[TestClient, str]) -> None:
     """The newest comes first, and the audit log keeps what was deleted."""
+    with _household(account) as (client, _name, _account), _parties() as (first, second):
+        days = ("2099-01-01", "2099-01-02", "2099-01-03")
+        made = [_added(client, _adjustment(day, second, first)) for day in days]
+        page = document(client.get(f"{_ADJUSTMENTS}?limit=2").text)
+        assert [item["id"] for item in documents(page["items"])] == made[:0:-1]
+        rest = document(client.get(f"{_ADJUSTMENTS}?cursor={page['next_cursor']}").text)
+        assert documents(rest["items"])[0]["id"] == made[0]
+        path = f"{_ADJUSTMENTS}/{made[0]}"
+        assert [call(client, "DELETE", path)[0] for _time in range(2)] == [204, 404]
+        assert _audited(made[0]) == ["create", "delete"]
+
+
+def test_a_foreign_cursor_of_adjustments_is_refused(account: tuple[TestClient, str]) -> None:
+    """Only a cursor of this list is read."""
     with _household(account) as (client, _name, _account):
-        first, second = _adult(party=True), _adult(party=True)
-        made: list[str] = []
-        try:
-            for day in ("2099-01-01", "2099-01-02", "2099-01-03"):
-                status, text = call(client, "POST", _ADJUSTMENTS, _adjustment(day, second, first))
-                assert status == 201, text
-                made.append(str(document(text)["id"]))
-            page = document(client.get(f"{_ADJUSTMENTS}?limit=2").text)
-            assert [item["id"] for item in documents(page["items"])] == made[:0:-1]
-            rest = document(client.get(f"{_ADJUSTMENTS}?cursor={page['next_cursor']}").text)
-            assert documents(rest["items"])[0]["id"] == made[0]
-            status, text = call(client, "DELETE", f"{_ADJUSTMENTS}/{made[0]}")
-            assert status == 204, text
-            assert call(client, "DELETE", f"{_ADJUSTMENTS}/{made[0]}")[0] == 404
-            assert _audited(made[0]) == ["create", "delete"]
-        finally:
-            with database() as db:
-                party = SettlementAdjustment.payer_member_id == second
-                db.execute(delete(SettlementAdjustment).where(party))
-                members = HouseholdMember.id.in_((first, second))
-                db.execute(delete(HouseholdMember).where(members))
         bad = client.get(f"{_ADJUSTMENTS}?cursor=nope")
         assert code_of(bad.text) == "invalid_cursor"
+
+
+@contextmanager
+def _parties() -> Iterator[tuple[str, str]]:
+    """Add two adults who settle, and remove them with their adjustments.
+
+    Yields:
+        Their ids.
+    """
+    pair = _adult(party=True), _adult(party=True)
+    try:
+        yield pair
+    finally:
+        with database() as db:
+            payer = SettlementAdjustment.payer_member_id.in_(pair)
+            db.execute(delete(SettlementAdjustment).where(payer))
+            db.execute(delete(HouseholdMember).where(HouseholdMember.id.in_(pair)))
+
+
+def _added(client: TestClient, body: dict[str, object]) -> str:
+    """Save an adjustment.
+
+    Returns:
+        Its id.
+    """
+    status, text = call(client, "POST", _ADJUSTMENTS, body)
+    assert status == 201, text
+    return str(document(text)["id"])
 
 
 def test_an_adjustment_needs_two_adults_who_settle(account: tuple[TestClient, str]) -> None:

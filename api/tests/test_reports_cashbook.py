@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session as DbSession
 
 from auth_support import database
 from moneta.models import AppUser, CashbackEntry, CashbackProgram, Statement, Txn
-from report_support import buy, kept, number, read
+from moneta.schemas.reports import CashbackReport, CashReport, DashboardReport
+from report_support import answer, buy, kept, number, read
 
 _CASH = "/api/v1/reports/cash?from=2099-06-01&to=2099-06-30"
 _DASH = "/api/v1/reports/dashboard?month=2099-04"
@@ -34,6 +35,14 @@ def test_a_withdrawal_stays_unexplained(account: tuple[TestClient, str]) -> None
         after = _june(client)
         assert after[0] - before[0] == 1500
         assert after[2] - before[2] == 1500
+
+
+def test_the_dashboard_names_the_unexplained_cash(account: tuple[TestClient, str]) -> None:
+    """A withdrawal that nobody recorded shows on the month."""
+    with kept(account) as (client, username, checking, _cash):
+        before = answer(client, _DASH, DashboardReport).unexplained_cash_minor
+        _txn(checking, username, -700, date(2099, 4, 2), "withdrawal")
+        assert answer(client, _DASH, DashboardReport).unexplained_cash_minor - before == 700
 
 
 def test_cetelem_cashback_is_the_month_total(account: tuple[TestClient, str]) -> None:
@@ -74,15 +83,25 @@ def _expect(
     shown = client.get(
         f"/api/v1/reports/cashback?program={inactive}&year=2099&include_inactive=true"
     )
-    report = read(client, f"/api/v1/reports/cashback?program={code}&year=2099")
+    path = f"/api/v1/reports/cashback?program={code}&year=2099"
+    report = answer(client, path, CashbackReport)
     cards = read(client, "/api/v1/reports/card-reconciliation")
     assert hidden.status_code == 404
     assert shown.status_code == 200
-    assert _statement_row(report, statements[0])["difference_minor"] == -50
-    assert number(report, "cumulative_minor") == 500
+    _expect_cashback(report, statements[0])
     assert _status(cards, statements[0]) == "missing_statement"
     assert _status(cards, statements[1]) == "reconciled"
     assert _status(cards, statements[2]) == "amount_mismatch"
+
+
+def _expect_cashback(report: CashbackReport, statement_id: str) -> None:
+    """The estimate is three percent of each statement, and the months add up to it."""
+    row = next(item for item in report.statements if item.id == statement_id)
+    assert (row.eligible_minor, row.reported_minor, row.estimated_minor) == (10000, 250, 300)
+    assert row.difference_minor == -50
+    assert report.cumulative_minor == 500
+    assert sum(month.reported_minor for month in report.months) == 500
+    assert sum(month.estimated_minor for month in report.months) == 900
 
 
 def _june(client: TestClient) -> tuple[int, int, int]:
@@ -91,28 +110,10 @@ def _june(client: TestClient) -> tuple[int, int, int]:
     Returns:
         The three minor totals for June 2099.
     """
-    document = read(client, _CASH)
-    rows = document.get("months")
-    assert isinstance(rows, list)
-    for row in rows:
-        if isinstance(row, dict) and row.get("period") == "2099-06":
-            return _triple(row)
+    for row in answer(client, _CASH, CashReport).months:
+        if row.period == "2099-06":
+            return row.withdrawals_minor, row.recorded_minor, row.unexplained_minor
     return 0, 0, 0
-
-
-def _triple(row: dict[str, object]) -> tuple[int, int, int]:
-    """Three integers from one month.
-
-    Returns:
-        Withdrawals, recorded, unexplained.
-    """
-    withdrawn = row.get("withdrawals_minor")
-    recorded = row.get("recorded_minor")
-    left = row.get("unexplained_minor")
-    assert isinstance(withdrawn, int)
-    assert isinstance(recorded, int)
-    assert isinstance(left, int)
-    return withdrawn, recorded, left
 
 
 def _program(code: str, account: str | None, *, active: bool, rate: int | None = 300) -> str:
@@ -243,20 +244,6 @@ def _user(db: DbSession, username: str) -> UUID:
         The id.
     """
     return db.scalars(select(AppUser.id).where(AppUser.username == username)).one()
-
-
-def _statement_row(document: dict[str, object], statement_id: str) -> dict[str, object]:
-    """One cashback statement.
-
-    Returns:
-        The row.
-    """
-    rows = document.get("statements")
-    assert isinstance(rows, list)
-    for row in rows:
-        if isinstance(row, dict) and row.get("id") == statement_id:
-            return row
-    return {}
 
 
 def _status(document: dict[str, object], statement_id: str) -> str:
