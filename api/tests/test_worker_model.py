@@ -10,12 +10,14 @@ from sqlalchemy import delete, select, update
 from auth_support import database
 from import_support import _household
 from ledger_support import register
+from model_support import measured
 from moneta.jobs import retrain as retraining
 from moneta.jobs.memory import reset_memory
 from moneta.jobs.worker import run_once
 from moneta.models import Allocation, Category, ModelRun
 from moneta_classify.evaluate import RunMetrics, evaluate_samples
 from moneta_classify.features import Sample
+from moneta_classify.history_types import PastLine
 from worker_support import wipe_jobs
 
 _NOW = datetime(2024, 9, 1, 12, tzinfo=UTC)
@@ -52,9 +54,9 @@ def test_a_version_that_failed_is_not_fitted_again(
     fits: list[int] = []
     real = evaluate_samples
 
-    def counted(samples: list[Sample], past: tuple[()], scope: str) -> RunMetrics:
+    def counted(samples: list[Sample], lines: list[PastLine]) -> RunMetrics:
         fits.append(len(samples))
-        return real(samples, past, scope)
+        return real(samples, lines)
 
     monkeypatch.setattr(retraining, "evaluate_samples", counted)
     with _household(account) as (client, _name, account_id):
@@ -80,12 +82,12 @@ def test_a_fitted_version_is_kept_and_a_rolled_back_one_is_fitted_again(
     """A held model is only made active. When its run is gone it is fitted and stored again."""
     fits: list[int] = []
 
-    def fitted(samples: list[Sample]) -> None:
+    def fitted(samples: list[Sample], *, trusted: bool) -> None:
+        assert trusted
         fits.append(len(samples))
 
     monkeypatch.setattr(retraining, "train_model", fitted)
-    monkeypatch.setattr(retraining, "evaluate_samples", lambda _samples, _past, _scope: None)
-    monkeypatch.setattr(retraining, "metrics_document", lambda _metrics: {"threshold": "0.9"})
+    monkeypatch.setattr(retraining, "evaluate_samples", lambda _samples, _lines: measured())
     with _household(account) as (client, _name, account_id):
         register(client, account_id)
         first = _train()
@@ -99,6 +101,31 @@ def test_a_fitted_version_is_kept_and_a_rolled_back_one_is_fitted_again(
 
     assert again == first
     assert len(fits) == 2
+
+
+def test_an_imprecise_holdout_leaves_the_model_untrusted(
+    account: tuple[TestClient, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The fit is told what the holdout showed, and gets every confirmed line as history."""
+    seen: list[tuple[int, int, bool]] = []
+    offered: list[PastLine] = []
+
+    def measure(_samples: list[Sample], lines: list[PastLine]) -> RunMetrics:
+        offered.extend(lines)
+        return measured(reached=False)
+
+    def fitted(samples: list[Sample], *, trusted: bool) -> None:
+        seen.append((len(samples), len(offered), trusted))
+
+    monkeypatch.setattr(retraining, "evaluate_samples", measure)
+    monkeypatch.setattr(retraining, "train_model", fitted)
+    with _household(account) as (client, _name, account_id):
+        register(client, account_id)
+        _train()
+
+    assert seen == [(1, 1, False)]
+    assert offered[0].parts[0].amount_minor < 0
+    wipe_jobs()
 
 
 def _train() -> list[str]:

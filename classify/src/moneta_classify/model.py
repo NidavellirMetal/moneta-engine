@@ -33,15 +33,20 @@ class ModelScore:
 
 @dataclass(frozen=True, eq=False)
 class MemoryModel:
-    """The fitted transformer and both heads."""
+    """The fitted transformer and both heads.
+
+    `trusted` says that the holdout reached the precision target. The proposals of a model
+    that is not trusted never carry the high band.
+    """
 
     frame: ColumnTransformer
     scope: LogisticRegression
     label: LogisticRegression
     prepared: Prepared
+    trusted: bool = True
 
 
-def train_model(samples: Sequence[Sample]) -> MemoryModel:
+def train_model(samples: Sequence[Sample], *, trusted: bool = True) -> MemoryModel:
     """Fit both heads on confirmed allocations.
 
     The description vector is character n-grams. The merchant vector is word
@@ -58,7 +63,7 @@ def train_model(samples: Sequence[Sample]) -> MemoryModel:
     label = _head()
     scope.fit(matrix, list(prepared.scopes), sample_weight=list(prepared.weights))
     label.fit(matrix, list(prepared.labels), sample_weight=list(prepared.weights))
-    return MemoryModel(frame, scope, label, prepared)
+    return MemoryModel(frame, scope, label, prepared, trusted)
 
 
 def score_model(model: MemoryModel, samples: Sequence[Sample]) -> tuple[ModelScore, ...]:
@@ -99,13 +104,17 @@ def _frame() -> ColumnTransformer:
 def _head() -> LogisticRegression:
     """Return one unfitted head.
 
+    The solver decides whether a household ledger trains at all. On 9,400 lines `lbfgs`
+    converges in seconds. `saga` had not converged after 3,000 passes and 28 minutes, which is
+    longer than the worker lets a job run.
+
     Returns:
-        Logistic regression with the saga solver.
+        Logistic regression with the lbfgs solver.
     """
     return LogisticRegression(
-        solver="saga",
+        solver="lbfgs",
         C=4.0,
-        max_iter=3000,
+        max_iter=1000,
         class_weight="balanced",
         random_state=0,
     )

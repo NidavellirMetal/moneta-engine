@@ -2,6 +2,7 @@
 
 import json
 import warnings
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 
@@ -9,6 +10,7 @@ import pytest
 
 from moneta_classify.evaluate import RunMetrics, evaluate_samples, metrics_document
 from moneta_classify.features import Sample
+from moneta_classify.model import train_model
 from moneta_classify.model_samples import SampleChoice, past_line, sample_line, year_samples
 
 _ZERO = Decimal("0")
@@ -32,8 +34,7 @@ _FIELDS = frozenset({
 def test_synthetic_run_reports_threshold_and_shares() -> None:
     """The holdout run validates, and history and the model each answer a line."""
     samples = year_samples()
-    past = tuple(past_line(sample) for sample in samples if sample.value_date < date(2024, 6, 15))
-    metrics = evaluate_samples(samples, past, "joint")
+    metrics = _measure(samples)
     document = metrics_document(metrics)
     _expect_document(document)
     _expect_shares(metrics)
@@ -43,24 +44,76 @@ def test_empty_split_is_refused() -> None:
     """A single month cannot be both the training set and the holdout."""
     sample = sample_line("LOJA CASA", "joint", "casa", date(2024, 6, 1))
     with pytest.raises(ValueError, match="time split"):
-        evaluate_samples((sample,), (), "joint")
+        _measure((sample,))
 
 
 def test_holdout_mistakes_still_produce_metrics() -> None:
     """A wrong holdout label and an unseen category exercise both F1 arms."""
-    metrics = evaluate_samples(tuple(_mistakes()), (), "joint")
+    metrics = _measure(_mistakes())
     assert metrics.accuracy.label_macro_f1 >= _ZERO
     assert metrics.gate.threshold >= Decimal("0.850")
 
 
 def test_unseparated_lines_report_zero_precision() -> None:
     """Identical text cannot clear 0.85, so precision at the floor is zero."""
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        metrics = evaluate_samples(tuple(_flat()), (), "joint")
+    metrics = _measure(_flat())
     assert metrics.gate.precision_scope == _ZERO
     assert metrics.gate.precision_label == _ZERO
     assert metrics.gate.coverage == _ZERO
+    assert metrics.gate.reached is False
+
+
+def test_a_precise_holdout_reaches_the_target() -> None:
+    """Separable lines keep both heads right, so the model may mark a line as high."""
+    rows = [sample for month in range(1, 13) for sample in _pair(date(2024, month, 10))]
+    metrics = _measure(rows)
+    assert metrics.gate.precision_label == _ONE
+    assert metrics.gate.reached is True
+
+
+def test_history_in_the_holdout_does_not_answer_the_holdout() -> None:
+    """Three lines after the cut are not earlier than any of them, so the model has the line."""
+    spring = [sample for month in range(1, 6) for sample in _pair(date(2024, month, 10))]
+    late = [sample_line("LOJA VIAGEM", "joint", "viagem", date(2024, 12, n)) for n in range(1, 5)]
+    metrics = _measure([*spring, *late])
+    assert metrics.shares.history == _ZERO
+    assert metrics.shares.model == _ONE
+
+
+def test_a_household_ledger_trains_in_time() -> None:
+    """A rare category weighs a lot. The fit still converges long before its limit."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        model = train_model(_ledger(600))
+    assert model.scope.n_iter_.max() < 500
+    assert model.label.n_iter_.max() < 500
+
+
+def _measure(samples: Sequence[Sample]) -> RunMetrics:
+    """Evaluate one-part lines, with every one of them offered as history."""
+    return evaluate_samples(samples, tuple(past_line(sample) for sample in samples))
+
+
+def _pair(when: date) -> list[Sample]:
+    """Two purchases of each of two merchants."""
+    casa = [sample_line("LOJA CASA", "joint", "casa", when) for _ in range(2)]
+    return [*casa, *(sample_line("LOJA COMIDA", "personal", "comida", when) for _ in range(2))]
+
+
+def _ledger(count: int) -> list[Sample]:
+    """Merchants with overlapping words, lines that contradict them, and two rare categories."""
+    words = ("LOJA", "CASA", "MERCADO", "NORTE", "SUL", "LIVRO", "TESTE", "RUA", "PRAIA", "PAO")
+    rows: list[Sample] = []
+    for number in range(count):
+        first, second = number * 7 % 10, number * number % 9
+        name = f"{words[first]} {words[(first + second + 1) % 10]}"
+        label = f"c{(first + second) % 7 if number % 5 else number % 7}"
+        if number % 150 == 3:
+            label = f"rara{number % 4}"
+        scope = "personal" if number % 11 < 3 else "joint"
+        choice = SampleChoice(text=f"COMPRA {name} {number}", amount=-(100 + number * 37 % 8900))
+        rows.append(sample_line(name, scope, label, date(2024, 1, 1), choice))
+    return rows
 
 
 def _expect_document(document: dict[str, str]) -> None:

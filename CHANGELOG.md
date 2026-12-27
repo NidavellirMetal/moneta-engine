@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The legacy workbook gave no row: the reader now follows the sheets and columns of the real workbook, and a sheet that is present but gives no row is an error.
 - The cashback of the old workbook is read as each programme writes it, and links to its purchase. Refunds in the cash and card sheets are kept, and a card line counts in the month of its value date.
 - A statement whose parsed result is larger than 64 KiB, about 300 lines, was reported as a timeout.
+- A ledger of about ten thousand lines never got a model. The fit took 28 minutes and the worker drops a job after 15. Another solver takes seconds.
+- A model whose test lines miss the precision target of 0.97 could still mark a proposal as high confidence. Its proposals now stop at medium.
+- The model page showed that history answered no line. The share is now measured on the lines that the test period holds.
 
 ### Changed
 

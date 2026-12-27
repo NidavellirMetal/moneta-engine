@@ -55,7 +55,7 @@ def decide(
     """Apply linkers, rules, history, the model, then the account default.
 
     A refund that did not copy a purchase reads the merchant's purchases and stays at most
-    at medium.
+    at medium. So does a line that a model without the precision target labels.
 
     Returns:
         The proposal. It does not register the line.
@@ -93,7 +93,9 @@ def _unlinked(
         return found
     score = batch.scores.get(line.link.line_id)
     if score is not None:
-        return _model(line, score, result, ask)
+        proposal = _model(line, score, result, ask)
+        trusted = batch.data.model is not None and batch.data.model.trusted
+        return proposal if trusted else cap_at_medium(proposal, ask.threshold)
     return _fallback(line, result, ask)
 
 

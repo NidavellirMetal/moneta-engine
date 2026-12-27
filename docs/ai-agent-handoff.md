@@ -95,6 +95,8 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - A writer of a registered line takes `locks.lock_txns` first. `runs/perform.py` and `runs/revert.py` do not yet.
 - Staging loads in sets and inserts in bulk; `test_pipeline_statements.py` fails when the statement count grows with the file. 5,000 synthetic lines took 2 to 6 s on the development host. The built image was not measured (it took 64 s before).
 - Proposals are built only by `moneta/pipeline/`: `build_input`, then `document.draft`. A preview (`runs/score.py`) does not use it yet.
+- The heads use `lbfgs`. `saga` does not converge when a category is rare, and `class_weight="balanced"` makes such a line heavy. Test a solver change on a ledger with rare categories. Raise `_CODE` in `jobs/retrain.py` when the fit changes, so that every ledger is fitted again.
+- `MemoryModel.trusted` is false when the holdout misses the precision target. `decide` then keeps the proposal under the threshold.
 - Only the worker holds a fitted model (`jobs/memory.held`). A route must not score: `:reclassify` queues, and explain reads `import_row.explanation`. A test runs the queued refresh with `refresh_support.refreshed()`.
 - A card statement is stored at upload (`staging/statements.py`); its lines, cashback entries, and settlement follow at confirm. A statement row belongs to the batch of its file, so a writer holds that batch (`staging/effects.py`).
 - A card prints no account number: only the account kind is checked. Nothing else writes `account.settlement_merchant_key`; the first confirmed exact settlement does.
@@ -119,4 +121,4 @@ ME-009, ME-010, then ME-011. Release 0.2.0 after them, because the web client pi
 - Keep a test file's radon maintainability at or above 40. Radon counts `assert` toward complexity, and the cap is 8.
 - Auth tests apply Alembic on session start. CI Postgres is empty until that upgrade; a host database may already be at head.
 
-*Last updated: 2026-12-27 (HTTP edge, sign-in, inbox locks, complete revert, shared pipeline input, worker lease, operator commands, model in the worker, statements and confirm effects).*
+*Last updated: 2026-12-27 (HTTP edge, sign-in, inbox locks, complete revert, shared pipeline input, worker lease, operator commands, model in the worker, a fit that converges, statements and confirm effects).*
