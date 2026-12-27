@@ -12,6 +12,9 @@ from sklearn.preprocessing import OneHotEncoder
 from moneta_classify.features import FeatureRow, Prepared, Sample, prepare, project
 
 _MILLI = Decimal(1000)
+# Weights take one number for each class and feature. A ledger of 9,500 lines has 197 classes
+# and 19,000 fragments; this many label its held-out lines as well and need half the memory.
+_FRAGMENTS = 6000
 
 
 @dataclass(frozen=True, eq=False)
@@ -49,7 +52,7 @@ class MemoryModel:
 def train_model(samples: Sequence[Sample], *, trusted: bool = True) -> MemoryModel:
     """Fit both heads on confirmed allocations.
 
-    The description vector is character n-grams. The merchant vector is word
+    The description vector is the most frequent character n-grams. The merchant vector is word
     n-grams. The remaining columns are one-hot. Weights are the part's share
     of its line.
 
@@ -88,6 +91,7 @@ def _frame() -> ColumnTransformer:
         analyzer="char_wb",
         ngram_range=(3, 5),
         min_df=2,
+        max_features=_FRAGMENTS,
         sublinear_tf=True,
     )
     merchant = TfidfVectorizer(analyzer="word", ngram_range=(1, 2))
@@ -104,17 +108,17 @@ def _frame() -> ColumnTransformer:
 def _head() -> LogisticRegression:
     """Return one unfitted head.
 
-    The solver decides whether a household ledger trains at all. On 9,400 lines `lbfgs`
-    converges in seconds. `saga` had not converged after 3,000 passes and 28 minutes, which is
-    longer than the worker lets a job run.
+    The solver decides whether a household ledger trains at all. On 9,500 lines `newton-cg`
+    converges in 40 seconds within 700 MB. `saga` ran for 28 minutes without converging, which
+    is longer than the worker lets a job run. `lbfgs` needs 1.7 GB, more than its container has.
 
     Returns:
-        Logistic regression with the lbfgs solver.
+        Logistic regression with the newton-cg solver.
     """
     return LogisticRegression(
-        solver="lbfgs",
+        solver="newton-cg",
         C=4.0,
-        max_iter=1000,
+        max_iter=200,
         class_weight="balanced",
         random_state=0,
     )

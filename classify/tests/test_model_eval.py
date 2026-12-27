@@ -1,5 +1,6 @@
 """A synthetic holdout run of history and the in-memory model."""
 
+import hashlib
 import json
 import warnings
 from collections.abc import Sequence
@@ -85,8 +86,19 @@ def test_a_household_ledger_trains_in_time() -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         model = train_model(_ledger(600))
-    assert model.scope.n_iter_.max() < 500
-    assert model.label.n_iter_.max() < 500
+    assert model.scope.n_iter_.max() < 50
+    assert model.label.n_iter_.max() < 50
+
+
+def test_many_different_words_do_not_grow_the_model() -> None:
+    """The weights stay bounded, because the worker trains inside a memory limit."""
+    when = date(2024, 1, 1)
+    rows: list[Sample] = []
+    for number in range(1200):
+        word = hashlib.sha256(str(number // 2).encode()).hexdigest()[:24]
+        side = ("joint", "casa") if number % 4 < 2 else ("personal", "comida")
+        rows.append(sample_line("LOJA TESTE", *side, when, SampleChoice(text=word, amount=-900)))
+    assert train_model(rows).label.coef_.shape[1] < 6100
 
 
 def _measure(samples: Sequence[Sample]) -> RunMetrics:

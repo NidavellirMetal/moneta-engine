@@ -68,7 +68,11 @@ COPY api/src /opt/moneta/api/src
 COPY api/migrations /opt/moneta/api/migrations
 COPY --chmod=755 docker/moneta /opt/moneta/bin/moneta
 
+# The maths libraries start one thread for each processor of the host. In a container that may
+# use two of them, those threads wait for each other, and a fit takes up to 75 times as long.
 ENV LANG=C.UTF-8 \
+    OMP_NUM_THREADS=2 \
+    OPENBLAS_NUM_THREADS=2 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/opt/moneta/api/src:/opt/moneta/contracts/src:/opt/moneta/ingest/src:/opt/moneta/classify/src \
