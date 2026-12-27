@@ -4,14 +4,16 @@ from collections.abc import Callable
 from uuid import UUID
 
 from fastapi import FastAPI, Request
+from pydantic import BaseModel
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
 from moneta.errors import finish, problem, title_of
-from moneta.http import Clock, Opener, commit, require_user
+from moneta.http import Clock, Opener, commit, require_user, send
 from moneta.ledger.outcome import Outcome
 from moneta.rules.probe import prefill, test_draft, validate_draft
 from moneta.rules.probe_bodies import DraftBody, TestBody
+from moneta.schemas.rule_tools import DraftView, LedgerTest, SyntheticTest, ValidView
 from moneta.settings import Settings
 
 _Read = Callable[[DbSession], Outcome]
@@ -20,7 +22,7 @@ _Read = Callable[[DbSession], Outcome]
 def add_rule_probe_routes(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register validate, test, and from-transaction. None of them saves a rule."""
 
-    @app.post("/api/v1/rules:validate")
+    @app.post("/api/v1/rules:validate", response_model=ValidView)
     def validate(body: DraftBody, request: Request) -> Response:
         """Check an unsaved rule. Nothing is written.
 
@@ -33,9 +35,10 @@ def add_rule_probe_routes(app: FastAPI, settings: Settings, open_db: Opener, now
             open_db,
             now,
             lambda db: validate_draft(db, body.match, body.action),
+            ValidView,
         )
 
-    @app.post("/api/v1/rules:test")
+    @app.post("/api/v1/rules:test", response_model=LedgerTest | SyntheticTest)
     def test(body: TestBody, request: Request) -> Response:
         """Score an unsaved rule. Nothing is written.
 
@@ -48,16 +51,17 @@ def add_rule_probe_routes(app: FastAPI, settings: Settings, open_db: Opener, now
             open_db,
             now,
             lambda db: test_draft(db, body, now().date(), settings.session_secret),
+            LedgerTest if body.ad_hoc is None else SyntheticTest,
         )
 
-    @app.post("/api/v1/rules/from-transaction/{item_id}")
+    @app.post("/api/v1/rules/from-transaction/{item_id}", response_model=DraftView)
     def from_transaction(item_id: UUID, request: Request) -> Response:
         """Prefill a rule from a line or a staged row. The rule is not saved.
 
         Returns:
             The match and action.
         """
-        return _read(request, settings, open_db, now, lambda db: prefill(db, item_id))
+        return _read(request, settings, open_db, now, lambda db: prefill(db, item_id), DraftView)
 
 
 def _read(
@@ -66,6 +70,7 @@ def _read(
     open_db: Opener,
     now: Clock,
     action: _Read,
+    model: type[BaseModel],
 ) -> Response:
     """Run a read. A refusal rolls back.
 
@@ -76,10 +81,10 @@ def _read(
     if isinstance(signed, JSONResponse):
         return signed
     with open_db() as db:
-        return _sent(db, action(db))
+        return _sent(db, action(db), model)
 
 
-def _sent(db: DbSession, outcome: Outcome) -> Response:
+def _sent(db: DbSession, outcome: Outcome, model: type[BaseModel]) -> Response:
     """Commit a success.
 
     Returns:
@@ -90,7 +95,7 @@ def _sent(db: DbSession, outcome: Outcome) -> Response:
         return _refused(outcome)
     if commit(db) is not None:
         return problem("conflict")
-    return finish(JSONResponse(outcome.body, status_code=outcome.status))
+    return send(model, outcome.body, outcome.status)
 
 
 def _refused(outcome: Outcome) -> JSONResponse:

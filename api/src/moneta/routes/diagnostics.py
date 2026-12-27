@@ -12,8 +12,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
-from moneta.errors import finish, problem
-from moneta.http import Bound, Clock, Opener, next_cursor, parse_cursor, require_user
+from moneta.errors import problem
+from moneta.http import Bound, Clock, Opener, next_cursor, parse_cursor, require_user, send
 from moneta.http import commit as commit_db
 from moneta.jobs.queue import enqueue
 from moneta.ledger.outcome import Outcome
@@ -22,6 +22,15 @@ from moneta.rules.actor import Actor
 from moneta.rules.document import ruleset_version
 from moneta.rules.export_doc import export_document
 from moneta.rules.import_doc import ImportBody, import_document
+from moneta.schemas.rule_tools import (
+    DraftView,
+    FindingPage,
+    ImportReport,
+    QueuedCheck,
+    RulesDocument,
+    SuggestionPage,
+    SuggestionState,
+)
 from moneta.settings import Settings
 
 _Change = Callable[[DbSession, Actor], Outcome]
@@ -40,34 +49,34 @@ def add_diagnostic_routes(app: FastAPI, settings: Settings, open_db: Opener, now
     """Register lint, suggestions, export, and import."""
     bound_settings = settings
 
-    @app.get("/api/v1/rules:lint")
+    @app.get("/api/v1/rules:lint", response_model=FindingPage)
     def lint_page(request: Request) -> Response:
         """List stored findings.
 
         Returns:
             One page.
         """
-        return _page(Bound(request, open_db, bound_settings, now), _lint)
+        return _page(Bound(request, open_db, bound_settings, now), _lint, FindingPage)
 
-    @app.post("/api/v1/rules:lint", status_code=202)
+    @app.post("/api/v1/rules:lint", status_code=202, response_model=QueuedCheck)
     def lint_now(request: Request) -> Response:
         """Queue a lint pass now.
 
         Returns:
             The job.
         """
-        return _run(Bound(request, open_db, bound_settings, now), _queue)
+        return _run(Bound(request, open_db, bound_settings, now), _queue, QueuedCheck)
 
-    @app.get("/api/v1/rule-suggestions")
+    @app.get("/api/v1/rule-suggestions", response_model=SuggestionPage)
     def suggestions(request: Request) -> Response:
         """List open suggestions.
 
         Returns:
             One page.
         """
-        return _page(Bound(request, open_db, bound_settings, now), _suggest)
+        return _page(Bound(request, open_db, bound_settings, now), _suggest, SuggestionPage)
 
-    @app.post("/api/v1/rule-suggestions/{suggestion_id}:accept")
+    @app.post("/api/v1/rule-suggestions/{suggestion_id}:accept", response_model=DraftView)
     def accept(suggestion_id: UUID, request: Request) -> Response:
         """Return the prefilled draft. The rule is not saved.
 
@@ -75,9 +84,9 @@ def add_diagnostic_routes(app: FastAPI, settings: Settings, open_db: Opener, now
             The draft.
         """
         bound = Bound(request, open_db, bound_settings, now)
-        return _run(bound, lambda db, _actor: _accept(db, suggestion_id))
+        return _run(bound, lambda db, _actor: _accept(db, suggestion_id), DraftView)
 
-    @app.post("/api/v1/rule-suggestions/{suggestion_id}:dismiss")
+    @app.post("/api/v1/rule-suggestions/{suggestion_id}:dismiss", response_model=SuggestionState)
     def dismiss(suggestion_id: UUID, body: DismissBody, request: Request) -> Response:
         """Hide a suggestion. Nothing is registered.
 
@@ -85,9 +94,11 @@ def add_diagnostic_routes(app: FastAPI, settings: Settings, open_db: Opener, now
             The new status.
         """
         bound = Bound(request, open_db, bound_settings, now)
-        return _run(bound, lambda db, actor: _dismiss(db, actor, suggestion_id, body))
+        return _run(
+            bound, lambda db, actor: _dismiss(db, actor, suggestion_id, body), SuggestionState
+        )
 
-    @app.get("/api/v1/rules:export")
+    @app.get("/api/v1/rules:export", response_model=RulesDocument)
     def exported(request: Request) -> Response:
         """Copy the ruleset. The file holds merchant names.
 
@@ -95,9 +106,13 @@ def add_diagnostic_routes(app: FastAPI, settings: Settings, open_db: Opener, now
             The document.
         """
         bound = Bound(request, open_db, bound_settings, now)
-        return _run(bound, lambda db, actor: Outcome(200, None, export_document(db, actor.now)))
+        return _run(
+            bound,
+            lambda db, actor: Outcome(200, None, export_document(db, actor.now)),
+            RulesDocument,
+        )
 
-    @app.post("/api/v1/rules:import")
+    @app.post("/api/v1/rules:import", response_model=ImportReport)
     def imported(body: ImportBody, request: Request) -> Response:
         """Preview or apply a document. Apply writes every accepted row or none.
 
@@ -105,7 +120,7 @@ def add_diagnostic_routes(app: FastAPI, settings: Settings, open_db: Opener, now
             The plan.
         """
         bound = Bound(request, open_db, bound_settings, now)
-        return _run(bound, lambda db, actor: import_document(db, actor, body))
+        return _run(bound, lambda db, actor: import_document(db, actor, body), ImportReport)
 
 
 def _queue(db: DbSession, actor: Actor) -> Outcome:
@@ -221,7 +236,7 @@ def _suggest_view(row: RuleSuggestion) -> dict[str, object]:
     }
 
 
-def _page(bound: Bound, action: _Page) -> Response:
+def _page(bound: Bound, action: _Page, model: type[BaseModel]) -> Response:
     """Return one page.
 
     Returns:
@@ -239,10 +254,10 @@ def _page(bound: Bound, action: _Page) -> Response:
     user_id = UUID(person.id)
     with bound.open_db() as db:
         outcome = action(db, Actor(user_id, bound.now()), parsed, _limit(params), params)
-        return _sent(db, outcome)
+        return _sent(db, outcome, model)
 
 
-def _run(bound: Bound, action: _Change) -> Response:
+def _run(bound: Bound, action: _Change, model: type[BaseModel]) -> Response:
     """Run one change.
 
     Returns:
@@ -254,10 +269,10 @@ def _run(bound: Bound, action: _Change) -> Response:
     user_id = UUID(signed.id)
     with bound.open_db() as db:
         outcome = action(db, Actor(user_id, bound.now()))
-        return _sent(db, outcome)
+        return _sent(db, outcome, model)
 
 
-def _sent(db: DbSession, outcome: Outcome) -> Response:
+def _sent(db: DbSession, outcome: Outcome, model: type[BaseModel]) -> Response:
     """Commit a success. A refusal rolls back.
 
     Returns:
@@ -270,7 +285,7 @@ def _sent(db: DbSession, outcome: Outcome) -> Response:
     failed = commit_db(db)
     if failed is not None:
         return problem("conflict", about="suggestion")
-    return finish(JSONResponse(outcome.body, status_code=outcome.status))
+    return send(model, outcome.body, outcome.status)
 
 
 def _limit(params: dict[str, str]) -> int:

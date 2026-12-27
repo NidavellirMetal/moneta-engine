@@ -7,18 +7,29 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, Query, Request
+from pydantic import BaseModel
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
 from moneta.cursors import Cursors, Mark
 from moneta.errors import finish, problem
-from moneta.http import Clock, Opener, commit, page_size, read_place, require_user
+from moneta.http import (
+    Bound,
+    Clock,
+    Opener,
+    commit,
+    page_size,
+    read_place,
+    require_user,
+    send,
+)
 from moneta.ledger.bodies import AllocationReplace, BulkUpdate, LinkBody, ManualEntry, NoteEdit
 from moneta.ledger.edit import bulk_update, edit_notes, replace_allocations
 from moneta.ledger.entry import add_link, manual_entry, remove_link
 from moneta.ledger.outcome import Outcome
 from moneta.ledger.query import TxnDates, TxnFlags, TxnIds, TxnQuery, TxnText, list_txns, totals
 from moneta.ledger.view import detail, page_items
+from moneta.schemas.transactions import LinkView, TxnDetail, TxnPage, UpdatedView
 from moneta.settings import Settings
 
 _Action = Callable[[DbSession, UUID], Outcome]
@@ -138,7 +149,7 @@ def add_transaction_routes(app: FastAPI, settings: Settings, open_db: Opener, no
 def _add_read(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the list and the detail."""
 
-    @app.get("/api/v1/transactions")
+    @app.get("/api/v1/transactions", response_model=TxnPage)
     def list_transactions(
         request: Request,
         page: Annotated[_Page, Depends(_page)],
@@ -160,9 +171,9 @@ def _add_read(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> 
             return after
         with open_db() as db:
             body = _listed(db, chosen, cursors, after, page_size(page.limit))
-        return finish(JSONResponse(body))
+        return send(TxnPage, body)
 
-    @app.get("/api/v1/transactions/{txn_id}")
+    @app.get("/api/v1/transactions/{txn_id}", response_model=TxnDetail)
     def read_transaction(txn_id: UUID, request: Request) -> Response:
         """Read one registered line.
 
@@ -175,76 +186,80 @@ def _add_read(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> 
         document = _load(open_db, txn_id)
         if document is None:
             return problem("not_found")
-        return finish(JSONResponse(document))
+        return send(TxnDetail, document)
 
 
 def _add_edit(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the note, allocation, bulk, and manual routes."""
 
-    def run(request: Request, action: _Action) -> Response:
+    def run(request: Request, action: _Action, model: type[BaseModel] | None = None) -> Response:
         """Commit one edit.
 
         Returns:
             The response.
         """
-        return _act(request, settings, open_db, now, action)
+        return _act(Bound(request, open_db, settings, now), action, model)
 
-    @app.patch("/api/v1/transactions/{txn_id}")
+    @app.patch("/api/v1/transactions/{txn_id}", response_model=TxnDetail)
     def patch_notes(txn_id: UUID, body: NoteEdit, request: Request) -> Response:
         """Replace the note. Source fields stay as confirmed.
 
         Returns:
             The line, or a problem response.
         """
-        return run(request, lambda db, user: edit_notes(db, txn_id, body.notes, user, now()))
+        return run(
+            request, lambda db, user: edit_notes(db, txn_id, body.notes, user, now()), TxnDetail
+        )
 
-    @app.put("/api/v1/transactions/{txn_id}/allocations")
+    @app.put("/api/v1/transactions/{txn_id}/allocations", response_model=TxnDetail)
     def put_allocations(txn_id: UUID, body: AllocationReplace, request: Request) -> Response:
         """Replace the parts. Their sum must equal the line.
 
         Returns:
             The line, or a problem response.
         """
-        return run(request, lambda db, user: replace_allocations(db, txn_id, body, user, now()))
+        return run(
+            request, lambda db, user: replace_allocations(db, txn_id, body, user, now()), TxnDetail
+        )
 
-    @app.post("/api/v1/transactions:bulk-update")
+    @app.post("/api/v1/transactions:bulk-update", response_model=UpdatedView)
     def post_bulk(body: BulkUpdate, request: Request) -> Response:
         """Set labels on every part of each selected line.
 
         Returns:
             The count, or a problem response.
         """
-        return run(request, lambda db, user: bulk_update(db, body, user, now()))
+        return run(request, lambda db, user: bulk_update(db, body, user, now()), UpdatedView)
 
-    @app.post("/api/v1/transactions", status_code=201)
+    @app.post("/api/v1/transactions", status_code=201, response_model=TxnDetail)
     def post_manual(body: ManualEntry, request: Request) -> Response:
         """Register a cash line. The form is the confirmation.
 
         Returns:
             The line, or a problem response.
         """
-        return run(request, lambda db, user: manual_entry(db, body, user, now()))
+        return run(request, lambda db, user: manual_entry(db, body, user, now()), TxnDetail)
 
 
 def _add_links(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the link routes."""
 
-    def run(request: Request, action: _Action) -> Response:
+    def run(request: Request, action: _Action, model: type[BaseModel] | None = None) -> Response:
         """Commit one link change.
 
         Returns:
             The response.
         """
-        return _act(request, settings, open_db, now, action)
+        return _act(Bound(request, open_db, settings, now), action, model)
 
-    @app.post("/api/v1/transactions/{txn_id}/links", status_code=201)
+    @app.post("/api/v1/transactions/{txn_id}/links", status_code=201, response_model=LinkView)
     def post_link(txn_id: UUID, body: LinkBody, request: Request) -> Response:
         """Link this line to another registered line.
 
         Returns:
             The link, or a problem response.
         """
-        return run(request, lambda db, user: add_link(db, txn_id, body, user, now()))
+        return run(request, lambda db, user: add_link(db, txn_id, body, user, now()), LinkView)
 
     @app.delete("/api/v1/transactions/{txn_id}/links/{link_id}", status_code=204)
     def delete_link(txn_id: UUID, link_id: UUID, request: Request) -> Response:
@@ -283,28 +298,22 @@ def _load(open_db: Opener, txn_id: UUID) -> dict[str, object] | None:
         return detail(db, txn_id)
 
 
-def _act(
-    request: Request,
-    settings: Settings,
-    open_db: Opener,
-    now: Clock,
-    action: _Action,
-) -> Response:
-    """Run one mutation and commit it when it succeeded.
+def _act(bound: Bound, action: _Action, model: type[BaseModel] | None) -> Response:
+    """Run one mutation and commit it when it succeeded. No model means an empty answer.
 
     Returns:
         The JSON result, or a problem response.
     """
-    user = require_user(request, open_db, settings, now)
+    user = require_user(bound.request, bound.open_db, bound.settings, bound.now)
     if isinstance(user, JSONResponse):
         return user
-    with open_db() as db:
+    with bound.open_db() as db:
         outcome = action(db, UUID(user.id))
         if outcome.code is not None:
             db.rollback()
             return _problem(outcome)
         refused = commit(db)
-    return _saved(outcome, refused)
+    return _saved(outcome, refused, model)
 
 
 def _problem(outcome: Outcome) -> JSONResponse:
@@ -317,7 +326,7 @@ def _problem(outcome: Outcome) -> JSONResponse:
     return problem(code)
 
 
-def _saved(outcome: Outcome, refused: str | None) -> Response:
+def _saved(outcome: Outcome, refused: str | None, model: type[BaseModel] | None) -> Response:
     """Return the committed document, or the constraint failure.
 
     Returns:
@@ -327,6 +336,6 @@ def _saved(outcome: Outcome, refused: str | None) -> Response:
         return problem(refused)
     if refused is not None:
         return problem("conflict")
-    if outcome.status == 204:
+    if model is None:
         return finish(Response(status_code=204))
-    return finish(JSONResponse(outcome.body, status_code=outcome.status))
+    return send(model, outcome.body, outcome.status)

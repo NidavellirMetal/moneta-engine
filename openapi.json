@@ -3035,7 +3035,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TxnPage"
+                }
               }
             }
           },
@@ -3080,7 +3082,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TxnDetail"
+                }
               }
             }
           },
@@ -3129,7 +3133,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TxnDetail"
+                }
               }
             }
           },
@@ -3186,7 +3192,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TxnDetail"
+                }
               }
             }
           },
@@ -3245,7 +3253,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TxnDetail"
+                }
               }
             }
           },
@@ -3292,7 +3302,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatedView"
+                }
               }
             }
           },
@@ -3351,7 +3363,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LinkView"
+                }
               }
             }
           },
@@ -4282,7 +4296,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TemplatePage"
+                }
               }
             }
           },
@@ -4327,7 +4343,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateView"
+                }
               }
             }
           },
@@ -4374,7 +4392,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SplitPreview"
+                }
               }
             }
           },
@@ -4433,7 +4453,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateView"
+                }
               }
             }
           },
@@ -4522,7 +4544,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RulePage"
+                }
               }
             }
           },
@@ -4557,7 +4581,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RuleView"
+                }
               }
             }
           },
@@ -4606,7 +4632,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RuleView"
+                }
               }
             }
           },
@@ -4679,7 +4707,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RuleView"
+                }
               }
             }
           },
@@ -4728,7 +4758,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionList"
+                }
               }
             }
           },
@@ -4777,7 +4809,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RuleView"
+                }
               }
             }
           },
@@ -4826,7 +4860,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RuleView"
+                }
               }
             }
           },
@@ -4875,7 +4911,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RuleView"
+                }
               }
             }
           },
@@ -4934,7 +4972,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RuleView"
+                }
               }
             }
           },
@@ -4981,7 +5021,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatedView"
+                }
               }
             }
           },
@@ -5028,7 +5070,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatedView"
+                }
               }
             }
           },
@@ -5093,7 +5137,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/GroupPage"
+                }
               }
             }
           },
@@ -5138,7 +5184,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/GroupView"
+                }
               }
             }
           },
@@ -5197,7 +5245,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/GroupView"
+                }
               }
             }
           },
@@ -5234,7 +5284,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/FindingPage"
+                }
               }
             }
           },
@@ -5259,7 +5311,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/QueuedCheck"
+                }
               }
             }
           },
@@ -5286,7 +5340,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionPage"
+                }
               }
             }
           },
@@ -5325,7 +5381,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DraftView"
+                }
               }
             }
           },
@@ -5384,7 +5442,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionState"
+                }
               }
             }
           },
@@ -5421,7 +5481,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RulesDocument"
+                }
               }
             }
           },
@@ -5458,7 +5520,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReport"
+                }
               }
             }
           },
@@ -5799,7 +5863,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ValidView"
+                }
               }
             }
           },
@@ -5846,7 +5912,17 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LedgerTest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SyntheticTest"
+                    }
+                  ],
+                  "title": "Response Test Api V1 Rules Test Post"
+                }
               }
             }
           },
@@ -5895,7 +5971,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DraftView"
+                }
               }
             }
           },
@@ -5944,7 +6022,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ExplainView"
+                }
               }
             }
           },
@@ -7949,6 +8029,66 @@
         "title": "CategoryView",
         "description": "A category. `label` maps a locale to its text."
       },
+      "ClassifyView": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "classify",
+            "title": "Type"
+          },
+          "scope_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Code"
+          },
+          "category_code": {
+            "type": "string",
+            "title": "Category Code"
+          },
+          "subcategory_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory Code"
+          },
+          "beneficiary_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beneficiary Id"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "category_code"
+        ],
+        "title": "ClassifyView",
+        "description": "An action that gives a scope and a category."
+      },
       "CodeAmount": {
         "properties": {
           "code": {
@@ -8032,6 +8172,175 @@
         ],
         "title": "ConfirmItem",
         "description": "One selected row and the hash the person was shown."
+      },
+      "CopiedAlias": {
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "title": "Pattern"
+          },
+          "is_regex": {
+            "type": "boolean",
+            "title": "Is Regex"
+          },
+          "canonical": {
+            "type": "string",
+            "title": "Canonical"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pattern",
+          "is_regex",
+          "canonical",
+          "priority"
+        ],
+        "title": "CopiedAlias",
+        "description": "A merchant alias in an exported document."
+      },
+      "CopiedGroup": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "sort": {
+            "type": "integer",
+            "title": "Sort"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "sort",
+          "enabled"
+        ],
+        "title": "CopiedGroup",
+        "description": "A group in an exported document."
+      },
+      "CopiedRule": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "match": {
+            "$ref": "#/components/schemas/MatchView"
+          },
+          "action": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ClassifyView"
+              },
+              {
+                "$ref": "#/components/schemas/SplitView"
+              },
+              {
+                "$ref": "#/components/schemas/TagView"
+              }
+            ],
+            "title": "Action",
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "classify": "#/components/schemas/ClassifyView",
+                "split": "#/components/schemas/SplitView",
+                "tag": "#/components/schemas/TagView"
+              }
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "group",
+          "priority",
+          "enabled",
+          "match",
+          "action"
+        ],
+        "title": "CopiedRule",
+        "description": "A rule in an exported document. A condition names an account by its display name."
+      },
+      "CopiedTemplate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/TemplatePartView"
+            },
+            "type": "array",
+            "title": "Parts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "parts"
+        ],
+        "title": "CopiedTemplate",
+        "description": "A split template in an exported document."
       },
       "DashboardReport": {
         "properties": {
@@ -8186,6 +8495,56 @@
         "title": "DebitView",
         "description": "The bank line that pays a statement."
       },
+      "DecidingRule": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "tag_rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tag Rules"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/TraceView"
+            },
+            "type": "array",
+            "title": "Trace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "tag_rules",
+          "tags",
+          "trace"
+        ],
+        "title": "DecidingRule",
+        "description": "The rule that decides the line today, and how each rule before it did."
+      },
       "DismissBody": {
         "properties": {
           "snooze_days": {
@@ -8228,6 +8587,125 @@
         ],
         "title": "DraftBody",
         "description": "An unsaved match and action."
+      },
+      "DraftPart": {
+        "properties": {
+          "scope_code": {
+            "type": "string",
+            "title": "Scope Code"
+          },
+          "category_code": {
+            "type": "string",
+            "title": "Category Code"
+          },
+          "subcategory_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory Code"
+          },
+          "beneficiary_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beneficiary Id"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope_code",
+          "category_code",
+          "subcategory_code",
+          "beneficiary_id",
+          "tags",
+          "amount_minor",
+          "note",
+          "source"
+        ],
+        "title": "DraftPart",
+        "description": "A part that a template proposes for an amount."
+      },
+      "DraftView": {
+        "properties": {
+          "match": {
+            "$ref": "#/components/schemas/MatchView"
+          },
+          "action": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ClassifyView"
+              },
+              {
+                "$ref": "#/components/schemas/SplitView"
+              },
+              {
+                "$ref": "#/components/schemas/TagView"
+              }
+            ],
+            "title": "Action",
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "classify": "#/components/schemas/ClassifyView",
+                "split": "#/components/schemas/SplitView",
+                "tag": "#/components/schemas/TagView"
+              }
+            }
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved"
+          },
+          "several_parts": {
+            "type": "boolean",
+            "title": "Several Parts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "match",
+          "action",
+          "saved",
+          "several_parts"
+        ],
+        "title": "DraftView",
+        "description": "A prefilled rule. `several_parts` says that only the first part of a split was taken."
       },
       "EntryPage": {
         "properties": {
@@ -8344,6 +8822,255 @@
         "title": "EntryView",
         "description": "One amount of cashback. `source` is `estimated`, `statement`, or `legacy`."
       },
+      "EventView": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "user_id",
+          "action"
+        ],
+        "title": "EventView",
+        "description": "One change of the line. What changed is not told, because a note is personal."
+      },
+      "ExplainView": {
+        "properties": {
+          "step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "linker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linker"
+          },
+          "history": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistoryShare"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelGuess"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecidingRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inactive_higher": {
+            "items": {
+              "$ref": "#/components/schemas/InactiveRule"
+            },
+            "type": "array",
+            "title": "Inactive Higher"
+          },
+          "stale_rule_version": {
+            "type": "boolean",
+            "title": "Stale Rule Version"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ClassifyView"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SplitView"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TagView"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "type",
+                  "mapping": {
+                    "classify": "#/components/schemas/ClassifyView",
+                    "split": "#/components/schemas/SplitView",
+                    "tag": "#/components/schemas/TagView"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step",
+          "linker",
+          "history",
+          "model",
+          "rule",
+          "inactive_higher",
+          "stale_rule_version",
+          "current"
+        ],
+        "title": "ExplainView",
+        "description": "The step that decided, and what each step says about the line.\n\n`step` is `manual`, `linker`, `rule`, `history`, `model`, `fallback`, `legacy`, or `none`\ntoday. `stale_rule_version` says that the rule changed since it labelled the line, and\n`current` is what the rules would propose now."
+      },
+      "FieldError": {
+        "additionalProperties": false,
+        "description": "One invalid location in a payload.",
+        "properties": {
+          "pointer": {
+            "title": "Pointer",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pointer",
+          "code",
+          "message"
+        ],
+        "title": "FieldError",
+        "type": "object"
+      },
+      "FindingDetail": {
+        "properties": {
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Refs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "refs"
+        ],
+        "title": "FindingDetail",
+        "description": "What a finding points at: rules, codes, or what people chose instead."
+      },
+      "FindingPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FindingView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "FindingPage",
+        "description": "One page of findings."
+      },
+      "FindingView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/FindingDetail"
+          },
+          "ruleset_version": {
+            "type": "integer",
+            "title": "Ruleset Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "rule_id",
+          "code",
+          "detail",
+          "ruleset_version"
+        ],
+        "title": "FindingView",
+        "description": "One finding of the last check of the rules."
+      },
       "FixedPart": {
         "properties": {
           "scope_code": {
@@ -8450,6 +9177,35 @@
         "title": "GroupBody",
         "description": "A folder of rules. Evaluation order stays the global priority."
       },
+      "GroupPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GroupView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "GroupPage",
+        "description": "One page of groups."
+      },
       "GroupPatch": {
         "properties": {
           "name": {
@@ -8504,6 +9260,106 @@
         "title": "GroupPatch",
         "description": "Fields a group edit may change."
       },
+      "GroupView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "sort": {
+            "type": "integer",
+            "title": "Sort"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "sort",
+          "enabled"
+        ],
+        "title": "GroupView",
+        "description": "A folder of rules. Its switch covers every rule in it."
+      },
+      "HeldPart": {
+        "properties": {
+          "scope_code": {
+            "type": "string",
+            "title": "Scope Code"
+          },
+          "category_code": {
+            "type": "string",
+            "title": "Category Code"
+          },
+          "subcategory_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory Code"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope_code",
+          "category_code",
+          "amount_minor",
+          "source"
+        ],
+        "title": "HeldPart",
+        "description": "A part as it is, or as the draft would write it."
+      },
+      "HistoryShare": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "share": {
+            "type": "string",
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "share"
+        ],
+        "title": "HistoryShare",
+        "description": "How many earlier lines of the merchant agree. `share` is a decimal between 0 and 1."
+      },
       "ImportBody": {
         "properties": {
           "mode": {
@@ -8536,6 +9392,92 @@
         ],
         "title": "ImportBody",
         "description": "How to read a document. Apply commits every accepted row or none."
+      },
+      "ImportPlan": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStep"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStep"
+            },
+            "type": "array",
+            "title": "Templates"
+          },
+          "aliases": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStep"
+            },
+            "type": "array",
+            "title": "Aliases"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStep"
+            },
+            "type": "array",
+            "title": "Rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups",
+          "templates",
+          "aliases",
+          "rules"
+        ],
+        "title": "ImportPlan",
+        "description": "The steps of an import, by kind."
+      },
+      "ImportReport": {
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/ImportPlan"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "errors"
+        ],
+        "title": "ImportReport",
+        "description": "The plan, and what is wrong with the document. An import with an error writes nothing."
+      },
+      "InactiveRule": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "archived"
+        ],
+        "title": "InactiveRule",
+        "description": "A rule that is off or archived and would match."
       },
       "IncomeDraft": {
         "properties": {
@@ -8743,6 +9685,55 @@
         "title": "JointReport",
         "description": "The joint report. `settlement` is null when no two adults settle."
       },
+      "LedgerTest": {
+        "properties": {
+          "matched_count": {
+            "type": "integer",
+            "title": "Matched Count"
+          },
+          "changes_count": {
+            "type": "integer",
+            "title": "Changes Count"
+          },
+          "pending_matched_count": {
+            "type": "integer",
+            "title": "Pending Matched Count"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          },
+          "sample": {
+            "items": {
+              "$ref": "#/components/schemas/SampleLine"
+            },
+            "type": "array",
+            "title": "Sample"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "matched_count",
+          "changes_count",
+          "pending_matched_count",
+          "truncated",
+          "sample",
+          "next_cursor"
+        ],
+        "title": "LedgerTest",
+        "description": "What a draft would do with the registered lines of a period.\n\n`truncated` says that the period has more lines than the test reads."
+      },
       "LegacyDraft": {
         "properties": {
           "legacy_category": {
@@ -8853,6 +9844,40 @@
         ],
         "title": "LinkType",
         "description": "Relationship between two registered lines."
+      },
+      "LinkView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "from_txn_id": {
+            "type": "string",
+            "title": "From Txn Id"
+          },
+          "to_txn_id": {
+            "type": "string",
+            "title": "To Txn Id"
+          },
+          "link_type": {
+            "type": "string",
+            "title": "Link Type"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "from_txn_id",
+          "to_txn_id",
+          "link_type",
+          "created_by"
+        ],
+        "title": "LinkView",
+        "description": "A link between two lines, such as a fee and its purchase."
       },
       "LocaleBody": {
         "properties": {
@@ -9001,6 +10026,86 @@
         ],
         "title": "ManualEntry",
         "description": "A cash line. Submitting the form is the confirmation."
+      },
+      "MatchView": {
+        "properties": {
+          "all": {
+            "items": {
+              "$ref": "#/components/schemas/MatchView"
+            },
+            "type": "array",
+            "title": "All"
+          },
+          "any": {
+            "items": {
+              "$ref": "#/components/schemas/MatchView"
+            },
+            "type": "array",
+            "title": "Any"
+          },
+          "not": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "op": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Op"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "title": "MatchView",
+        "description": "One node of a condition tree: a group of nodes, or a field with its operator.\n\nA node has one of `all`, `any`, `not`, or `field`."
       },
       "MemberDraft": {
         "properties": {
@@ -9307,6 +10412,49 @@
         "title": "MergeBody",
         "description": "The subcategory that keeps the source's references."
       },
+      "ModelGuess": {
+        "properties": {
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "scopes": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "labels": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Labels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "scopes",
+          "labels"
+        ],
+        "title": "ModelGuess",
+        "description": "What the model saw: its three best scopes and labels, as pairs of a code and a decimal probability."
+      },
       "NoteEdit": {
         "properties": {
           "notes": {
@@ -9329,6 +10477,89 @@
         ],
         "title": "NoteEdit",
         "description": "The only field of a registered line a person may rewrite."
+      },
+      "PartView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "scope_id": {
+            "type": "string",
+            "title": "Scope Id"
+          },
+          "category_id": {
+            "type": "string",
+            "title": "Category Id"
+          },
+          "subcategory_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory Id"
+          },
+          "beneficiary_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beneficiary Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "position",
+          "amount_minor",
+          "scope_id",
+          "category_id",
+          "subcategory_id",
+          "beneficiary_id",
+          "note",
+          "source",
+          "tags"
+        ],
+        "title": "PartView",
+        "description": "One part of a registered line.\n\n`source` is `manual`, `rule`, `history`, `inherited`, `model`, `template`, or `legacy` today.\n`tags` holds tag ids."
       },
       "PartnerFigures": {
         "properties": {
@@ -9498,6 +10729,30 @@
         ],
         "title": "PercentPart",
         "description": "A share in basis points."
+      },
+      "PlanStep": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "title": "Op"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "op",
+          "name",
+          "source"
+        ],
+        "title": "PlanStep",
+        "description": "What an import does with one entry: `create`, `skip`, `replace`, or `rename`."
       },
       "PortableAlias": {
         "properties": {
@@ -9995,6 +11250,20 @@
         "title": "ProposalEdit",
         "description": "A replacement proposal. The row stays in the inbox."
       },
+      "QueuedCheck": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id"
+        ],
+        "title": "QueuedCheck",
+        "description": "The job that checks the rules."
+      },
       "RatioPart": {
         "properties": {
           "scope_code": {
@@ -10201,6 +11470,71 @@
         "title": "RestoreBody",
         "description": "The historical version to copy forward. History itself is not rewritten."
       },
+      "RevisionList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RevisionView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "RevisionList",
+        "description": "Every version of a rule, oldest first."
+      },
+      "RevisionView": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "changed_by": {
+            "type": "string",
+            "title": "Changed By"
+          },
+          "changed_at": {
+            "type": "string",
+            "title": "Changed At"
+          },
+          "change_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Note"
+          },
+          "changed_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed Fields"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/RuleSnapshot"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "changed_by",
+          "changed_at",
+          "change_note",
+          "changed_fields",
+          "snapshot"
+        ],
+        "title": "RevisionView",
+        "description": "One version of a rule, and which fields it changed."
+      },
       "RuleBody": {
         "properties": {
           "name": {
@@ -10280,6 +11614,78 @@
         ],
         "title": "RuleBody",
         "description": "A new rule. Priority is omitted to place it last."
+      },
+      "RuleCounters": {
+        "properties": {
+          "hits_total": {
+            "type": "integer",
+            "title": "Hits Total"
+          },
+          "hits_30d": {
+            "type": "integer",
+            "title": "Hits 30D"
+          },
+          "overridden_total": {
+            "type": "integer",
+            "title": "Overridden Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hits_total",
+          "hits_30d",
+          "overridden_total"
+        ],
+        "title": "RuleCounters",
+        "description": "How often people kept or changed what the rule proposed."
+      },
+      "RuleName": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "RuleName",
+        "description": "A rule that is named beside a line."
+      },
+      "RulePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RuleView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "RulePage",
+        "description": "One page of rules."
       },
       "RulePatch": {
         "properties": {
@@ -10388,6 +11794,287 @@
         "title": "RulePatch",
         "description": "Fields a rule edit may change. `If-Match` carries the version."
       },
+      "RuleSnapshot": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "match": {
+            "$ref": "#/components/schemas/MatchView"
+          },
+          "action": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ClassifyView"
+              },
+              {
+                "$ref": "#/components/schemas/SplitView"
+              },
+              {
+                "$ref": "#/components/schemas/TagView"
+              }
+            ],
+            "title": "Action",
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "classify": "#/components/schemas/ClassifyView",
+                "split": "#/components/schemas/SplitView",
+                "tag": "#/components/schemas/TagView"
+              }
+            }
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "group_id",
+          "priority",
+          "enabled",
+          "match",
+          "action",
+          "origin",
+          "archived_at"
+        ],
+        "title": "RuleSnapshot",
+        "description": "What a revision keeps of a rule. `priority` is null when the rule is archived.\n\n`origin` is `user`, `suggested`, or `imported` today."
+      },
+      "RuleView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "match": {
+            "$ref": "#/components/schemas/MatchView"
+          },
+          "action": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ClassifyView"
+              },
+              {
+                "$ref": "#/components/schemas/SplitView"
+              },
+              {
+                "$ref": "#/components/schemas/TagView"
+              }
+            ],
+            "title": "Action",
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "classify": "#/components/schemas/ClassifyView",
+                "split": "#/components/schemas/SplitView",
+                "tag": "#/components/schemas/TagView"
+              }
+            }
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "ruleset_version": {
+            "type": "integer",
+            "title": "Ruleset Version"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/RuleCounters"
+          },
+          "lint_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lint Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "group_id",
+          "priority",
+          "enabled",
+          "match",
+          "action",
+          "origin",
+          "archived_at",
+          "id",
+          "version",
+          "ruleset_version",
+          "stats",
+          "lint_codes"
+        ],
+        "title": "RuleView",
+        "description": "One rule. `ruleset_version` is also the ETag."
+      },
+      "RulesDocument": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "schema_version": {
+            "type": "integer",
+            "title": "Schema Version"
+          },
+          "exported_at": {
+            "type": "string",
+            "title": "Exported At"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/CopiedGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/CopiedRule"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "split_templates": {
+            "items": {
+              "$ref": "#/components/schemas/CopiedTemplate"
+            },
+            "type": "array",
+            "title": "Split Templates"
+          },
+          "merchant_aliases": {
+            "items": {
+              "$ref": "#/components/schemas/CopiedAlias"
+            },
+            "type": "array",
+            "title": "Merchant Aliases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "format",
+          "schema_version",
+          "exported_at",
+          "groups",
+          "rules",
+          "split_templates",
+          "merchant_aliases"
+        ],
+        "title": "RulesDocument",
+        "description": "The ruleset without ids, so that another install can read it. It holds merchant names."
+      },
       "RunBody": {
         "properties": {
           "kind": {
@@ -10422,6 +12109,77 @@
         ],
         "title": "RunBody",
         "description": "A request to preview rule changes on registered lines."
+      },
+      "SampleLine": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "description_norm": {
+            "type": "string",
+            "title": "Description Norm"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "current": {
+            "items": {
+              "$ref": "#/components/schemas/HeldPart"
+            },
+            "type": "array",
+            "title": "Current"
+          },
+          "proposed": {
+            "items": {
+              "$ref": "#/components/schemas/HeldPart"
+            },
+            "type": "array",
+            "title": "Proposed"
+          },
+          "manual": {
+            "type": "boolean",
+            "title": "Manual"
+          },
+          "scope_change": {
+            "type": "boolean",
+            "title": "Scope Change"
+          },
+          "linked": {
+            "type": "boolean",
+            "title": "Linked"
+          },
+          "shadowed_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleName"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "would_shadow": {
+            "type": "boolean",
+            "title": "Would Shadow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "description_norm",
+          "amount_minor",
+          "current",
+          "proposed",
+          "manual",
+          "scope_change",
+          "linked",
+          "shadowed_by",
+          "would_shadow"
+        ],
+        "title": "SampleLine",
+        "description": "A registered line that the draft matches.\n\n`shadowed_by` is the rule that decides before the draft. `would_shadow` says that the draft\nwould decide before a later rule that matches too."
       },
       "SavedView": {
         "properties": {
@@ -10767,6 +12525,43 @@
         ],
         "title": "SkipBody",
         "description": "Rows the person set aside, and why."
+      },
+      "SplitPreview": {
+        "properties": {
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/DraftPart"
+            },
+            "type": "array",
+            "title": "Allocations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "allocations"
+        ],
+        "title": "SplitPreview",
+        "description": "The parts of one amount. They add up to it."
+      },
+      "SplitView": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "split",
+            "title": "Type"
+          },
+          "template_id": {
+            "type": "string",
+            "title": "Template Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "template_id"
+        ],
+        "title": "SplitView",
+        "description": "An action that applies a split template."
       },
       "StackedMonth": {
         "properties": {
@@ -11335,6 +13130,152 @@
         "title": "SubcategoryView",
         "description": "A detail under one category."
       },
+      "SuggestionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestionView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "SuggestionPage",
+        "description": "One page of open suggestions."
+      },
+      "SuggestionState": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "snooze_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snooze Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "snooze_until"
+        ],
+        "title": "SuggestionState",
+        "description": "A suggestion after it was dismissed or put off."
+      },
+      "SuggestionView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "merchant_key": {
+            "type": "string",
+            "title": "Merchant Key"
+          },
+          "sign": {
+            "type": "string",
+            "title": "Sign"
+          },
+          "support": {
+            "type": "integer",
+            "title": "Support"
+          },
+          "share_bp": {
+            "type": "integer",
+            "title": "Share Bp"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "snooze_until": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snooze Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "merchant_key",
+          "sign",
+          "support",
+          "share_bp",
+          "status",
+          "snooze_until"
+        ],
+        "title": "SuggestionView",
+        "description": "A rule that the confirmed lines or corrections of a merchant suggest."
+      },
+      "SyntheticTest": {
+        "properties": {
+          "ad_hoc": {
+            "$ref": "#/components/schemas/SyntheticTrace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ad_hoc"
+        ],
+        "title": "SyntheticTest",
+        "description": "The answer of a test with one invented line."
+      },
+      "SyntheticTrace": {
+        "properties": {
+          "matched": {
+            "type": "boolean",
+            "title": "Matched"
+          },
+          "decided": {
+            "type": "boolean",
+            "title": "Decided"
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/TraceView"
+            },
+            "type": "array",
+            "title": "Trace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "matched",
+          "decided",
+          "trace"
+        ],
+        "title": "SyntheticTrace",
+        "description": "What a draft does with one invented line. The draft's own id is `draft`."
+      },
       "TagDraft": {
         "properties": {
           "name": {
@@ -11423,6 +13364,29 @@
         "title": "TagTotal",
         "description": "The spending under one tag, and its first and last value date."
       },
+      "TagView": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "tag",
+            "title": "Type"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "tags"
+        ],
+        "title": "TagView",
+        "description": "An action that adds tags and decides nothing else."
+      },
       "TemplateBody": {
         "properties": {
           "name": {
@@ -11471,6 +13435,121 @@
         ],
         "title": "TemplateBody",
         "description": "A named split. The parts are checked before they are stored."
+      },
+      "TemplatePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "TemplatePage",
+        "description": "One page of templates."
+      },
+      "TemplatePartView": {
+        "properties": {
+          "part": {
+            "type": "string",
+            "title": "Part"
+          },
+          "scope_code": {
+            "type": "string",
+            "title": "Scope Code"
+          },
+          "category_code": {
+            "type": "string",
+            "title": "Category Code"
+          },
+          "subcategory_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory Code"
+          },
+          "beneficiary_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beneficiary Id"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minor"
+          },
+          "bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bp"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "part",
+          "scope_code",
+          "category_code"
+        ],
+        "title": "TemplatePartView",
+        "description": "One part of a template.\n\n`part` is `fixed` with `minor`, `percent` with `bp`, `ratio` with `weight`, or `remainder`."
       },
       "TemplatePatch": {
         "properties": {
@@ -11530,6 +13609,33 @@
         "type": "object",
         "title": "TemplatePatch",
         "description": "A rename, a new part list, or both."
+      },
+      "TemplateView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/TemplatePartView"
+            },
+            "type": "array",
+            "title": "Parts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "parts"
+        ],
+        "title": "TemplateView",
+        "description": "A saved split."
       },
       "TestBody": {
         "properties": {
@@ -11624,6 +13730,33 @@
         "title": "TestBody",
         "description": "A draft plus a window, or one synthetic line."
       },
+      "TraceView": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          },
+          "matched": {
+            "type": "boolean",
+            "title": "Matched"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule_id",
+          "matched",
+          "failed"
+        ],
+        "title": "TraceView",
+        "description": "Whether one rule matched, and the conditions that did not hold."
+      },
       "TrendPoint": {
         "properties": {
           "period": {
@@ -11664,6 +13797,157 @@
         "title": "TrendReport",
         "description": "A monthly series, oldest first."
       },
+      "TxnDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "value_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Value Date"
+          },
+          "merchant_key": {
+            "type": "string",
+            "title": "Merchant Key"
+          },
+          "txn_type": {
+            "type": "string",
+            "title": "Txn Type"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "confirmed_at": {
+            "type": "string",
+            "title": "Confirmed At"
+          },
+          "confirmed_by": {
+            "type": "string",
+            "title": "Confirmed By"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "linked": {
+            "type": "boolean",
+            "title": "Linked"
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/PartView"
+            },
+            "type": "array",
+            "title": "Allocations"
+          },
+          "booking_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Booking Date"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/LinkView"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "audit": {
+            "items": {
+              "$ref": "#/components/schemas/EventView"
+            },
+            "type": "array",
+            "title": "Audit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "account_id",
+          "value_date",
+          "merchant_key",
+          "txn_type",
+          "amount_minor",
+          "currency",
+          "notes",
+          "confirmed_at",
+          "confirmed_by",
+          "description",
+          "linked",
+          "allocations",
+          "booking_date",
+          "updated_at",
+          "links",
+          "audit"
+        ],
+        "title": "TxnDetail",
+        "description": "One registered line with its links and its history."
+      },
+      "TxnPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TxnView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "total_minor": {
+            "type": "integer",
+            "title": "Total Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor",
+          "count",
+          "total_minor"
+        ],
+        "title": "TxnPage",
+        "description": "One page, newest first, with the count and total of everything the filters match."
+      },
       "TxnType": {
         "type": "string",
         "enum": [
@@ -11683,6 +13967,105 @@
         ],
         "title": "TxnType",
         "description": "Normalized type of a source line."
+      },
+      "TxnView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "value_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Value Date"
+          },
+          "merchant_key": {
+            "type": "string",
+            "title": "Merchant Key"
+          },
+          "txn_type": {
+            "type": "string",
+            "title": "Txn Type"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "confirmed_at": {
+            "type": "string",
+            "title": "Confirmed At"
+          },
+          "confirmed_by": {
+            "type": "string",
+            "title": "Confirmed By"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "linked": {
+            "type": "boolean",
+            "title": "Linked"
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/PartView"
+            },
+            "type": "array",
+            "title": "Allocations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "account_id",
+          "value_date",
+          "merchant_key",
+          "txn_type",
+          "amount_minor",
+          "currency",
+          "notes",
+          "confirmed_at",
+          "confirmed_by",
+          "description",
+          "linked",
+          "allocations"
+        ],
+        "title": "TxnView",
+        "description": "One registered line, as a list shows it."
+      },
+      "UpdatedView": {
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated"
+        ],
+        "title": "UpdatedView",
+        "description": "How many rows a change of several rows reached."
       },
       "UserView": {
         "properties": {
@@ -11712,6 +14095,20 @@
         ],
         "title": "UserView",
         "description": "The signed-in user, without a password hash."
+      },
+      "ValidView": {
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valid"
+        ],
+        "title": "ValidView",
+        "description": "The draft can be saved. A draft that cannot is a problem response."
       },
       "ViewDraft": {
         "properties": {
@@ -11830,31 +14227,6 @@
         ],
         "title": "YearTotal",
         "description": "The spending of one year."
-      },
-      "FieldError": {
-        "additionalProperties": false,
-        "description": "One invalid location in a payload.",
-        "properties": {
-          "pointer": {
-            "title": "Pointer",
-            "type": "string"
-          },
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "message": {
-            "title": "Message",
-            "type": "string"
-          }
-        },
-        "required": [
-          "pointer",
-          "code",
-          "message"
-        ],
-        "title": "FieldError",
-        "type": "object"
       },
       "Problem": {
         "description": "RFC 9457 problem details, a stable `code`, and the fields at fault.",

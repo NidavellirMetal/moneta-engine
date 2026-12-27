@@ -5,16 +5,17 @@ from uuid import UUID
 from fastapi import FastAPI, Request
 from starlette.responses import JSONResponse, Response
 
-from moneta.errors import finish, problem
-from moneta.http import Clock, Opener, commit, require_user
+from moneta.errors import problem
+from moneta.http import Clock, Opener, commit, require_user, send
 from moneta.rules.explain import explain_txn
+from moneta.schemas.explain import ExplainView
 from moneta.settings import Settings
 
 
 def add_explain_routes(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the explanation route. It does not register a line."""
 
-    @app.get("/api/v1/transactions/{txn_id}/explain")
+    @app.get("/api/v1/transactions/{txn_id}/explain", response_model=ExplainView)
     def explain(txn_id: UUID, request: Request) -> Response:
         """Return the pipeline trace for one registered line.
 
@@ -31,4 +32,4 @@ def add_explain_routes(app: FastAPI, settings: Settings, open_db: Opener, now: C
                 return problem(outcome.code)
             if commit(db) is not None:
                 return problem("conflict")
-            return finish(JSONResponse(outcome.body))
+            return send(ExplainView, outcome.body)
