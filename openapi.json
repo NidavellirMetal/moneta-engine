@@ -863,7 +863,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryPage"
+                }
               }
             }
           },
@@ -908,7 +910,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryView"
+                }
               }
             }
           },
@@ -977,7 +981,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryView"
+                }
               }
             }
           },
@@ -1005,6 +1011,81 @@
       }
     },
     "/api/v1/categories/{category_id}/subcategories": {
+      "get": {
+        "summary": "List Subcategories",
+        "description": "List the subcategories of a category, active or not.\n\nReturns:\n    One page, or a problem response. An unknown category has an empty page.",
+        "operationId": "list_subcategories_api_v1_categories__category_id__subcategories_get",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubcategoryPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "summary": "Create Subcategory",
         "description": "Add a subcategory.\n\nReturns:\n    The new subcategory, or a problem response.",
@@ -1036,7 +1117,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SubcategoryView"
+                }
               }
             }
           },
@@ -1105,7 +1188,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SubcategoryView"
+                }
               }
             }
           },
@@ -1164,7 +1249,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SubcategoryView"
+                }
               }
             }
           },
@@ -3820,6 +3907,316 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EntryPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/reference-income": {
+      "get": {
+        "summary": "List Incomes",
+        "description": "List the reference incomes, oldest first.\n\nReturns:\n    The whole list, or a problem response.",
+        "operationId": "list_incomes_api_v1_settings_reference_income_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomeList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Put Incomes",
+        "description": "Replace the reference incomes.\n\nReturns:\n    The stored list, or a problem response.",
+        "operationId": "put_incomes_api_v1_settings_reference_income_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncomesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomeList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/settlement-adjustments": {
+      "get": {
+        "summary": "List Adjustments",
+        "description": "List settlement adjustments, newest first.\n\nReturns:\n    One page, or a problem response.",
+        "operationId": "list_adjustments_api_v1_settings_settlement_adjustments_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Adjustment",
+        "description": "Record an amount one adult already paid the other.\n\nReturns:\n    The adjustment, or a problem response.",
+        "operationId": "create_adjustment_api_v1_settings_settlement_adjustments_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustmentDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustmentView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/settlement-adjustments/{adjustment_id}": {
+      "delete": {
+        "summary": "Delete Adjustment",
+        "description": "Delete an adjustment.\n\nReturns:\n    An empty response, or a problem response.",
+        "operationId": "delete_adjustment_api_v1_settings_settlement_adjustments__adjustment_id__delete",
+        "parameters": [
+          {
+            "name": "adjustment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Adjustment Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/saved-views": {
+      "get": {
+        "summary": "List Views",
+        "description": "List the saved views of the signed-in user.\n\nReturns:\n    The whole list, or a problem response.",
+        "operationId": "list_views_api_v1_settings_saved_views_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedViewList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Put Views",
+        "description": "Replace the saved views of the signed-in user.\n\nReturns:\n    The stored list, or a problem response.",
+        "operationId": "put_views_api_v1_settings_saved_views_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedViewList"
                 }
               }
             }
@@ -6550,6 +6947,116 @@
         "title": "AdHoc",
         "description": "A synthetic line. It is not a ledger row."
       },
+      "AdjustmentDraft": {
+        "properties": {
+          "entry_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Entry Date"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Minor"
+          },
+          "payer_member_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Payer Member Id"
+          },
+          "payee_member_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Payee Member Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entry_date",
+          "label",
+          "amount_minor",
+          "payer_member_id",
+          "payee_member_id"
+        ],
+        "title": "AdjustmentDraft",
+        "description": "An amount one adult already paid the other, outside the ledger."
+      },
+      "AdjustmentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdjustmentView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AdjustmentPage",
+        "description": "One page of adjustments, newest first."
+      },
+      "AdjustmentView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "entry_date": {
+            "type": "string",
+            "title": "Entry Date"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "payer_member_id": {
+            "type": "string",
+            "title": "Payer Member Id"
+          },
+          "payee_member_id": {
+            "type": "string",
+            "title": "Payee Member Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "entry_date",
+          "label",
+          "amount_minor",
+          "payer_member_id",
+          "payee_member_id"
+        ],
+        "title": "AdjustmentView",
+        "description": "An amount one adult already paid the other, outside the ledger."
+      },
       "AliasDraft": {
         "properties": {
           "pattern": {
@@ -6625,7 +7132,8 @@
           "tags": {
             "items": {
               "type": "string",
-              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              "maxLength": 64,
+              "minLength": 1
             },
             "type": "array",
             "maxItems": 20,
@@ -6926,7 +7434,8 @@
               {
                 "items": {
                   "type": "string",
-                  "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                  "maxLength": 64,
+                  "minLength": 1
                 },
                 "type": "array"
               },
@@ -6941,7 +7450,8 @@
               {
                 "items": {
                   "type": "string",
-                  "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                  "maxLength": 64,
+                  "minLength": 1
                 },
                 "type": "array"
               },
@@ -7316,6 +7826,35 @@
         "title": "CategoryKind",
         "description": "How a category affects totals."
       },
+      "CategoryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "CategoryPage",
+        "description": "One page of categories."
+      },
       "CategoryPatch": {
         "properties": {
           "label": {
@@ -7365,6 +7904,53 @@
         "type": "object",
         "title": "CategoryPatch",
         "description": "Fields a category edit may change."
+      },
+      "CategoryView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Label"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "budget_class": {
+            "type": "string",
+            "title": "Budget Class"
+          },
+          "sort": {
+            "type": "integer",
+            "title": "Sort"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "label",
+          "kind",
+          "budget_class",
+          "sort",
+          "active"
+        ],
+        "title": "CategoryView",
+        "description": "A category. `label` maps a locale to its text."
       },
       "CodeAmount": {
         "properties": {
@@ -7800,7 +8386,8 @@
           "tags": {
             "items": {
               "type": "string",
-              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              "maxLength": 64,
+              "minLength": 1
             },
             "type": "array",
             "maxItems": 20,
@@ -7953,6 +8540,108 @@
         ],
         "title": "ImportBody",
         "description": "How to read a document. Apply commits every accepted row or none."
+      },
+      "IncomeDraft": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "monthly_minor": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Monthly Minor"
+          },
+          "months_per_year": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Months Per Year",
+            "default": 14
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid From"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "monthly_minor",
+          "valid_from"
+        ],
+        "title": "IncomeDraft",
+        "description": "A reference income, from a date until the next one."
+      },
+      "IncomeList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IncomeView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "IncomeList",
+        "description": "Every reference income, oldest first."
+      },
+      "IncomeView": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "monthly_minor": {
+            "type": "integer",
+            "title": "Monthly Minor"
+          },
+          "months_per_year": {
+            "type": "integer",
+            "title": "Months Per Year"
+          },
+          "valid_from": {
+            "type": "string",
+            "title": "Valid From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "monthly_minor",
+          "months_per_year",
+          "valid_from"
+        ],
+        "title": "IncomeView",
+        "description": "A reference income, from a date until the next one."
+      },
+      "IncomesBody": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IncomeDraft"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "IncomesBody",
+        "description": "The whole list. It replaces the stored one."
       },
       "JointPeriod": {
         "properties": {
@@ -8294,6 +8983,12 @@
             "maxItems": 20,
             "minItems": 1,
             "title": "Allocations"
+          },
+          "allow_duplicate": {
+            "type": "boolean",
+            "title": "Allow Duplicate",
+            "description": "Register the line although an equal one exists.",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -8778,7 +9473,8 @@
           "tags": {
             "items": {
               "type": "string",
-              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              "maxLength": 64,
+              "minLength": 1
             },
             "type": "array",
             "maxItems": 20,
@@ -9345,7 +10041,8 @@
           "tags": {
             "items": {
               "type": "string",
-              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              "maxLength": 64,
+              "minLength": 1
             },
             "type": "array",
             "maxItems": 20,
@@ -9437,7 +10134,8 @@
           "tags": {
             "items": {
               "type": "string",
-              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              "maxLength": 64,
+              "minLength": 1
             },
             "type": "array",
             "maxItems": 20,
@@ -9733,6 +10431,47 @@
         ],
         "title": "RunBody",
         "description": "A request to preview rule changes on registered lines."
+      },
+      "SavedView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "page": {
+            "type": "string",
+            "title": "Page"
+          },
+          "query": {
+            "type": "string",
+            "title": "Query"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "page",
+          "query"
+        ],
+        "title": "SavedView",
+        "description": "A name for the filters of a list."
+      },
+      "SavedViewList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SavedView"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "SavedViewList",
+        "description": "The saved views of the signed-in user, in their order."
       },
       "ScopeAttestation": {
         "properties": {
@@ -10539,6 +11278,72 @@
         "title": "SubcategoryDraft",
         "description": "A detail under one category."
       },
+      "SubcategoryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SubcategoryView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "SubcategoryPage",
+        "description": "One page of the subcategories of a category."
+      },
+      "SubcategoryView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "category_id": {
+            "type": "string",
+            "title": "Category Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Label"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "category_id",
+          "code",
+          "label",
+          "active"
+        ],
+        "title": "SubcategoryView",
+        "description": "A detail under one category."
+      },
       "TagDraft": {
         "properties": {
           "name": {
@@ -10917,6 +11722,55 @@
         "title": "UserView",
         "description": "The signed-in user, without a password hash."
       },
+      "ViewDraft": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "page": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "title": "Page"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 1000,
+            "pattern": "^[!-~]*$",
+            "title": "Query"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "page",
+          "query"
+        ],
+        "title": "ViewDraft",
+        "description": "One view. `query` is the query string of the page, without the question mark."
+      },
+      "ViewsBody": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ViewDraft"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ViewsBody",
+        "description": "The whole list. It replaces the stored one."
+      },
       "Window": {
         "properties": {
           "from": {
@@ -11046,6 +11900,7 @@
               "csrf_required",
               "database_unavailable",
               "disabled",
+              "duplicate_line",
               "edited_after_confirm",
               "empty",
               "encrypted_pdf",

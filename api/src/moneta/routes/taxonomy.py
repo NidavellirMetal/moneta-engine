@@ -28,9 +28,15 @@ from moneta.rules.actor import Actor
 from moneta.rules.guard import (
     as_response,
     hold,
-    rewrite_subcategory,
     rules_for_category,
     rules_for_subcategory,
+)
+from moneta.rules.rename import Rename, rename_subcategory
+from moneta.schemas.taxonomy import (
+    CategoryPage,
+    CategoryView,
+    SubcategoryPage,
+    SubcategoryView,
 )
 from moneta.settings import Settings
 from moneta_contracts.enums import BudgetClass
@@ -123,9 +129,9 @@ def _categories(db: DbSession, parsed: UUID | None, limit: int) -> list[Category
 
 def __add_categories_0(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
-    listing = Listing(_categories, _category)
+    listing = Listing(_categories, _category, CategoryPage)
 
-    @app.get("/api/v1/categories")
+    @app.get("/api/v1/categories", response_model=CategoryPage)
     def list_categories(request: Request, limit: int = 50, cursor: str | None = None) -> Response:
         """List categories.
 
@@ -138,7 +144,7 @@ def __add_categories_0(app: FastAPI, settings: Settings, open_db: Opener, now: C
 def __add_categories_1(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.post("/api/v1/categories", status_code=201)
+    @app.post("/api/v1/categories", status_code=201, response_model=CategoryView)
     def create_category(body: CategoryDraft, request: Request) -> Response:
         """Add a category.
 
@@ -155,13 +161,13 @@ def __add_categories_1(app: FastAPI, settings: Settings, open_db: Opener, now: C
             sort=body.sort,
         )
         with open_db() as db:
-            return created(db, row, _category)
+            return created(db, row, _category, model=CategoryView)
 
 
 def __add_categories_2(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.patch("/api/v1/categories/{category_id}")
+    @app.patch("/api/v1/categories/{category_id}", response_model=CategoryView)
     def patch_category(
         category_id: UUID,
         body: CategoryPatch,
@@ -184,7 +190,7 @@ def __add_categories_2(app: FastAPI, settings: Settings, open_db: Opener, now: C
             if refusal is not None:
                 db.rollback()
                 return refusal
-            return saved(db, row, _category)
+            return saved(db, row, _category, model=CategoryView)
 
 
 def _apply_category(
@@ -246,15 +252,54 @@ def _budget_ok(kind: str, budget: str) -> bool:
 
 def _add_subcategories(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the subcategory routes."""
+    _list_subcategories(app, settings, open_db, now)
     __add_subcategories_0(app, settings, open_db, now)
     __add_subcategories_1(app, settings, open_db, now)
     __add_subcategories_2(app, settings, open_db, now)
 
 
+def _subcategories(
+    db: DbSession, category_id: UUID, after: UUID | None, limit: int
+) -> list[Subcategory]:
+    """Return one extra subcategory so the page can name its cursor.
+
+    Returns:
+        The rows.
+    """
+    stmt = select(Subcategory).where(Subcategory.category_id == category_id)
+    if after is not None:
+        stmt = stmt.where(Subcategory.id > after)
+    return list(db.scalars(stmt.order_by(Subcategory.id).limit(limit + 1)))
+
+
+def _list_subcategories(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
+    """Register the list of one category."""
+
+    @app.get("/api/v1/categories/{category_id}/subcategories", response_model=SubcategoryPage)
+    def list_subcategories(
+        category_id: UUID, request: Request, limit: int = 50, cursor: str | None = None
+    ) -> Response:
+        """List the subcategories of a category, active or not.
+
+        Returns:
+            One page, or a problem response. An unknown category has an empty page.
+        """
+
+        def query(db: DbSession, after: UUID | None, size: int) -> list[Subcategory]:
+            return _subcategories(db, category_id, after, size)
+
+        listing = Listing(query, _sub, SubcategoryPage)
+        return load_page(Bound(request, open_db, settings, now), cursor, limit, listing)
+
+
 def __add_subcategories_0(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.post("/api/v1/categories/{category_id}/subcategories", status_code=201)
+    @app.post(
+        "/api/v1/categories/{category_id}/subcategories",
+        status_code=201,
+        response_model=SubcategoryView,
+    )
     def create_subcategory(
         category_id: UUID,
         body: SubcategoryDraft,
@@ -277,13 +322,13 @@ def __add_subcategories_0(app: FastAPI, settings: Settings, open_db: Opener, now
         with open_db() as db:
             if db.get(Category, category_id) is None:
                 return missing()
-            return created(db, row, _sub)
+            return created(db, row, _sub, model=SubcategoryView)
 
 
 def __add_subcategories_1(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.patch("/api/v1/subcategories/{subcategory_id}")
+    @app.patch("/api/v1/subcategories/{subcategory_id}", response_model=SubcategoryView)
     def patch_subcategory(
         subcategory_id: UUID,
         body: SubcategoryDraft,
@@ -306,7 +351,7 @@ def __add_subcategories_1(app: FastAPI, settings: Settings, open_db: Opener, now
             if refusal is not None:
                 db.rollback()
                 return refusal
-            return saved(db, row, _sub)
+            return saved(db, row, _sub, model=SubcategoryView)
 
 
 def _apply_subcategory(
@@ -317,17 +362,18 @@ def _apply_subcategory(
     *,
     disable: bool,
 ) -> JSONResponse | None:
-    """Copy a subcategory patch, refusing a code an active rule still names.
+    """Copy a subcategory patch. Rules and templates follow a new code.
 
     Returns:
         A problem response, or None when the row was updated.
     """
+    category = db.get_one(Category, row.category_id).code
     if body.active is False and row.active:
-        category = db.get(Category, row.category_id)
-        code = "" if category is None else category.code
-        blocked = hold(db, rules_for_subcategory(db, code, row.code), actor, disable=disable)
+        blocked = hold(db, rules_for_subcategory(db, category, row.code), actor, disable=disable)
         if blocked is not None:
             return as_response(blocked)
+    if body.code != row.code:
+        rename_subcategory(db, category, Rename(row.code, body.code, "rename"), actor)
     row.code = body.code
     row.label = label_dump(body.label)
     if body.active is not None:
@@ -338,7 +384,7 @@ def _apply_subcategory(
 def __add_subcategories_2(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register one route."""
 
-    @app.post("/api/v1/subcategories/{subcategory_id}:merge")
+    @app.post("/api/v1/subcategories/{subcategory_id}:merge", response_model=SubcategoryView)
     def merge_subcategory(
         subcategory_id: UUID,
         body: MergeBody,
@@ -358,7 +404,7 @@ def __add_subcategories_2(app: FastAPI, settings: Settings, open_db: Opener, now
             merged = _merge(db, subcategory_id, body.into_id, actor)
             if isinstance(merged, JSONResponse):
                 return merged
-            return saved(db, merged, _sub)
+            return saved(db, merged, _sub, model=SubcategoryView)
 
 
 def _merge(
@@ -388,8 +434,7 @@ def _merge(
         .where(LegacyLabelMap.subcategory_id == source_id)
         .values(subcategory_id=into_id)
     )
-    category = db.get(Category, source.category_id)
-    if category is not None:
-        rewrite_subcategory(db, category.code, source.code, target.code, actor)
+    category = db.get_one(Category, source.category_id)
+    rename_subcategory(db, category.code, Rename(source.code, target.code, "merge"), actor)
     db.delete(source)
     return target

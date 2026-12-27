@@ -21,9 +21,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `compose.yaml` starts the database, one upgrade run, the API, and the worker. `scripts/smoke-compose.sh` runs every command against a built image.
 - The joint report lists every active category in the order of the taxonomy, what the partner brought in and owes for each period, and the settlement of the two adults. A year has the fixed and discretionary rates against the reference income.
 - The member report lists the categories the adult spent alone and the investments. A year has the fixed, discretionary, and investment rates.
+- `GET` and `PUT /api/v1/settings/reference-income` hold the income that the yearly rates compare with. `GET`, `POST`, and `DELETE /api/v1/settings/settlement-adjustments` hold what one adult already paid the other.
+- `GET /api/v1/categories/{id}/subcategories` lists the details of a category.
+- `GET` and `PUT /api/v1/settings/saved-views` keep names for the filters of a list, for each user.
+- `POST /api/v1/transactions` takes `allow_duplicate`, so two equal cash purchases on one day can both be registered.
 
 ### Fixed
 
+- A tag with a space, an accent, or a capital could be created and then never used. Parts, rules, and bulk edits take a tag by its name, whatever its case.
+- A new code for a subcategory, and a new name for a tag, left rules and split templates with the old one. A merge of subcategories left the split templates. All of them follow now, and the waiting rows are proposed again.
 - The member report applied the joint share of the last day to every month. Each month now uses the share in force at its end, as the settlement does.
 - The rule test read the lines in random order, so past 50 000 lines it could leave out recent ones. It reads the newest first.
 - Two uploads at the same time could leave the same line pending twice, or answer 500 for two copies of one file.
@@ -42,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A second equal cash line answers `duplicate_line` instead of `conflict`.
 - `GET /api/v1/transactions` and `GET /api/v1/staging/rows` list the newest value date first; a staged row without one comes before the dated rows. Their cursors, and the cursor of `POST /api/v1/rules:test`, are opaque and tied to the filters: an older cursor, an edited one, or one of another request is `422 invalid_cursor`.
 - `migrate-legacy` prints how many names blocked a run, and the names only with `--show-names`.
 - The migration reads the database once and writes in batches, so a workbook of 11,000 rows is registered in seconds. Cash and card rows keep the scope and the label of their sheet.
