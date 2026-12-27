@@ -56,8 +56,8 @@ def load(db: DbSession) -> Lookup:
     """
     scopes = db.execute(select(Scope.code, Scope.legacy_label, Scope.id)).all()
     return Lookup(
-        joint=next(row.id for row in scopes if row.code == "joint"),
-        scopes={row.legacy_label: row.id for row in scopes if row.legacy_label},
+        joint=next(scope_id for code, _label, scope_id in scopes if code == "joint"),
+        scopes={label: scope_id for _code, label, scope_id in scopes if label},
         categories=_categories(db),
         maps=_maps(db),
         stored=_stored(db),
@@ -98,7 +98,8 @@ def insert_all(db: DbSession, rows: Sequence[Base]) -> None:
         return
     model = type(rows[0])
     names = [column.key for column in inspect(model).column_attrs]
-    values = [{name: row.__dict__[name] for name in names if name in row.__dict__} for row in rows]
+    states: list[dict[str, object]] = [row.__dict__ for row in rows]
+    values = [{name: state[name] for name in names if name in state} for state in states]
     db.execute(insert(model).execution_options(render_nulls=True), values)
 
 
@@ -163,4 +164,4 @@ def _staged(db: DbSession) -> set[_Staged]:
         Source, row number, and amount.
     """
     stmt = select(LegacyOverlap.source, LegacyOverlap.row_no, LegacyOverlap.amount_minor)
-    return set(db.execute(stmt).tuples())
+    return {(source, row_no, amount) for source, row_no, amount in db.execute(stmt)}
