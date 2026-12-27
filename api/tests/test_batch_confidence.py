@@ -9,8 +9,10 @@ from import_support import _CSV, _EXTRA, _household
 from json_support import document, documents
 from ledger_support import call
 from moneta.models import ImportBatch
+from moneta.schemas.imports import BalanceCheck, Bands, ImportPage, ImportView
 from moneta_ingest.synthetic_books import _sample
 from refresh_support import refreshed
+from report_support import answer
 from upload_support import send_file
 
 _IMPORTS = "/api/v1/imports"
@@ -20,9 +22,10 @@ def test_a_balance_that_does_not_continue_is_reported(account: tuple[TestClient,
     """The sample workbook has one break."""
     with _household(account) as (client, _name, account_id):
         batch = _staged(client, account_id, _sample(), "mov.xls")
-        balance = _object(_read(client, batch), "balance")
-        assert balance["mismatch_count"] == 1
-        assert balance["mismatch_rows"] == [_row_numbers(client, batch)[2]]
+        balance = _read(client, batch).balance
+        assert balance is not None
+        assert balance.mismatch_count == 1
+        assert balance.mismatch_rows == [_row_numbers(client, batch)[2]]
 
 
 def test_balances_that_add_up_and_files_without_them(account: tuple[TestClient, str]) -> None:
@@ -30,10 +33,10 @@ def test_balances_that_add_up_and_files_without_them(account: tuple[TestClient, 
     with _household(account) as (client, _name, account_id):
         even = _staged(client, account_id, _EXTRA.encode(), "even.csv")
         single = _staged(client, account_id, _CSV.encode(), "single.csv")
-        assert _read(client, even)["balance"] == {"mismatch_count": 0, "mismatch_rows": []}
-        assert _read(client, single)["balance"] is None
+        assert _read(client, even).balance == BalanceCheck(mismatch_count=0, mismatch_rows=[])
+        assert _read(client, single).balance is None
         _forget(even)
-        assert _read(client, even)["balance"] is None
+        assert _read(client, even).balance is None
 
 
 def test_a_batch_counts_its_bands_and_says_a_refresh_waits(
@@ -43,21 +46,22 @@ def test_a_batch_counts_its_bands_and_says_a_refresh_waits(
     with _household(account) as (client, _name, account_id):
         batch = _staged(client, account_id, _EXTRA.encode(), "mov.csv")
         first = _read(client, batch)
-        assert first["refresh_pending"] is True
-        assert sum(_counts(first)) == first["pending"] == 2
-        _assert_listed(client, account_id, batch, first["bands"])
+        assert first.refresh_pending
+        bands = first.bands
+        assert bands.high + bands.medium + bands.low == first.pending == 2
+        _assert_listed(client, account_id, batch, bands)
         refreshed()
-        assert _read(client, batch)["refresh_pending"] is False
+        assert not _read(client, batch).refresh_pending
         assert _get(client, "/api/v1/staging/summary")["refresh_pending"] is False
 
 
-def _assert_listed(client: TestClient, account_id: str, batch: str, bands: object) -> None:
+def _assert_listed(client: TestClient, account_id: str, batch: str, bands: Bands) -> None:
     """The history and the summary give the same counts, and say the refresh waits."""
-    listed = _get(client, f"{_IMPORTS}?account_id={account_id}")
-    assert documents(listed["items"])[0]["bands"] == bands
+    listed = answer(client, f"{_IMPORTS}?account_id={account_id}", ImportPage)
+    assert listed.items[0].bands == bands
     summary = _get(client, "/api/v1/staging/summary")
     mine = [row for row in documents(summary["batches"]) if row["batch_id"] == batch]
-    assert mine[0]["bands"] == bands
+    assert mine[0]["bands"] == bands.model_dump()
     assert summary["refresh_pending"] is True
     assert sum(_counts(summary)) >= 2
 
@@ -80,21 +84,15 @@ def _get(client: TestClient, path: str) -> dict[str, object]:
     return document(text)
 
 
-def _read(client: TestClient, batch_id: str) -> dict[str, object]:
+def _read(client: TestClient, batch_id: str) -> ImportView:
     """Read one batch."""
-    return _get(client, f"{_IMPORTS}/{batch_id}")
-
-
-def _object(body: dict[str, object], key: str) -> dict[str, object]:
-    """Read a nested object."""
-    found = body[key]
-    assert isinstance(found, dict)
-    return {str(name): value for name, value in found.items()}
+    return answer(client, f"{_IMPORTS}/{batch_id}", ImportView)
 
 
 def _counts(body: dict[str, object]) -> list[int]:
     """The three band counts."""
-    bands = _object(body, "bands")
+    bands = body["bands"]
+    assert isinstance(bands, dict)
     assert sorted(bands) == ["high", "low", "medium"]
     return [int(str(value)) for value in bands.values()]
 

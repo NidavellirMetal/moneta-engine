@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The OpenAPI document declares the answers of the upload, import, inbox, job, model, reclassify, tag, merchant-alias, import-profile, and legacy-label routes, and the multipart form of `POST /api/v1/imports`. The JSON is the same.
 - A staged row holds its stored `explanation`: the deciding step, the rule and its name, the history count and share, and the model's best three.
 - An import, in the history and on its own, holds its `balance` check, the confidence `bands` of its pending rows, and `refresh_pending`. `GET /api/v1/staging/summary` holds the bands and the waiting refresh, for each batch and over all.
 - `POST /api/v1/imports` takes `profile_id`, a saved `generic_csv` profile, to read a CSV with other columns. An unknown profile is `404 not_found`, and a file it does not fit is `422 profile_mismatch`.
@@ -39,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An upload that names a saved profile of another account is refused as `422 profile_mismatch`. It was read with that mapping.
 - The running-balance check of a file that lists the newest line first flagged every line.
 - Past 50 000 lines the rule diagnostics and suggestions read the oldest lines and left out recent ones. They read the newest.
 - A tag with a space, an accent, or a capital could be created and then never used. Parts, rules, and bulk edits take a tag by its name, whatever its case.

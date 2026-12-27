@@ -682,7 +682,7 @@ milestones:
             guardrail_refs:
               - PY-TEST-002
       - id: ME-011
-        status: open
+        status: done
         title: Complete the published contract
         overview:
           problem: >-
@@ -709,7 +709,7 @@ milestones:
           - SQL-KEY-003
         tasks:
           - id: ME-011-T1
-            status: open
+            status: done
             title: Declare a response model for every route
             instructions:
               files:

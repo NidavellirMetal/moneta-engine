@@ -10,43 +10,6 @@ from pydantic import BaseModel, Field
 from moneta.errors import ErrorCode
 from moneta.openapi_doc import build_document
 
-# Operations whose success answer is not declared yet. Remove a line when you type one.
-_UNTYPED = frozenset({
-    "GET /api/v1/import-profiles",
-    "GET /api/v1/imports",
-    "GET /api/v1/imports/{batch_id}",
-    "GET /api/v1/jobs/{job_id}",
-    "GET /api/v1/legacy-label-map",
-    "GET /api/v1/merchant-aliases",
-    "GET /api/v1/model",
-    "GET /api/v1/reclassify-runs",
-    "GET /api/v1/reclassify-runs/{run_id}",
-    "GET /api/v1/reclassify-runs/{run_id}/items",
-    "GET /api/v1/staging/rows",
-    "GET /api/v1/staging/summary",
-    "GET /api/v1/tags",
-    "PATCH /api/v1/legacy-label-map/{mapping_id}",
-    "PATCH /api/v1/merchant-aliases/{alias_id}",
-    "PATCH /api/v1/staging/rows/{row_id}",
-    "PATCH /api/v1/tags/{tag_id}",
-    "POST /api/v1/import-profiles",
-    "POST /api/v1/imports",
-    "POST /api/v1/imports/{batch_id}:reclassify",
-    "POST /api/v1/imports/{batch_id}:revert",
-    "POST /api/v1/legacy-label-map",
-    "POST /api/v1/legacy-label-map:apply",
-    "POST /api/v1/merchant-aliases",
-    "POST /api/v1/model:retrain",
-    "POST /api/v1/reclassify-runs",
-    "POST /api/v1/reclassify-runs/{run_id}:apply",
-    "POST /api/v1/reclassify-runs/{run_id}:revert",
-    "POST /api/v1/staging/rows/{row_id}:confirm",
-    "POST /api/v1/staging/rows/{row_id}:reopen",
-    "POST /api/v1/staging/rows:skip",
-    "POST /api/v1/staging:confirm",
-    "POST /api/v1/tags",
-})
-
 # These answer 204. The document said 200, and removing that status fails the breaking-change
 # check, so it stays until the major version changes. The 204 is documented beside it.
 _STALE_200 = frozenset({"POST /api/v1/auth/logout", "POST /api/v1/auth/password"})
@@ -169,11 +132,9 @@ def _untyped(document: _Document) -> set[str]:
     }
 
 
-def test_only_the_listed_operations_are_untyped() -> None:
-    """A new route declares its answer, and a typed one leaves the list."""
-    found = _untyped(_read())
-    assert sorted(found - _UNTYPED - _STALE_200) == []
-    assert sorted(_UNTYPED - found) == []
+def test_every_operation_declares_its_answer() -> None:
+    """An answer without a model would hide a breaking change from the contract check."""
+    assert sorted(_untyped(_read()) - _STALE_200) == []
 
 
 def test_the_old_success_status_is_documented_beside_the_real_one() -> None:

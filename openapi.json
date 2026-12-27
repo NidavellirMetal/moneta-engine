@@ -1432,7 +1432,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TagPage"
+                }
               }
             }
           },
@@ -1477,7 +1479,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/moneta__schemas__reference__TagView"
+                }
               }
             }
           },
@@ -1536,7 +1540,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/moneta__schemas__reference__TagView"
+                }
               }
             }
           },
@@ -1601,7 +1607,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AliasPage"
+                }
               }
             }
           },
@@ -1646,7 +1654,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AliasView"
+                }
               }
             }
           },
@@ -1705,7 +1715,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AliasView"
+                }
               }
             }
           },
@@ -1812,7 +1824,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilePage"
+                }
               }
             }
           },
@@ -1857,7 +1871,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileView"
+                }
               }
             }
           },
@@ -1922,7 +1938,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyPage"
+                }
               }
             }
           },
@@ -1967,7 +1985,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyView"
+                }
               }
             }
           },
@@ -2026,7 +2046,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyView"
+                }
               }
             }
           },
@@ -2063,7 +2085,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AppliedView"
+                }
               }
             }
           },
@@ -2090,7 +2114,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedView"
+                }
               }
             }
           },
@@ -2100,6 +2126,33 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "account_id",
+                  "file"
+                ],
+                "properties": {
+                  "account_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "profile_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
                 }
               }
             }
@@ -2160,7 +2213,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPage"
+                }
               }
             }
           },
@@ -2219,7 +2274,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RevertedImport"
+                }
               }
             }
           },
@@ -2268,7 +2325,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshView"
+                }
               }
             }
           },
@@ -2317,7 +2376,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ImportView"
+                }
               }
             }
           },
@@ -2519,7 +2580,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RowPage"
+                }
               }
             }
           },
@@ -2556,7 +2619,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryView"
+                }
               }
             }
           },
@@ -2605,7 +2670,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RowView"
+                }
               }
             }
           },
@@ -2664,7 +2731,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmedView"
+                }
               }
             }
           },
@@ -2711,7 +2780,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmedView"
+                }
               }
             }
           },
@@ -2758,7 +2829,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SkippedView"
+                }
               }
             }
           },
@@ -2807,7 +2880,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RowView"
+                }
               }
             }
           },
@@ -5886,7 +5961,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RunPage"
+                }
               }
             }
           },
@@ -5921,7 +5998,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
               }
             }
           },
@@ -5970,7 +6049,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RunView"
+                }
               }
             }
           },
@@ -6019,7 +6100,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RunItemPage"
+                }
               }
             }
           },
@@ -6094,9 +6177,21 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/WrittenView"
+                }
               }
             }
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueuedRunView"
+                }
+              }
+            },
+            "description": "Accepted"
           },
           "422": {
             "description": "The request was refused.",
@@ -6143,7 +6238,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/RevertedView"
+                }
               }
             }
           },
@@ -6380,7 +6477,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ModelView"
+                }
               }
             }
           },
@@ -6407,7 +6506,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
               }
             }
           },
@@ -6446,7 +6547,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
               }
             }
           },
@@ -7558,6 +7661,26 @@
         "title": "AdjustmentView",
         "description": "An amount the payer owes the payee, outside the ledger. It is a debt, not a payment."
       },
+      "AfterParts": {
+        "properties": {
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/RunPart"
+            },
+            "type": "array",
+            "title": "Parts",
+            "default": []
+          },
+          "scope_change": {
+            "type": "boolean",
+            "title": "Scope Change",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "AfterParts",
+        "description": "The parts that the preview proposes."
+      },
       "AliasDraft": {
         "properties": {
           "pattern": {
@@ -7593,6 +7716,69 @@
         ],
         "title": "AliasDraft",
         "description": "A merchant rewrite. The pattern is stored, not compiled."
+      },
+      "AliasPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AliasView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AliasPage",
+        "description": "One page of merchant aliases."
+      },
+      "AliasView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "pattern": {
+            "type": "string",
+            "title": "Pattern"
+          },
+          "is_regex": {
+            "type": "boolean",
+            "title": "Is Regex"
+          },
+          "canonical": {
+            "type": "string",
+            "title": "Canonical"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "pattern",
+          "is_regex",
+          "canonical",
+          "priority"
+        ],
+        "title": "AliasView",
+        "description": "A merchant rewrite. A higher `priority` is tried first."
       },
       "AllocationDraft": {
         "properties": {
@@ -7736,6 +7922,20 @@
         "title": "AnnualReport",
         "description": "Every year that has spending, oldest first."
       },
+      "AppliedView": {
+        "properties": {
+          "applied": {
+            "type": "integer",
+            "title": "Applied"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied"
+        ],
+        "title": "AppliedView",
+        "description": "How many legacy mappings were marked as applied."
+      },
       "ApplyBody": {
         "properties": {
           "accept_label_changes": {
@@ -7802,6 +8002,67 @@
         ],
         "title": "Attestation",
         "description": "The summary a person confirmed before a bulk change."
+      },
+      "BalanceCheck": {
+        "properties": {
+          "mismatch_count": {
+            "type": "integer",
+            "title": "Mismatch Count"
+          },
+          "mismatch_rows": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Mismatch Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mismatch_count",
+          "mismatch_rows"
+        ],
+        "title": "BalanceCheck",
+        "description": "The rows whose balance does not follow from the row before. The first fifty are named."
+      },
+      "Bands": {
+        "properties": {
+          "high": {
+            "type": "integer",
+            "title": "High"
+          },
+          "medium": {
+            "type": "integer",
+            "title": "Medium"
+          },
+          "low": {
+            "type": "integer",
+            "title": "Low"
+          }
+        },
+        "type": "object",
+        "required": [
+          "high",
+          "medium",
+          "low"
+        ],
+        "title": "Bands",
+        "description": "Pending rows by how sure their proposal is."
+      },
+      "BeforeParts": {
+        "properties": {
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/RunPart"
+            },
+            "type": "array",
+            "title": "Parts",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "BeforeParts",
+        "description": "The parts of a line when it was previewed."
       },
       "BudgetClass": {
         "type": "string",
@@ -8594,6 +8855,28 @@
         "title": "ConfirmItem",
         "description": "One selected row and the hash the person was shown."
       },
+      "ConfirmedView": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "txn_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Txn Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "txn_ids"
+        ],
+        "title": "ConfirmedView",
+        "description": "The lines that a confirmation registered. `status` is confirmed."
+      },
       "CopiedAlias": {
         "properties": {
           "pattern": {
@@ -8714,7 +8997,7 @@
                 "$ref": "#/components/schemas/SplitView"
               },
               {
-                "$ref": "#/components/schemas/TagView"
+                "$ref": "#/components/schemas/moneta__schemas__rules__TagView"
               }
             ],
             "title": "Action",
@@ -8723,7 +9006,7 @@
               "mapping": {
                 "classify": "#/components/schemas/ClassifyView",
                 "split": "#/components/schemas/SplitView",
-                "tag": "#/components/schemas/TagView"
+                "tag": "#/components/schemas/moneta__schemas__rules__TagView"
               }
             }
           }
@@ -9096,7 +9379,7 @@
                 "$ref": "#/components/schemas/SplitView"
               },
               {
-                "$ref": "#/components/schemas/TagView"
+                "$ref": "#/components/schemas/moneta__schemas__rules__TagView"
               }
             ],
             "title": "Action",
@@ -9105,7 +9388,7 @@
               "mapping": {
                 "classify": "#/components/schemas/ClassifyView",
                 "split": "#/components/schemas/SplitView",
-                "tag": "#/components/schemas/TagView"
+                "tag": "#/components/schemas/moneta__schemas__rules__TagView"
               }
             }
           },
@@ -9355,7 +9638,7 @@
                     "$ref": "#/components/schemas/SplitView"
                   },
                   {
-                    "$ref": "#/components/schemas/TagView"
+                    "$ref": "#/components/schemas/moneta__schemas__rules__TagView"
                   }
                 ],
                 "discriminator": {
@@ -9363,7 +9646,7 @@
                   "mapping": {
                     "classify": "#/components/schemas/ClassifyView",
                     "split": "#/components/schemas/SplitView",
-                    "tag": "#/components/schemas/TagView"
+                    "tag": "#/components/schemas/moneta__schemas__rules__TagView"
                   }
                 }
               },
@@ -9387,6 +9670,148 @@
         ],
         "title": "ExplainView",
         "description": "The step that decided, and what each step says about the line.\n\n`step` is `manual`, `linker`, `rule`, `history`, `model`, `fallback`, `legacy`, or `none`\ntoday. `stale_rule_version` says that the rule changed since it labelled the line, and\n`current` is what the rules would propose now."
+      },
+      "ExplanationView": {
+        "properties": {
+          "step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "band": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band"
+          },
+          "default_scope": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Scope"
+          },
+          "linker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linker"
+          },
+          "tag_rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tag Rules",
+            "default": []
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "default": []
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "rule_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Version"
+          },
+          "rule_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Name"
+          },
+          "history": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HistorySeen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelSeen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history_capped": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Capped"
+          }
+        },
+        "type": "object",
+        "title": "ExplanationView",
+        "description": "Why a row was proposed. `step` names what decided, or manual after an edit."
       },
       "FieldError": {
         "additionalProperties": false,
@@ -9762,6 +10187,25 @@
         "title": "HeldPart",
         "description": "A part as it is, or as the draft would write it."
       },
+      "HistorySeen": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "share": {
+            "type": "string",
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "share"
+        ],
+        "title": "HistorySeen",
+        "description": "The confirmed lines of the merchant that the proposal was read from."
+      },
       "HistoryShare": {
         "properties": {
           "count": {
@@ -9813,6 +10257,35 @@
         ],
         "title": "ImportBody",
         "description": "How to read a document. Apply commits every accepted row or none."
+      },
+      "ImportPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ImportView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ImportPage",
+        "description": "One page of uploads, newest first."
       },
       "ImportPlan": {
         "properties": {
@@ -9875,6 +10348,114 @@
         ],
         "title": "ImportReport",
         "description": "The plan, and what is wrong with the document. An import with an error writes nothing."
+      },
+      "ImportView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "possible_duplicates": {
+            "type": "integer",
+            "title": "Possible Duplicates"
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BalanceCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bands": {
+            "$ref": "#/components/schemas/Bands"
+          },
+          "refresh_pending": {
+            "type": "boolean",
+            "title": "Refresh Pending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "account_id",
+          "account_name",
+          "file_name",
+          "status",
+          "created_at",
+          "period_start",
+          "period_end",
+          "pending",
+          "confirmed",
+          "skipped",
+          "lines",
+          "possible_duplicates",
+          "balance",
+          "bands",
+          "refresh_pending"
+        ],
+        "title": "ImportView",
+        "description": "One upload. `status` is open, done, reverted, or failed.\n\n`balance` is null when the file holds no balances."
       },
       "InactiveRule": {
         "properties": {
@@ -10002,6 +10583,52 @@
         "title": "IncomesBody",
         "description": "The whole list. It replaces the stored one."
       },
+      "JobView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "run_after": {
+            "type": "string",
+            "title": "Run After"
+          },
+          "last_error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "attempts",
+          "run_after",
+          "last_error_code"
+        ],
+        "title": "JobView",
+        "description": "A background job. `status` is queued, running, done, failed, or dead."
+      },
       "JointPeriod": {
         "properties": {
           "period": {
@@ -10106,6 +10733,37 @@
         "title": "JointReport",
         "description": "The joint report. `settlement` is null when no two adults settle."
       },
+      "Json": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "items": {
+              "$ref": "#/components/schemas/Json"
+            },
+            "type": "array"
+          },
+          {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Json"
+            },
+            "type": "object"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "LegacyDraft": {
         "properties": {
           "legacy_category": {
@@ -10151,6 +10809,35 @@
         "title": "LegacyDraft",
         "description": "A legacy workbook label that has not been applied yet."
       },
+      "LegacyPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LegacyView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "LegacyPage",
+        "description": "One page of legacy mappings."
+      },
       "LegacyPatch": {
         "properties": {
           "subcategory_id": {
@@ -10186,6 +10873,55 @@
         "title": "LegacyPatch",
         "description": "A change to one legacy mapping."
       },
+      "LegacyView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "legacy_category": {
+            "type": "string",
+            "title": "Legacy Category"
+          },
+          "legacy_label": {
+            "type": "string",
+            "title": "Legacy Label"
+          },
+          "subcategory_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory Id"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tag Ids"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "legacy_category",
+          "legacy_label",
+          "subcategory_id",
+          "tag_ids",
+          "applied"
+        ],
+        "title": "LegacyView",
+        "description": "A label of the legacy workbook, and what it maps to."
+      },
       "LinkBody": {
         "properties": {
           "to_txn_id": {
@@ -10205,6 +10941,53 @@
         ],
         "title": "LinkBody",
         "description": "A manual link from this line to another registered line."
+      },
+      "LinkRef": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "statement_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Id"
+          },
+          "parent_row_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Row Id"
+          },
+          "parent_txn_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Txn Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "title": "LinkRef",
+        "description": "The other end of a proposed link. `type` names the kind of link."
       },
       "LinkType": {
         "type": "string",
@@ -10827,6 +11610,111 @@
         "title": "ModelGuess",
         "description": "The three best scopes and labels of the model, as pairs of a code and a probability."
       },
+      "ModelSeen": {
+        "properties": {
+          "scopes": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "labels": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Labels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scopes",
+          "labels"
+        ],
+        "title": "ModelSeen",
+        "description": "The best guesses of the classifier. Each is a code and its share, as two texts."
+      },
+      "ModelView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "trained_at": {
+            "type": "string",
+            "title": "Trained At"
+          },
+          "n_samples": {
+            "type": "integer",
+            "title": "N Samples"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Metrics"
+          },
+          "thresholds": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Thresholds"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "trained_at",
+          "n_samples",
+          "metrics",
+          "thresholds",
+          "active"
+        ],
+        "title": "ModelView",
+        "description": "The active classifier.\n\n`metrics` and `thresholds` hold decimal strings. A run that could not be measured has\n`skipped` in `metrics`."
+      },
+      "MonthCount": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "total_minor": {
+            "type": "integer",
+            "title": "Total Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "count",
+          "total_minor"
+        ],
+        "title": "MonthCount",
+        "description": "The pending rows of one month, as `YYYY-MM`."
+      },
       "NoteEdit": {
         "properties": {
           "notes": {
@@ -10849,6 +11737,156 @@
         ],
         "title": "NoteEdit",
         "description": "The only field of a registered line a person may rewrite."
+      },
+      "ParsedView": {
+        "properties": {
+          "booking_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Date"
+          },
+          "value_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Date"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "description_norm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Norm"
+          },
+          "merchant_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merchant Key"
+          },
+          "txn_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Txn Type"
+          },
+          "amount_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Minor"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "balance_after_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance After Minor"
+          },
+          "cashback_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cashback Minor"
+          },
+          "original_amount_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Amount Minor"
+          },
+          "original_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Currency"
+          },
+          "fx_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Rate"
+          }
+        },
+        "type": "object",
+        "title": "ParsedView",
+        "description": "The line as the file gave it, and as it was normalised."
       },
       "PartView": {
         "properties": {
@@ -11013,6 +12051,39 @@
         ],
         "title": "PasswordBody",
         "description": "A password change. The new password must differ from the current one."
+      },
+      "PendingBatch": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "title": "Batch Id"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "total_minor": {
+            "type": "integer",
+            "title": "Total Minor"
+          },
+          "bands": {
+            "$ref": "#/components/schemas/Bands"
+          },
+          "refresh_pending": {
+            "type": "boolean",
+            "title": "Refresh Pending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id",
+          "count",
+          "total_minor",
+          "bands",
+          "refresh_pending"
+        ],
+        "title": "PendingBatch",
+        "description": "The pending rows of one batch."
       },
       "PendingView": {
         "properties": {
@@ -11463,6 +12534,84 @@
         "title": "ProfileDraft",
         "description": "A saved parser. The options of `generic_csv` are a column mapping."
       },
+      "ProfilePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ProfilePage",
+        "description": "One page of import profiles."
+      },
+      "ProfileView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "parser": {
+            "type": "string",
+            "title": "Parser"
+          },
+          "options": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Json"
+            },
+            "type": "object",
+            "title": "Options"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "parser",
+          "options",
+          "account_id"
+        ],
+        "title": "ProfileView",
+        "description": "A saved parser. The keys of `options` depend on `parser`."
+      },
       "ProgramPage": {
         "properties": {
           "items": {
@@ -11622,6 +12771,196 @@
         "title": "ProposalEdit",
         "description": "A replacement proposal. The row stays in the inbox."
       },
+      "ProposalView": {
+        "properties": {
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/ProposedPart"
+            },
+            "type": "array",
+            "title": "Allocations",
+            "default": []
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hash"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "band": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band"
+          },
+          "default_scope": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Scope"
+          },
+          "possible_duplicate_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Possible Duplicate Of"
+          },
+          "needs_split_hint": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs Split Hint"
+          },
+          "unresolved": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unresolved"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ProposalView",
+        "description": "What the inbox proposes for a row.\n\n`source` names what decided, `band` is high, medium, or low, and `unresolved` is\nscope_required while the account has no scope to give."
+      },
+      "ProposedPart": {
+        "properties": {
+          "scope_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Code"
+          },
+          "category_code": {
+            "type": "string",
+            "title": "Category Code"
+          },
+          "subcategory_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory Code"
+          },
+          "beneficiary_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beneficiary Id"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags",
+            "default": []
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope_code",
+          "category_code",
+          "amount_minor",
+          "source"
+        ],
+        "title": "ProposedPart",
+        "description": "One part that a confirmation would register.\n\n`scope_code` is null while a person has to choose it. `source` is rule, history, model,\nmanual, legacy, inherited, template, or fallback."
+      },
       "QueuedCheck": {
         "properties": {
           "job_id": {
@@ -11635,6 +12974,66 @@
         ],
         "title": "QueuedCheck",
         "description": "The job that checks the rules."
+      },
+      "QueuedRunView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "result_hash": {
+            "type": "string",
+            "title": "Result Hash"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/RunCounts"
+          },
+          "ruleset_version": {
+            "type": "integer",
+            "title": "Ruleset Version"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "written": {
+            "type": "integer",
+            "title": "Written"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "result_hash",
+          "counts",
+          "ruleset_version",
+          "rule_id",
+          "job_id",
+          "written"
+        ],
+        "title": "QueuedRunView",
+        "description": "The preview whose accepted lines wait for the job."
       },
       "RatioPart": {
         "properties": {
@@ -11727,6 +13126,32 @@
         ],
         "title": "RecentImport",
         "description": "An upload, by its state and time."
+      },
+      "RefreshView": {
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated",
+          "job_id"
+        ],
+        "title": "RefreshView",
+        "description": "How many pending rows will get a new proposal, and the job that does it."
       },
       "RemainderPart": {
         "properties": {
@@ -11842,6 +13267,54 @@
         "title": "RestoreBody",
         "description": "The historical version to copy forward. History itself is not rewritten."
       },
+      "RevertedImport": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "unlinked_count": {
+            "type": "integer",
+            "title": "Unlinked Count"
+          },
+          "reopened_count": {
+            "type": "integer",
+            "title": "Reopened Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "unlinked_count",
+          "reopened_count"
+        ],
+        "title": "RevertedImport",
+        "description": "A reverted batch, with what changed in other batches and lines."
+      },
+      "RevertedView": {
+        "properties": {
+          "reverted": {
+            "type": "integer",
+            "title": "Reverted"
+          },
+          "skipped_modified": {
+            "type": "integer",
+            "title": "Skipped Modified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reverted",
+          "skipped_modified"
+        ],
+        "title": "RevertedView",
+        "description": "How many lines were restored, and how many were left as a person had edited them."
+      },
       "RevisionList": {
         "properties": {
           "items": {
@@ -11906,6 +13379,143 @@
         ],
         "title": "RevisionView",
         "description": "One version of a rule, and which fields it changed."
+      },
+      "RowPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RowView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "RowPage",
+        "description": "One page of the inbox."
+      },
+      "RowView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "batch_id": {
+            "type": "string",
+            "title": "Batch Id"
+          },
+          "row_no": {
+            "type": "integer",
+            "title": "Row No"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "parsed": {
+            "$ref": "#/components/schemas/StoredParsed"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoredProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proposal_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Hash"
+          },
+          "confidence_band": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Band"
+          },
+          "edited": {
+            "type": "boolean",
+            "title": "Edited"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExplanationView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "batch_id",
+          "row_no",
+          "status",
+          "skip_reason",
+          "group_id",
+          "parsed",
+          "proposal",
+          "proposal_hash",
+          "confidence_band",
+          "edited",
+          "explanation"
+        ],
+        "title": "RowView",
+        "description": "One staged line. `status` is pending, confirmed, or skipped."
       },
       "RuleBody": {
         "properties": {
@@ -12233,7 +13843,7 @@
                 "$ref": "#/components/schemas/SplitView"
               },
               {
-                "$ref": "#/components/schemas/TagView"
+                "$ref": "#/components/schemas/moneta__schemas__rules__TagView"
               }
             ],
             "title": "Action",
@@ -12242,7 +13852,7 @@
               "mapping": {
                 "classify": "#/components/schemas/ClassifyView",
                 "split": "#/components/schemas/SplitView",
-                "tag": "#/components/schemas/TagView"
+                "tag": "#/components/schemas/moneta__schemas__rules__TagView"
               }
             }
           },
@@ -12387,7 +13997,7 @@
                 "$ref": "#/components/schemas/SplitView"
               },
               {
-                "$ref": "#/components/schemas/TagView"
+                "$ref": "#/components/schemas/moneta__schemas__rules__TagView"
               }
             ],
             "title": "Action",
@@ -12396,7 +14006,7 @@
               "mapping": {
                 "classify": "#/components/schemas/ClassifyView",
                 "split": "#/components/schemas/SplitView",
-                "tag": "#/components/schemas/TagView"
+                "tag": "#/components/schemas/moneta__schemas__rules__TagView"
               }
             }
           },
@@ -12549,6 +14159,302 @@
         "title": "RunBody",
         "description": "A request to preview rule changes on registered lines."
       },
+      "RunCounts": {
+        "properties": {
+          "would_change": {
+            "type": "integer",
+            "title": "Would Change",
+            "default": 0
+          },
+          "scope_changes": {
+            "type": "integer",
+            "title": "Scope Changes",
+            "default": 0
+          },
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged",
+            "default": 0
+          },
+          "skipped_manual": {
+            "type": "integer",
+            "title": "Skipped Manual",
+            "default": 0
+          },
+          "skipped_linked": {
+            "type": "integer",
+            "title": "Skipped Linked",
+            "default": 0
+          },
+          "skipped_modified": {
+            "type": "integer",
+            "title": "Skipped Modified",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "RunCounts",
+        "description": "How the lines of the window sit against a preview.\n\n`skipped_modified` appears once the apply job has run."
+      },
+      "RunItem": {
+        "properties": {
+          "txn_id": {
+            "type": "string",
+            "title": "Txn Id"
+          },
+          "before": {
+            "$ref": "#/components/schemas/BeforeParts"
+          },
+          "after": {
+            "$ref": "#/components/schemas/AfterParts"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          },
+          "scope_change": {
+            "type": "boolean",
+            "title": "Scope Change"
+          }
+        },
+        "type": "object",
+        "required": [
+          "txn_id",
+          "before",
+          "after",
+          "applied",
+          "scope_change"
+        ],
+        "title": "RunItem",
+        "description": "One line that a preview would change."
+      },
+      "RunItemPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RunItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "RunItemPage",
+        "description": "One page of the lines of a preview."
+      },
+      "RunPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RunView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "RunPage",
+        "description": "One page of previews."
+      },
+      "RunPart": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "scope_code": {
+            "type": "string",
+            "title": "Scope Code"
+          },
+          "category_code": {
+            "type": "string",
+            "title": "Category Code"
+          },
+          "subcategory_code": {
+            "type": "string",
+            "title": "Subcategory Code"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags",
+            "default": []
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "beneficiary_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beneficiary Id"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "rule_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Version"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount_minor",
+          "scope_code",
+          "category_code",
+          "subcategory_code",
+          "source"
+        ],
+        "title": "RunPart",
+        "description": "One part of a line, as it was copied. A key that was not copied is absent."
+      },
+      "RunView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "result_hash": {
+            "type": "string",
+            "title": "Result Hash"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/RunCounts"
+          },
+          "ruleset_version": {
+            "type": "integer",
+            "title": "Ruleset Version"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "result_hash",
+          "counts",
+          "ruleset_version",
+          "rule_id"
+        ],
+        "title": "RunView",
+        "description": "One preview.\n\n`kind` is rule or ruleset. `status` is previewed, applying, applied, reverted, stale, or\nfailed."
+      },
       "SampleLine": {
         "properties": {
           "id": {
@@ -12687,6 +14593,30 @@
         ],
         "title": "ScopeAttestation",
         "description": "How many selected lines, and their total, fall in one scope."
+      },
+      "ScopeCount": {
+        "properties": {
+          "scope_code": {
+            "type": "string",
+            "title": "Scope Code"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "total_minor": {
+            "type": "integer",
+            "title": "Total Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope_code",
+          "count",
+          "total_minor"
+        ],
+        "title": "ScopeCount",
+        "description": "The pending parts that propose one scope."
       },
       "ScopeDraft": {
         "properties": {
@@ -12964,6 +14894,25 @@
         ],
         "title": "SkipBody",
         "description": "Rows the person set aside, and why."
+      },
+      "SkippedView": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "count"
+        ],
+        "title": "SkippedView",
+        "description": "How many rows were set aside. `status` is skipped."
       },
       "SplitPreview": {
         "properties": {
@@ -13472,6 +15421,32 @@
         "title": "StatusView",
         "description": "The answer of a probe."
       },
+      "StoredParsed": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ParsedView"
+          },
+          {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Json"
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "StoredProposal": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ProposalView"
+          },
+          {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Json"
+            },
+            "type": "object"
+          }
+        ]
+      },
       "SubcategoryDraft": {
         "properties": {
           "code": {
@@ -13675,6 +15650,48 @@
         "title": "SuggestionView",
         "description": "A rule that the confirmed lines or corrections of a merchant suggest."
       },
+      "SummaryView": {
+        "properties": {
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/PendingBatch"
+            },
+            "type": "array",
+            "title": "Batches"
+          },
+          "bands": {
+            "$ref": "#/components/schemas/Bands"
+          },
+          "refresh_pending": {
+            "type": "boolean",
+            "title": "Refresh Pending"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeCount"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthCount"
+            },
+            "type": "array",
+            "title": "Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batches",
+          "bands",
+          "refresh_pending",
+          "scopes",
+          "months"
+        ],
+        "title": "SummaryView",
+        "description": "The pending rows, counted by batch, scope, and month."
+      },
       "SyntheticTrace": {
         "properties": {
           "matched": {
@@ -13735,6 +15752,35 @@
         "title": "TagKind",
         "description": "Free-form tag grouping."
       },
+      "TagPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/moneta__schemas__reference__TagView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "TagPage",
+        "description": "One page of tags."
+      },
       "TagReport": {
         "properties": {
           "pending": {
@@ -13789,29 +15835,6 @@
         ],
         "title": "TagTotal",
         "description": "The spending under one tag, and its first and last value date."
-      },
-      "TagView": {
-        "properties": {
-          "type": {
-            "type": "string",
-            "const": "tag",
-            "title": "Type"
-          },
-          "tags": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Tags"
-          }
-        },
-        "type": "object",
-        "required": [
-          "type",
-          "tags"
-        ],
-        "title": "TagView",
-        "description": "An action that adds tags and decides nothing else."
       },
       "TemplateBody": {
         "properties": {
@@ -14493,6 +16516,40 @@
         "title": "UpdatedView",
         "description": "How many rows a change of several rows reached."
       },
+      "UploadedView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "possible_duplicates": {
+            "type": "integer",
+            "title": "Possible Duplicates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "pending",
+          "skipped",
+          "possible_duplicates"
+        ],
+        "title": "UploadedView",
+        "description": "The batch that an upload staged. `status` is open."
+      },
       "UserPage": {
         "properties": {
           "items": {
@@ -14627,6 +16684,25 @@
         "title": "Window",
         "description": "The registered lines a preview may consider."
       },
+      "WrittenView": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "written": {
+            "type": "integer",
+            "title": "Written"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "written"
+        ],
+        "title": "WrittenView",
+        "description": "Nothing was queued: the preview was applied before, or no line was accepted."
+      },
       "YearTotal": {
         "properties": {
           "year": {
@@ -14682,6 +16758,53 @@
         ],
         "title": "UserView",
         "description": "The signed-in user, without a password hash."
+      },
+      "moneta__schemas__reference__TagView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "title": "TagView",
+        "description": "A free-form tag. `kind` is trip, event, project, or other."
+      },
+      "moneta__schemas__rules__TagView": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "tag",
+            "title": "Type"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "tags"
+        ],
+        "title": "TagView",
+        "description": "An action that adds tags and decides nothing else."
       },
       "moneta__schemas__users__UserView": {
         "properties": {

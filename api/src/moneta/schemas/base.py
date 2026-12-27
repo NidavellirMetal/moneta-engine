@@ -29,3 +29,7 @@ class StatusView(View):
     """The answer of a probe."""
 
     status: str
+
+
+# Any JSON value, for a stored document whose keys the API does not fix.
+type Json = str | int | float | bool | None | list[Json] | dict[str, Json]
