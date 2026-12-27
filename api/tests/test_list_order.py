@@ -14,7 +14,7 @@ from auth_support import database
 from json_support import document, documents
 from ledger_support import call, code_of
 from list_support import cash_account, entry, every_page, fetched, ledger, staged
-from moneta.cursors import Cursors
+from moneta.cursors import BadCursor, Cursors
 from moneta.ledger.query import list_txns
 from moneta.rules import scan_rows
 
@@ -69,6 +69,14 @@ def test_paging_while_lines_arrive_never_repeats_and_never_skips(
             cursor = cursors.write(mark)
         assert len(seen) == len(set(seen))
         assert set(old) <= set(seen)
+
+
+def test_a_signed_body_of_another_shape_is_refused() -> None:
+    """A cursor an older release signed with other fields is not read."""
+    cursors = Cursors.of("s" * 32, "transactions", None)
+    body = base64.urlsafe_b64encode(b'{"old": 1}').decode().rstrip("=")
+    with pytest.raises(BadCursor):
+        cursors.read(f"{body}.{cursors._signature(body)}")
 
 
 def test_the_inbox_is_newest_first_and_rows_without_a_date_come_first(
@@ -130,26 +138,30 @@ def test_a_rule_test_reads_the_newest_lines_and_pages_them(
             rows, truncated = scan_rows.load_rows(db, None, [UUID(account_id)])
             assert truncated
             assert [str(row.value_date) for row in rows] == sorted(days, reverse=True)[:3]
-        body: dict[str, object] = {
-            "match": {"all": [{"field": "description", "op": "contains", "value": "compra"}]},
-            "action": {"type": "classify", "category_code": "varias", "scope_code": "joint"},
-            "period": "all",
-            "account_ids": [account_id],
-            "limit": 2,
-        }
-        status, text = call(client, "POST", "/api/v1/rules:test", body)
-        assert status == 200, text
-        first = document(text)
-        status, text = call(
-            client, "POST", "/api/v1/rules:test", body | {"cursor": first["next_cursor"]}
-        )
-        second = document(text)
-        ids = [item["id"] for page in (first, second) for item in _sample(page)]
-        assert ids == [made[day] for day in ("2024-03-04", "2024-03-03", "2024-03-02")]
-        assert second["next_cursor"] is None
-        changed = body | {"period": "24m", "cursor": first["next_cursor"]}
-        status, text = call(client, "POST", "/api/v1/rules:test", changed)
-        assert (status, code_of(text)) == (422, "invalid_cursor")
+        _assert_paged(client, account_id, made)
+
+
+def _assert_paged(client: TestClient, account_id: str, made: dict[str, str]) -> None:
+    """The sample pages newest first under the cap, and its cursor belongs to one draft."""
+    body: dict[str, object] = {
+        "match": {"all": [{"field": "description", "op": "contains", "value": "compra"}]},
+        "action": {"type": "classify", "category_code": "varias", "scope_code": "joint"},
+        "period": "all",
+        "account_ids": [account_id],
+        "limit": 2,
+    }
+    status, text = call(client, "POST", "/api/v1/rules:test", body)
+    assert status == 200, text
+    first = document(text)
+    cursor = first["next_cursor"]
+    _status, text = call(client, "POST", "/api/v1/rules:test", body | {"cursor": cursor})
+    second = document(text)
+    ids = [item["id"] for page in (first, second) for item in _sample(page)]
+    assert ids == [made[day] for day in sorted(made, reverse=True)[:3]]
+    assert second["next_cursor"] is None
+    changed = body | {"period": "24m", "cursor": cursor}
+    status, text = call(client, "POST", "/api/v1/rules:test", changed)
+    assert (status, code_of(text)) == (422, "invalid_cursor")
 
 
 def _sample(page: dict[str, object]) -> list[dict[str, object]]:

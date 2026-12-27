@@ -8,11 +8,17 @@ from moneta.staging.review import RowFilter, RowFlags, RowQuery, list_rows
 
 def test_the_inbox_of_every_status_reads_its_index() -> None:
     """With scans and sorts switched off, only an index in list order can serve the page."""
-    seen: list[tuple[str, object]] = []
+    seen: list[tuple[str, dict[str, object]]] = []
 
-    def keep(*args: object) -> None:
+    def keep(
+        _conn: object,
+        _cursor: object,
+        statement: str,
+        parameters: dict[str, object],
+        *_rest: object,
+    ) -> None:
         """Remember the statement the list sends."""
-        seen.append((str(args[2]), args[3]))
+        seen.append((statement, parameters))
 
     chosen = RowFilter(RowQuery(None, (), None), RowFlags(None, (), None, None, None))
     with database() as db:
