@@ -95,7 +95,8 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - A writer of a registered line takes `locks.lock_txns` first. `runs/perform.py` and `runs/revert.py` do not yet.
 - Staging loads in sets and inserts in bulk; `test_pipeline_statements.py` fails when the statement count grows with the file. 5,000 synthetic lines took 2 to 6 s on the development host. The built image was not measured (it took 64 s before).
 - Proposals are built only by `moneta/pipeline/`: `build_input`, then `document.draft`. A preview (`runs/score.py`) does not use it yet.
-- The heads use `lbfgs`. `saga` does not converge when a category is rare, and `class_weight="balanced"` makes such a line heavy. Test a solver change on a ledger with rare categories. Raise `_CODE` in `jobs/retrain.py` when the fit changes, so that every ledger is fitted again.
+- The heads use `newton-cg` and at most 6,000 description fragments. Measured on 9,500 lines and 197 classes: 36 s and 640 MB. `saga` does not converge (28 minutes), and `lbfgs` needs 1.7 GB, above the 1 GB of the worker. A small balanced ledger hides both, so test a solver change on a ledger with rare categories. Raise `_CODE` in `jobs/retrain.py` when the fit changes.
+- The image sets `OMP_NUM_THREADS` and `OPENBLAS_NUM_THREADS` to 2. Without them a fit in a limited container took up to 75 times as long.
 - `MemoryModel.trusted` is false when the holdout misses the precision target. `decide` then keeps the proposal under the threshold.
 - Only the worker holds a fitted model (`jobs/memory.held`). A route must not score: `:reclassify` queues, and explain reads `import_row.explanation`. A test runs the queued refresh with `refresh_support.refreshed()`.
 - `pipeline/candidates.py:_hosts` still keeps the newest 200 purchases over all fee days of a file, so a file of several years may miss the purchase of an early fee.
