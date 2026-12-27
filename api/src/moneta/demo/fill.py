@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session as DbSession
 
 from moneta.commands import UNEXPECTED, Refused
-from moneta.demo.habits import CARD, HOUSE, NEW, OWN, Habit
+from moneta.demo.habits import CARD, HOUSE, NEW, OWN, Habit, Label
 from moneta.demo.household import Household, settle_in
 from moneta.demo.months import Month, bank, card, card_debit, due, months_before
 from moneta.ledger.bodies import ManualEntry
@@ -127,17 +127,17 @@ def _parts(habit: Habit, amount: int, child: UUID) -> list[AllocationDraft]:
     Returns:
         The parts.
     """
-    shares = [(habit.scope, amount)]
-    if habit.half is not None:
+    shares = [(habit.label.scope, amount)]
+    if habit.label.half is not None:
         other = int(amount / 2)
-        shares = [(habit.scope, amount - other), (habit.half, other)]
+        shares = [(habit.label.scope, amount - other), (habit.label.half, other)]
     return [
         AllocationDraft(
             scope_code=scope,
-            category_code=habit.category,
+            category_code=habit.label.category,
             amount_minor=part,
-            beneficiary_id=child if habit.child else None,
-            tags=[habit.tag] if habit.tag else [],
+            beneficiary_id=child if habit.label.child else None,
+            tags=[habit.label.tag] if habit.label.tag else [],
             source=AllocationSource.MANUAL,
         )
         for scope, part in shares
@@ -172,7 +172,7 @@ def _attest(db: DbSession, lines: list[list[AllocationDraft]]) -> Attestation:
 def _cash(db: DbSession, household: Household, month: Month, actor: Actor) -> None:
     """Register one purchase in cash."""
     day = month.first.replace(day=25)
-    habit = Habit(25, "FEIRA SEMANAL", -1500 - 10 * month.index, 0, "joint", "alimentacao")
+    habit = Habit(25, "FEIRA SEMANAL", -1500 - 10 * month.index, 0, Label("joint", "alimentacao"))
     body = ManualEntry(
         account_id=household.cash.id,
         booking_date=day,

@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from moneta.demo.habits import DEBIT, Habit
+from moneta.demo.habits import DEBIT, Habit, Label
 from moneta_contracts.statements import CardStatementTotals, ParsedLine, ParsedStatement
 
 _DUE = 5
@@ -96,7 +96,7 @@ def card_debit(habits: Sequence[Habit], month: Month) -> Habit:
         The line for the bank export of the next month.
     """
     total = sum(line.amount_minor for line in _lines(habits, month))
-    return Habit(_DUE, DEBIT, total, 0, "joint", "cartao_credito")
+    return Habit(_DUE, DEBIT, total, 0, Label("joint", "cartao_credito"))
 
 
 def _lines(habits: Sequence[Habit], month: Month) -> list[ParsedLine]:
