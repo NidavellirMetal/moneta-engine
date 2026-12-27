@@ -156,6 +156,7 @@ _WORDINGS: dict[tuple[str, ErrorCode], str] = {
     ("job", ErrorCode.CONFLICT): "The request was refused.",
     ("preview", ErrorCode.CONFLICT): "The preview could not be saved.",
     ("rule", ErrorCode.CONFLICT): "That name is already in use.",
+    ("statement", ErrorCode.CONFLICT): "That debit already pays another statement.",
     ("suggestion", ErrorCode.CONFLICT): "That suggestion is not open.",
     ("suggestion", ErrorCode.RULE_INVALID): "The document is invalid.",
     ("suggestion", ErrorCode.RULE_REFERENCE_INVALID): "The document names an unknown code.",

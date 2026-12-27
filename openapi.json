@@ -3498,6 +3498,109 @@
         }
       }
     },
+    "/api/v1/statements/{statement_id}/settlement": {
+      "put": {
+        "summary": "Put Debit",
+        "description": "Set the debit of a statement. It replaces the one that is set.\n\nReturns:\n    The statement, or a problem response.",
+        "operationId": "put_debit_api_v1_statements__statement_id__settlement_put",
+        "parameters": [
+          {
+            "name": "statement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Statement Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DebitBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Debit",
+        "description": "Remove the debit of a statement.\n\nReturns:\n    Nothing, or a problem response.",
+        "operationId": "delete_debit_api_v1_statements__statement_id__settlement_delete",
+        "parameters": [
+          {
+            "name": "statement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Statement Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "The request was refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem, named by its `code`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/split-templates": {
       "get": {
         "summary": "List Templates",
@@ -6736,6 +6839,22 @@
         ],
         "title": "ConfirmItem",
         "description": "One selected row and the hash the person was shown."
+      },
+      "DebitBody": {
+        "properties": {
+          "txn_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Txn Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "txn_id"
+        ],
+        "title": "DebitBody",
+        "description": "The bank line a person says pays the statement."
       },
       "DebitView": {
         "properties": {
