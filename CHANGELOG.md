@@ -15,9 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `legacy-check WORKBOOK` counts what a legacy workbook holds and compares its monthly columns with what the rows add up to. It needs no database and prints no description or amount.
 - `migrate-legacy` takes `--child CATEGORY` for each child's category, and `--show-names`.
 - `compose.yaml` starts the database, one upgrade run, the API, and the worker. `scripts/smoke-compose.sh` runs every command against a built image.
+- The joint report lists every active category in the order of the taxonomy, what the partner brought in and owes for each period, and the settlement of the two adults. A year has the fixed and discretionary rates against the reference income.
+- The member report lists the categories the adult spent alone and the investments. A year has the fixed, discretionary, and investment rates.
 
 ### Fixed
 
+- The member report applied the joint share of the last day to every month. Each month now uses the share in force at its end, as the settlement does.
 - The rule test read the lines in random order, so past 50 000 lines it could leave out recent ones. It reads the newest first.
 - Two uploads at the same time could leave the same line pending twice, or answer 500 for two copies of one file.
 - A file name with accented letters or a semicolon was stored damaged.

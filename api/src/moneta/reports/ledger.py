@@ -6,9 +6,9 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
-from moneta.models import Allocation, Category, ImportRow, Scope, ScopeShare, Txn
+from moneta.models import Allocation, Category, ImportRow, Scope, Txn
 from moneta.reading import day_of
-from moneta.reports.columns import Slice, month_of
+from moneta.reports.columns import Column, Slice, month_of
 from moneta.reports.kinds import classify
 
 _WIDTH = 8
@@ -71,29 +71,6 @@ def personal_code(db: DbSession, member_id: object) -> str | None:
     return None
 
 
-def share_bp(db: DbSession, member_id: object, day: date) -> int:
-    """Return the member's joint share in force on `day`.
-
-    Returns:
-        Basis points, or zero when no share is stored.
-    """
-    stmt = (
-        select(ScopeShare.share_bp)
-        .join(Scope, Scope.id == ScopeShare.scope_id)
-        .where(
-            Scope.kind == "joint",
-            ScopeShare.member_id == member_id,
-            ScopeShare.valid_from <= day,
-        )
-        .order_by(ScopeShare.valid_from.desc())
-        .limit(1)
-    )
-    found = db.scalar(stmt)
-    if isinstance(found, int) and not isinstance(found, bool):
-        return found
-    return 0
-
-
 def category_labels(db: DbSession) -> dict[str, dict[str, str]]:
     """Return the bilingual label of each category code.
 
@@ -104,6 +81,21 @@ def category_labels(db: DbSession) -> dict[str, dict[str, str]]:
     for code, label in db.execute(select(Category.code, Category.label)):
         found[str(code)] = _strings(label)
     return found
+
+
+def expense_columns(db: DbSession) -> tuple[Column, ...]:
+    """Return every expense category, in the order the taxonomy lists them.
+
+    Returns:
+        The columns, archived ones included.
+    """
+    stmt = select(Category).where(Category.kind == "expense").order_by(Category.sort, Category.code)
+    return tuple(
+        Column(
+            row.code, _strings(row.label), row.budget_class, _legacy(row.legacy_name), row.active
+        )
+        for row in db.scalars(stmt)
+    )
 
 
 def _slice(row: tuple[object, ...]) -> Slice | None:

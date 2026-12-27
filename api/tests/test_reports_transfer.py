@@ -8,7 +8,7 @@ from sqlalchemy import Select, select
 
 from auth_support import csrf, database
 from moneta.models import HouseholdMember, Scope
-from moneta.reports.ledger import share_bp
+from moneta.reports.shares import in_force, shares_of
 from report_support import body, buy, kept, read
 
 _PATH = "/api/v1/reports/dashboard?month=2099-05"
@@ -68,7 +68,7 @@ def _share() -> int:
         ids = list(dict.fromkeys(db.scalars(_parties())))
         if len(ids) != 2:
             return 0
-        return share_bp(db, ids[1], date(2099, 5, 31))
+        return in_force(shares_of(db, ids[1]), date(2099, 5, 31))
 
 
 def _count() -> int:

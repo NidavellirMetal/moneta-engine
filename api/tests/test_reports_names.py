@@ -4,7 +4,8 @@ from datetime import date
 from uuid import uuid4
 
 from auth_support import database
-from moneta.reports.ledger import _legacy, _strings, personal_code, share_bp
+from moneta.reports.ledger import _legacy, _strings, personal_code
+from moneta.reports.shares import in_force, shares_of
 
 
 def test_only_old_expense_columns_are_legacy() -> None:
@@ -21,4 +22,4 @@ def test_an_unknown_member_has_no_share() -> None:
     """A member id that is not stored has no scope and no share."""
     with database() as db:
         assert personal_code(db, uuid4()) is None
-        assert share_bp(db, uuid4(), date(2099, 3, 31)) == 0
+        assert in_force(shares_of(db, uuid4()), date(2099, 3, 31)) == 0

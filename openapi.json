@@ -5236,7 +5236,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/JointReport"
+                }
               }
             }
           },
@@ -5334,7 +5336,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MemberReport"
+                }
               }
             }
           },
@@ -6421,6 +6425,33 @@
         "title": "BulkUpdate",
         "description": "Labels applied to every part of each selected line. Amounts stay put."
       },
+      "CategoryAmount": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Label"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "amount_minor"
+        ],
+        "title": "CategoryAmount",
+        "description": "Spending in one category. A positive amount is money spent."
+      },
       "CategoryDraft": {
         "properties": {
           "code": {
@@ -6820,6 +6851,110 @@
         "title": "ImportBody",
         "description": "How to read a document. Apply commits every accepted row or none."
       },
+      "JointPeriod": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryAmount"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "total_minor": {
+            "type": "integer",
+            "title": "Total Minor"
+          },
+          "partner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartnerFigures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fixed_rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Rate Bp"
+          },
+          "discretionary_rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discretionary Rate Bp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "categories",
+          "total_minor",
+          "partner",
+          "fixed_rate_bp",
+          "discretionary_rate_bp"
+        ],
+        "title": "JointPeriod",
+        "description": "Joint spending of a month, a semester, or a year.\n\n`partner` is null when no two adults settle. A rate is in basis points of the reference income\nof a year, and null in a shorter group or without a reference income."
+      },
+      "JointReport": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "pending": {
+            "$ref": "#/components/schemas/PendingView"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/JointPeriod"
+            },
+            "type": "array",
+            "title": "Periods"
+          },
+          "settlement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettlementView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "group",
+          "pending",
+          "periods",
+          "settlement"
+        ],
+        "title": "JointReport",
+        "description": "The joint report. `settlement` is null when no two adults settle."
+      },
       "LegacyDraft": {
         "properties": {
           "legacy_category": {
@@ -7190,6 +7325,125 @@
         "title": "MemberPatch",
         "description": "Fields a member edit may change."
       },
+      "MemberPeriod": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "received_minor": {
+            "type": "integer",
+            "title": "Received Minor"
+          },
+          "invested_minor": {
+            "type": "integer",
+            "title": "Invested Minor"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryAmount"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "own_minor": {
+            "type": "integer",
+            "title": "Own Minor"
+          },
+          "share_minor": {
+            "type": "integer",
+            "title": "Share Minor"
+          },
+          "expenses_minor": {
+            "type": "integer",
+            "title": "Expenses Minor"
+          },
+          "difference_minor": {
+            "type": "integer",
+            "title": "Difference Minor"
+          },
+          "fixed_rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Rate Bp"
+          },
+          "discretionary_rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discretionary Rate Bp"
+          },
+          "investment_rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Investment Rate Bp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "received_minor",
+          "invested_minor",
+          "categories",
+          "own_minor",
+          "share_minor",
+          "expenses_minor",
+          "difference_minor",
+          "fixed_rate_bp",
+          "discretionary_rate_bp",
+          "investment_rate_bp"
+        ],
+        "title": "MemberPeriod",
+        "description": "One adult's month, semester, or year.\n\n`categories` and `own_minor` are what the adult spent alone, `share_minor` the part of the\njoint spending, and `expenses_minor` both, as a negative amount. A rate is in basis points of\nwhat the adult received in a year, and null in a shorter group or when nothing was received."
+      },
+      "MemberReport": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "pending": {
+            "$ref": "#/components/schemas/PendingView"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/MemberPeriod"
+            },
+            "type": "array",
+            "title": "Periods"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "group",
+          "pending",
+          "periods"
+        ],
+        "title": "MemberReport",
+        "description": "The report of one adult."
+      },
       "MemberView": {
         "properties": {
           "id": {
@@ -7263,6 +7517,64 @@
         "title": "NoteEdit",
         "description": "The only field of a registered line a person may rewrite."
       },
+      "PartnerFigures": {
+        "properties": {
+          "received_minor": {
+            "type": "integer",
+            "title": "Received Minor"
+          },
+          "transferred_minor": {
+            "type": "integer",
+            "title": "Transferred Minor"
+          },
+          "expenses_minor": {
+            "type": "integer",
+            "title": "Expenses Minor"
+          },
+          "contribution_minor": {
+            "type": "integer",
+            "title": "Contribution Minor"
+          },
+          "share_minor": {
+            "type": "integer",
+            "title": "Share Minor"
+          },
+          "difference_minor": {
+            "type": "integer",
+            "title": "Difference Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "received_minor",
+          "transferred_minor",
+          "expenses_minor",
+          "contribution_minor",
+          "share_minor",
+          "difference_minor"
+        ],
+        "title": "PartnerFigures",
+        "description": "What the partner brought in, and the partner's part of the joint spending.\n\n`expenses_minor` is negative. The contribution adds the first three figures, and the\ndifference is the contribution less the share."
+      },
+      "PartyView": {
+        "properties": {
+          "member_id": {
+            "type": "string",
+            "title": "Member Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "member_id",
+          "display_name"
+        ],
+        "title": "PartyView",
+        "description": "An adult who settles the joint spending."
+      },
       "PasswordBody": {
         "properties": {
           "current_password": {
@@ -7285,6 +7597,25 @@
         ],
         "title": "PasswordBody",
         "description": "A password change. The new password must differ from the current one."
+      },
+      "PendingView": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "total_minor": {
+            "type": "integer",
+            "title": "Total Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "total_minor"
+        ],
+        "title": "PendingView",
+        "description": "Rows of the period that wait for a person. They are not in the totals."
       },
       "PercentPart": {
         "properties": {
@@ -8280,6 +8611,28 @@
         ],
         "title": "ScopeView",
         "description": "A scope. `label` maps a locale to its text."
+      },
+      "SettlementView": {
+        "properties": {
+          "payer": {
+            "$ref": "#/components/schemas/PartyView"
+          },
+          "partner": {
+            "$ref": "#/components/schemas/PartyView"
+          },
+          "transfer_minor": {
+            "type": "integer",
+            "title": "Transfer Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "payer",
+          "partner",
+          "transfer_minor"
+        ],
+        "title": "SettlementView",
+        "description": "What the partner owes the payer at the end of the period, since the first line.\n\nA negative figure means that the payer owes the partner."
       },
       "ShareDraft": {
         "properties": {

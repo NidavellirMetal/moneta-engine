@@ -29,8 +29,6 @@ _UNTYPED = frozenset({
     "GET /api/v1/reports/cash",
     "GET /api/v1/reports/cashback",
     "GET /api/v1/reports/dashboard",
-    "GET /api/v1/reports/joint",
-    "GET /api/v1/reports/members/{member_id}",
     "GET /api/v1/reports/tags",
     "GET /api/v1/reports/trends",
     "GET /api/v1/rule-groups",
