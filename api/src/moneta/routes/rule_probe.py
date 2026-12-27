@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
 from moneta.errors import finish, problem, title_of
-from moneta.http import Clock, Opener, commit, require_user, send
+from moneta.http import Bound, Clock, Opener, commit, require_user, send
 from moneta.ledger.outcome import Outcome
 from moneta.rules.probe import prefill, test_draft, validate_draft
 from moneta.rules.probe_bodies import DraftBody, TestBody
@@ -30,10 +30,7 @@ def add_rule_probe_routes(app: FastAPI, settings: Settings, open_db: Opener, now
             Whether the draft is valid.
         """
         return _read(
-            request,
-            settings,
-            open_db,
-            now,
+            Bound(request, open_db, settings, now),
             lambda db: validate_draft(db, body.match, body.action),
             ValidView,
         )
@@ -46,10 +43,7 @@ def add_rule_probe_routes(app: FastAPI, settings: Settings, open_db: Opener, now
             The counts or the synthetic trace.
         """
         return _read(
-            request,
-            settings,
-            open_db,
-            now,
+            Bound(request, open_db, settings, now),
             lambda db: test_draft(db, body, now().date(), settings.session_secret),
             RuleTest,
         )
@@ -61,14 +55,13 @@ def add_rule_probe_routes(app: FastAPI, settings: Settings, open_db: Opener, now
         Returns:
             The match and action.
         """
-        return _read(request, settings, open_db, now, lambda db: prefill(db, item_id), DraftView)
+        return _read(
+            Bound(request, open_db, settings, now), lambda db: prefill(db, item_id), DraftView
+        )
 
 
 def _read(
-    request: Request,
-    settings: Settings,
-    open_db: Opener,
-    now: Clock,
+    bound: Bound,
     action: _Read,
     model: type[BaseModel],
 ) -> Response:
@@ -77,10 +70,10 @@ def _read(
     Returns:
         The JSON result, or a problem response.
     """
-    signed = require_user(request, open_db, settings, now)
+    signed = require_user(bound.request, bound.open_db, bound.settings, bound.now)
     if isinstance(signed, JSONResponse):
         return signed
-    with open_db() as db:
+    with bound.open_db() as db:
         return _sent(db, action(db), model)
 
 

@@ -55,7 +55,9 @@ def _add_reads(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) ->
             The proposed parts, or a problem response.
         """
         return _run(
-            request, settings, open_db, now, lambda db: preview_template(db, body), SplitPreview
+            Bound(request, open_db, settings, now),
+            lambda db: preview_template(db, body),
+            SplitPreview,
         )
 
 
@@ -70,7 +72,9 @@ def _add_writes(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -
             The template, or a problem response.
         """
         return _run(
-            request, settings, open_db, now, lambda db: create_template(db, body), TemplateView
+            Bound(request, open_db, settings, now),
+            lambda db: create_template(db, body),
+            TemplateView,
         )
 
     @app.patch("/api/v1/split-templates/{template_id}", response_model=TemplateView)
@@ -81,10 +85,7 @@ def _add_writes(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -
             The template, or a problem response.
         """
         return _run(
-            request,
-            settings,
-            open_db,
-            now,
+            Bound(request, open_db, settings, now),
             lambda db: update_template(db, template_id, body),
             TemplateView,
         )
@@ -105,19 +106,13 @@ def _add_writes(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -
             return signed
         actor = Actor(UUID(signed.id), now())
         return _run(
-            request,
-            settings,
-            open_db,
-            now,
+            Bound(request, open_db, settings, now),
             lambda db: delete_template(db, template_id, actor, disable=disable_rules),
         )
 
 
 def _run(
-    request: Request,
-    settings: Settings,
-    open_db: Opener,
-    now: Clock,
+    bound: Bound,
     action: _Action,
     model: type[BaseModel] | None = None,
 ) -> Response:
@@ -126,10 +121,10 @@ def _run(
     Returns:
         The JSON result, or a problem response.
     """
-    signed = require_user(request, open_db, settings, now)
+    signed = require_user(bound.request, bound.open_db, bound.settings, bound.now)
     if isinstance(signed, JSONResponse):
         return signed
-    with open_db() as db:
+    with bound.open_db() as db:
         outcome = action(db)
         return _done(db, outcome, model)
 
