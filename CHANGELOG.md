@@ -32,9 +32,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A ledger of about ten thousand lines never got a model. The fit took 28 minutes and the worker drops a job after 15. Another solver takes less than a minute, and the image no longer starts one thread for each processor of the host.
 - A model whose test lines miss the precision target of 0.97 could still mark a proposal as high confidence. Its proposals now stop at medium.
 - The model page showed that history answered no line. The share is now measured on the lines that the test period holds.
+- A rule run that was accepted could overwrite a line that a person changed while the write was still waiting. It leaves that line alone and reports it as `skipped_modified`.
+- A rule run, and its undo, dropped the tags, the notes, and the beneficiaries of a line. They stay.
+- A conversion fee follows its purchase when the purchase is edited, changed in bulk, or changed by a rule run, and a split purchase splits the fee. A fee that a person labelled apart stays as it is.
+- The preview of a rule changed lines that the rule does not match, and it put a line without a named scope in the joint scope. Only the rule decides now, and the line keeps its scope.
+- The preview of a rule with a split template changed nothing. A split inside one scope no longer counts as a scope change.
+- The list of scope changes of a preview could end before the last one.
+- A rule run that failed half way could not be undone.
 
 ### Changed
 
+- The preview of the whole ruleset runs the rules and the history, not the model, which only the worker holds.
 - `GET /api/v1/transactions` and `GET /api/v1/staging/rows` list the newest value date first; a staged row without one comes before the dated rows. Their cursors, and the cursor of `POST /api/v1/rules:test`, are opaque and tied to the filters: an older cursor, an edited one, or one of another request is `422 invalid_cursor`.
 - `migrate-legacy` prints how many names blocked a run, and the names only with `--show-names`.
 - The migration reads the database once and writes in batches, so a workbook of 11,000 rows is registered in seconds. Cash and card rows keep the scope and the label of their sheet.
