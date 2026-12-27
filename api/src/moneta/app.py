@@ -40,6 +40,7 @@ from moneta.routes.rule_probe import add_rule_probe_routes
 from moneta.routes.rules import add_rule_routes
 from moneta.routes.scopes import add_scope_routes
 from moneta.routes.staging import add_staging_routes
+from moneta.routes.statements import add_statement_routes
 from moneta.routes.taxonomy import add_taxonomy_routes
 from moneta.routes.templates import add_template_routes
 from moneta.routes.transactions import add_transaction_routes
@@ -147,6 +148,7 @@ def create_app(
     add_import_list_routes(app, settings, open_db, clock)
     add_staging_routes(app, settings, open_db, clock)
     add_transaction_routes(app, settings, open_db, clock)
+    add_statement_routes(app, settings, open_db, clock)
     add_template_routes(app, settings, open_db, clock)
     add_rule_routes(app, settings, open_db, clock)
     add_diagnostic_routes(app, settings, open_db, clock)

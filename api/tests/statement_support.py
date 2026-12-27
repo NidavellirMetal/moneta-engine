@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import date
 
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select, update
@@ -48,6 +49,29 @@ def forget_statements(account_id: str) -> None:
         db.execute(delete(CashbackEntry).where(CashbackEntry.program_id.in_(programmes)))
         db.execute(delete(CashbackProgram).where(CashbackProgram.account_id == account_id))
         db.commit()
+
+
+def earlier_statement(account_id: str) -> str:
+    """Store a statement of the month before. The synthetic file always prints the same month.
+
+    Returns:
+        Its id.
+    """
+    with session() as db:
+        found = Statement(
+            account_id=account_id,
+            period_start=date(2023, 12, 5),
+            period_end=date(2024, 1, 4),
+            statement_date=date(2024, 1, 5),
+            previous_balance_minor=0,
+            purchases_minor=-100,
+            payments_minor=0,
+            new_balance_minor=100,
+            amount_debited_minor=100,
+        )
+        db.add(found)
+        db.commit()
+        return str(found.id)
 
 
 def card_file(*rows: tuple[str, str, str, str, str]) -> bytes:
