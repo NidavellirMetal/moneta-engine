@@ -26,6 +26,7 @@ from moneta.http import send
 from moneta.middleware import BodyLimit, SecurityHeaders, Unhandled
 from moneta.models import AppUser
 from moneta.routes.accounts import add_account_routes
+from moneta.routes.cashback import add_cashback_routes
 from moneta.routes.diagnostics import add_diagnostic_routes
 from moneta.routes.explain import add_explain_routes
 from moneta.routes.import_list import add_import_list_routes
@@ -149,6 +150,7 @@ def create_app(
     add_staging_routes(app, settings, open_db, clock)
     add_transaction_routes(app, settings, open_db, clock)
     add_statement_routes(app, settings, open_db, clock)
+    add_cashback_routes(app, settings, open_db, clock)
     add_template_routes(app, settings, open_db, clock)
     add_rule_routes(app, settings, open_db, clock)
     add_diagnostic_routes(app, settings, open_db, clock)
