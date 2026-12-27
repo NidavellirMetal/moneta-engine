@@ -32,6 +32,7 @@ from moneta.staging.ledger import (
     _txn,
     close_batches,
 )
+from moneta.staging.links import write_links
 from moneta_contracts.api import (
     AllocationDraft,
     Attestation,
@@ -102,6 +103,7 @@ def _register(db: DbSession, rows: list[ImportRow], actor: _Actor) -> Verdict:
     batch_ids = {row.batch_id for row in rows}
     if not accepted(db, batch_ids):
         return _plain(409, "account_mismatch")
+    write_links(db, rows)
     close_batches(db, batch_ids, actor.now)
     after_confirm(db, actor.now, len(written), batch_ids)
     return Verdict(200, None, {"status": "confirmed", "txn_ids": written})
