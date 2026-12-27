@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- An import, in the history and on its own, holds its `balance` check, the confidence `bands` of its pending rows, and `refresh_pending`. `GET /api/v1/staging/summary` holds the bands and the waiting refresh, for each batch and over all.
 - `POST /api/v1/imports` takes `profile_id`, a saved `generic_csv` profile, to read a CSV with other columns. An unknown profile is `404 not_found`, and a file it does not fit is `422 profile_mismatch`.
 - A row of `GET /api/v1/transactions` holds its description, its parts, whether it is linked, and who confirmed it. A part names its beneficiary. The list states the `count` and `total_minor` of everything the filters match.
 - `POST /api/v1/transactions:bulk-update` takes `add_tags`, which keeps the tags a part already has. It is refused together with `tags`.
@@ -19,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The running-balance check of a file that lists the newest line first flagged every line.
 - Past 50 000 lines the rule diagnostics and suggestions read the oldest lines and left out recent ones. They read the newest.
 - The rule test read the lines in random order, so past 50 000 lines it could leave out recent ones. It reads the newest first.
 - Two uploads at the same time could leave the same line pending twice, or answer 500 for two copies of one file.

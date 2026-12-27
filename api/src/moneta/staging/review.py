@@ -10,6 +10,7 @@ from sqlalchemy.sql.elements import TextClause
 
 from moneta.cursors import Mark
 from moneta.models import ImportBatch, ImportRow
+from moneta.staging.progress import summarised
 from moneta_contracts.api import AllocationDraft
 
 _LIKE = str.maketrans({"\\": "\\\\", "%": "\\%", "_": "\\_"})
@@ -78,8 +79,7 @@ def summary(db: DbSession) -> dict[str, object]:
         _add(months, month, _amount(row))
         for scope_code, part_total in _scope_totals(row).items():
             _add(scopes, scope_code, part_total)
-    return {
-        "batches": _rows(batches, "batch_id"),
+    return summarised(db, _rows(batches, "batch_id")) | {
         "scopes": _rows(scopes, "scope_code"),
         "months": _rows(months, "month"),
     }
