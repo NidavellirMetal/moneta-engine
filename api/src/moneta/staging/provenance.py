@@ -75,6 +75,29 @@ def _guess_of(detail: Explanation) -> dict[str, object]:
     return found
 
 
+def shown_explanation(row: ImportRow, names: dict[str, str]) -> dict[str, object] | None:
+    """Return the stored explanation as the inbox shows it.
+
+    The rule that decided is named, and a row a person edited leads with that.
+
+    Args:
+        row: The staged row.
+        names: Rule names by id.
+
+    Returns:
+        The explanation, or None when none was stored.
+    """
+    if not row.explanation:
+        return None
+    shown = dict(row.explanation)
+    rule_id = _text(shown.get("rule_id"))
+    if rule_id is not None:
+        shown["rule_name"] = names.get(rule_id)
+    if row.edited:
+        shown["step"] = "manual"
+    return shown
+
+
 def provenance_of(row: ImportRow) -> Provenance:
     """Read what a confirmation copies to the allocations.
 

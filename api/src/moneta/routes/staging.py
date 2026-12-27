@@ -17,7 +17,7 @@ from moneta.staging.bodies import BulkConfirm, ConfirmBody, ProposalEdit, SkipBo
 from moneta.staging.confirm import confirm_many, confirm_one
 from moneta.staging.inbox import edit_row, reopen_row, skip_rows
 from moneta.staging.ledger import Verdict
-from moneta.staging.review import RowFilter, RowFlags, RowQuery, list_rows, row_view, summary
+from moneta.staging.review import RowFilter, RowFlags, RowQuery, list_rows, row_views, summary
 from moneta_contracts.api import Problem
 from moneta_contracts.errors import FieldError
 
@@ -116,8 +116,9 @@ def _add_read(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> 
         bounded = page_size(page.limit)
         with open_db() as db:
             rows, nxt = list_rows(db, chosen, after, bounded)
+            items = row_views(db, rows)
         cursor = None if nxt is None else cursors.write(nxt)
-        body = {"items": [row_view(row) for row in rows], "next_cursor": cursor}
+        body = {"items": items, "next_cursor": cursor}
         return finish(JSONResponse(body))
 
     @app.get("/api/v1/staging/summary")
