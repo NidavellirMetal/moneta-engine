@@ -21,6 +21,7 @@ _MODULES = {
     "worker": "worker",
     "db": "database",
     "user": "users",
+    "seed-demo": "seed_demo",
     "migrate-legacy": "legacy",
     "parity-report": "parity",
     "legacy-check": "legacy_check",
@@ -30,6 +31,7 @@ _USAGE = """usage: moneta COMMAND
   worker [--check]
   db upgrade|check
   user create|disable|reset-password USERNAME
+  seed-demo --synthetic USERNAME
   migrate-legacy WORKBOOK [--apply --user NAME] [--cutoff DATE] [--member LABEL=NAME]
                  [--child CATEGORY] [--show-names]
   legacy-check WORKBOOK
