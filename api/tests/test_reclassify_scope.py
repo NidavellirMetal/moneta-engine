@@ -58,8 +58,8 @@ def _fee(client: TestClient, cash_id: str) -> None:
     linked, text = call(
         client,
         "POST",
-        f"/api/v1/transactions/{parent}/links",
-        {"to_txn_id": fee, "link_type": "fx_fee"},
+        f"/api/v1/transactions/{fee}/links",
+        {"to_txn_id": parent, "link_type": "fx_fee"},
     )
     assert linked == 201, text
     code, _category_id = _category(client)

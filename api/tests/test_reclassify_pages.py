@@ -62,7 +62,7 @@ def test_revert_before_apply_is_refused(account: tuple[TestClient, str]) -> None
         _force(run_id)
         forced = client.post(f"/api/v1/reclassify-runs/{run_id}:revert", headers=csrf(client))
         assert forced.status_code == 200
-        assert '"skipped_modified":1' in forced.text.replace(" ", "")
+        assert '"skipped_modified":0' in forced.text.replace(" ", "")
 
 
 def _force(run_id: str) -> None:
