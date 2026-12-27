@@ -472,7 +472,7 @@ milestones:
             guardrail_refs:
               - APP-SHEET-001
       - id: ME-009
-        status: open
+        status: done
         title: Operate the ledger from the published image
         overview:
           problem: >-
@@ -532,7 +532,7 @@ milestones:
               - APP-PIPE-001
               - APP-PIPE-002
           - id: ME-009-T4
-            status: open
+            status: done
             title: Fill a database with synthetic lines for a demonstration
             instructions:
               files:
@@ -543,7 +543,7 @@ milestones:
             guardrail_refs:
               - DOCKER-RUN-004
       - id: ME-010
-        status: open
+        status: done
         title: Use the whole classification pipeline on import
         overview:
           problem: >-

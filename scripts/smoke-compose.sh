@@ -178,6 +178,19 @@ expect 0 'scopes 1' book migrate-legacy /data/book.xlsx
 expect 0 'registered 2' book migrate-legacy /data/book.xlsx --apply --user ada
 expect 4 unknown_user book migrate-legacy /data/book.xlsx --apply --user ghost
 
+echo "==> a demonstration in a database of its own"
+dc exec -T db createdb --username moneta demo
+demo() {
+	printf '%s\n' "${FIRST}" | dc run --rm -T --no-deps \
+		--env "DATABASE_URL=postgresql+psycopg://moneta:${MONETA_DB_PASSWORD}@db:5432/demo" api "$@"
+}
+expect 6 migrations_pending demo seed-demo --synthetic demo
+expect 0 at_head demo db upgrade
+expect 2 'takes --synthetic' demo seed-demo demo
+expect 0 registered demo seed-demo --synthetic demo
+expect 4 database_not_empty demo seed-demo --synthetic demo
+expect 4 database_not_empty with_password "${FIRST}" seed-demo --synthetic demo
+
 echo "==> clean stop and a second start"
 worker="$(dc ps --quiet worker)"
 dc stop worker api

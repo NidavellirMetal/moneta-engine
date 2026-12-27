@@ -18,8 +18,8 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | ME-001 to ME-006 | Released in 0.1.0. ME-006 (size deviation) ended with ME-007 |
 | ME-007, ME-OPS-001, PYDEVOPS-001 | Pins, workflows, and the Wolfi image: on `main` after the foundation pull request |
 | ME-008 | Done. The HTTP edge, sign-in, uploads, and the CSV export |
-| ME-009 | Open. `compose.yaml`, its smoke test, and every command but `seed-demo` are in. The 0.1.0 image runs only `serve` |
-| ME-010 | Open. T1 to T7 are done. Import, refresh, and the preview use every step they should |
+| ME-009 | Done. `compose.yaml`, its smoke test, and every command are in. The 0.1.0 image runs only `serve` |
+| ME-010 | Done. Import, refresh, and the preview use every step they should |
 | ME-011 | Open. One error table and the typed base are in, with sign-in, probes, members, scopes, accounts, categories, reports, their settings, transactions, rules, and templates typed. A suggestion is accepted by saving a rule with its `suggestion_id`; `:accept` only drafts it. The routes of ME-011-T3 are done; a beneficiary is a household member, so `GET /members` is its list. Transactions, the inbox, and the rule test are newest first with a signed cursor; the other lists still page by id |
 
 ## Commands
@@ -118,7 +118,7 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 
 ## Suggested next work
 
-ME-009, ME-010, then ME-011. Release 0.2.0 after them, because the web client pins the published contract.
+ME-011. Release 0.2.0 after it, because the web client pins the published contract.
 
 ## Auth notes
 
