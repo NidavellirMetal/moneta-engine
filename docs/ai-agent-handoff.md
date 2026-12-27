@@ -19,7 +19,7 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | ME-007, ME-OPS-001, PYDEVOPS-001 | Pins, workflows, and the Wolfi image: on `main` after the foundation pull request |
 | ME-008 | Done. The HTTP edge, sign-in, uploads, and the CSV export |
 | ME-009 | Open. `compose.yaml`, its smoke test, and every command but `seed-demo` are in. The 0.1.0 image runs only `serve` |
-| ME-010 | Open. T2 and T4 are done. Import and refresh use every step. The preview still builds its own input (T1), and T3, T5, T6, T7 are not done |
+| ME-010 | Open. T2 and T4 are done. Import and refresh use every step. Confirm writes statements' settlement, cashback, and links (T5, first half); the statement and cashback routes and `recompute_links` are not done. The preview still builds its own input (T1), and T3, T6, T7 are not done |
 | ME-011 | Open. One error table and the typed base are in, with sign-in, probes, members, scopes, and accounts typed. Lists are ordered by a random id |
 
 ## Commands
@@ -73,7 +73,7 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - `migrate-legacy` without `--apply` writes the label map and scopes and does not register a line. `--apply --user` registers bank, cash, card, cashback, and adjustment rows and stages later bank, cash, and card rows. A missing user does not open the file. A second run skips a line it already stored. A card line with no free bank settlement is counted as unlinked and still registered. Confirming an import whose proposal came from staged overlap claims those rows with `claimed_txn_id`; a revert frees them. A refresh keeps that proposal. A child category needs `--child`, because the seed leaves both child categories without a legacy name.
 - Inbox `reclassify_staging` refreshes pending unedited proposals. A reclassify run is a separate preview of already registered lines. Apply writes those lines 500 at a time and commits each part; it does not register an imported line. Revert leaves a line that was edited after the apply. A linked fee follows its parent; the fee line itself is not rewritten by the preview. Previews older than 180 days are deleted by the nightly work. There is no `applied_by` column: the applying user is the audit row. A ruleset change queues one `lint_rules` job and postpones it 30 seconds; a manual or nightly payload includes `reason` and is left alone. `suggest_rules` runs at 03:00 UTC and when a batch becomes done. Accepting a suggestion does not save a rule. Dismiss without `snooze_days` is permanent, and a snooze stays `open`. Import appends a new rule and sets `origin` to `imported`. Apply with any error writes nothing. Alias recompute does not set `updated_at`. Repeated corrections do not create suggestions. None of this registers an imported line.
 - An upload is staged, not registered. The file bytes are not stored. A reverted batch keeps its row, and the same file can be imported again. A possible duplicate is a field inside the proposal document, not a new column. `GET /api/v1/imports` pages newest first and can be limited to one account. `GET /api/v1/imports/{id}` reads that batch. A bad cursor is `422 invalid_cursor`. A missing batch is `404`. The stored file name is the uploaded name; the header line is not part of it.
-- Confirm registers a line only when the proposal hash matches. A confirmation group is every pending row with the same `group_id`. The upload leaves `group_id` empty. A withdrawal confirm needs a cash account. A card-settlement link is not written by this route.
+- Confirm registers a line only when the proposal hash matches. A confirmation group is every pending row with the same `group_id`. The upload leaves `group_id` empty. A withdrawal confirm needs a cash account. A card settlement writes no `txn_link`: it sets `statement.settlement_txn_id` (`staging/settle.py`).
 - A note, allocation, bulk label, or link edit must set `updated_at`. The column default runs on insert only. Manual entry is cash only and is already confirmed. An imported line is still registered only through confirm. A scope move on a registered line is refused unless the attestation matches the resulting scopes. Template part kinds are `Literal` values so the API can publish the union.
 - `moneta_ingest.probe_calls` exists so a test parser can be unpickled in the child. Call those functions in-process as well: the child runs outside the coverage process. The quality job typechecks and documents the tests.
 
@@ -96,9 +96,10 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - Staging loads in sets and inserts in bulk; `test_pipeline_statements.py` fails when the statement count grows with the file. 5,000 synthetic lines took 2 to 6 s on the development host. The built image was not measured (it took 64 s before).
 - Proposals are built only by `moneta/pipeline/`: `build_input`, then `document.draft`. A preview (`runs/score.py`) does not use it yet.
 - Only the worker holds a fitted model (`jobs/memory.held`). A route must not score: `:reclassify` queues, and explain reads `import_row.explanation`. A test runs the queued refresh with `refresh_support.refreshed()`.
-- `pipeline/candidates.py:_hosts` still keeps the newest 200 purchases over all fee days of a file, so a file of several years may miss the purchase of an early fee.
-- `needs_split_hint` (specification 10.7) is not implemented.
-- Nothing writes `account.settlement_merchant_key` or a `statement` row yet, so card settlements are not recognized outside a test.
+- A card statement is stored at upload (`staging/statements.py`); its lines, cashback entries, and settlement follow at confirm. A statement row belongs to the batch of its file, so a writer holds that batch (`staging/effects.py`).
+- A card prints no account number: only the account kind is checked. Nothing else writes `account.settlement_merchant_key`; the first confirmed exact settlement does.
+- A debit confirmed before its statement is uploaded, including a migrated one, settles nothing yet (`recompute_links`, PR 8b).
+- Tests with a card account use `statement_support.card_household`, which removes statements, cashback, and programmes.
 - An alias regex runs in RE2.
 - Every writer of inbox state locks the `import_batch` row first. The full lock order is the docstring of `moneta/locks.py`. `refresh_batch` computes without a lock and then writes only rows whose hash did not change.
 - A concurrency test uses `concurrency_support.Rival`: a second connection that the test knows has finished or waits for a lock. Do not sleep.
@@ -118,4 +119,4 @@ ME-009, ME-010, then ME-011. Release 0.2.0 after them, because the web client pi
 - Keep a test file's radon maintainability at or above 40. Radon counts `assert` toward complexity, and the cap is 8.
 - Auth tests apply Alembic on session start. CI Postgres is empty until that upgrade; a host database may already be at head.
 
-*Last updated: 2026-12-25 (HTTP edge, sign-in, inbox locks, complete revert, shared pipeline input, worker lease, operator commands, model in the worker).*
+*Last updated: 2026-12-27 (HTTP edge, sign-in, inbox locks, complete revert, shared pipeline input, worker lease, operator commands, model in the worker, statements and confirm effects).*
