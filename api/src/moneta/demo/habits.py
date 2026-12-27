@@ -5,8 +5,10 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Label:
-    """What a line is. `half` is the scope that carries half of it, and `child` marks a cost
-    of the child."""
+    """What a line is.
+
+    `half` is the scope that carries half of it, and `child` marks a cost of the child.
+    """
 
     scope: str
     category: str
