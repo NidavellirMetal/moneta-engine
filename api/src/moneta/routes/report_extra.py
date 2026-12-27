@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
 from moneta.errors import finish, problem
-from moneta.http import Clock, Opener, missing, require_user
+from moneta.http import Clock, Opener, missing, require_user, send
 from moneta.reports.cashread import (
     card_document,
     cash_document,
@@ -32,11 +32,24 @@ from moneta.reports.readout import (
 )
 from moneta.reports.settle import joint_transfer
 from moneta.routes.reports import _Span
+from moneta.schemas.reports import (
+    AnnualReport,
+    CardReport,
+    CashbackReport,
+    CashReport,
+    DashboardReport,
+    TagReport,
+    TrendReport,
+)
 from moneta.settings import Settings
 
 _LEDGER_END = date(2100, 12, 31)
 _LEDGER_START = date(2000, 1, 1)
 _WINDOW = 12
+# The document called the file JSON, and removing a media type fails the breaking-change check.
+_CSV_ANSWER: dict[int | str, dict[str, object]] = {
+    200: {"description": "The file.", "content": {"text/csv": {"schema": {"type": "string"}}}}
+}
 Dimension = Literal["category", "subcategory", "tag", "beneficiary", "merchant"]
 Lang = Literal["pt-PT", "en"]
 Dialect = Literal["rfc4180", "excel-pt"]
@@ -57,7 +70,7 @@ def add_extra_report_routes(app: FastAPI, settings: Settings, open_db: Opener, n
 def _add_dashboard(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the dashboard."""
 
-    @app.get("/api/v1/reports/dashboard")
+    @app.get("/api/v1/reports/dashboard", response_model=DashboardReport)
     def dashboard_report(request: Request, month: str) -> Response:
         """Return one month. Pending rows stay out of the totals.
 
@@ -72,13 +85,13 @@ def _add_dashboard(app: FastAPI, settings: Settings, open_db: Opener, now: Clock
             return problem("invalid_body")
         with open_db() as db:
             body = _dashboard(db, parsed)
-        return finish(JSONResponse(body))
+        return send(DashboardReport, body)
 
 
 def _add_annual(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the annual history."""
 
-    @app.get("/api/v1/reports/annual")
+    @app.get("/api/v1/reports/annual", response_model=AnnualReport)
     def annual_report(request: Request) -> Response:
         """Return expense totals for every year.
 
@@ -94,13 +107,13 @@ def _add_annual(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -
                 category_labels(db),
                 pending_between(db, _LEDGER_START, _LEDGER_END),
             )
-        return finish(JSONResponse(body))
+        return send(AnnualReport, body)
 
 
 def _add_trends(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the trend series."""
 
-    @app.get("/api/v1/reports/trends")
+    @app.get("/api/v1/reports/trends", response_model=TrendReport)
     def trend_report(
         request: Request,
         query: Annotated[_Span, Query()],
@@ -125,13 +138,13 @@ def _add_trends(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -
                 query.end,
                 pending_between(db, query.start, query.end),
             )
-        return finish(JSONResponse(body))
+        return send(TrendReport, body)
 
 
 def _add_tags(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the tag totals."""
 
-    @app.get("/api/v1/reports/tags")
+    @app.get("/api/v1/reports/tags", response_model=TagReport)
     def tag_report(request: Request, query: Annotated[_Span, Query()]) -> Response:
         """Return each tag's total and date span.
 
@@ -146,13 +159,13 @@ def _add_tags(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> 
                 "pending": _figure(pending_between(db, query.start, query.end)),
                 "tags": list(tag_totals(db, query.start, query.end)),
             }
-        return finish(JSONResponse(body))
+        return send(TagReport, body)
 
 
 def _add_cashback(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the cashback report."""
 
-    @app.get("/api/v1/reports/cashback")
+    @app.get("/api/v1/reports/cashback", response_model=CashbackReport)
     def cashback_report(
         request: Request,
         year: int,
@@ -176,13 +189,13 @@ def _add_cashback(app: FastAPI, settings: Settings, open_db: Opener, now: Clock)
             opening = date(year, 1, 1)
             closing = date(year, 12, 31)
             body = cashback_document(db, found, year, pending_between(db, opening, closing))
-        return finish(JSONResponse(body))
+        return send(CashbackReport, body)
 
 
 def _add_cash(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the cash report."""
 
-    @app.get("/api/v1/reports/cash")
+    @app.get("/api/v1/reports/cash", response_model=CashReport)
     def cash_report(request: Request, query: Annotated[_Span, Query()]) -> Response:
         """Return withdrawals and itemized cash.
 
@@ -199,13 +212,13 @@ def _add_cash(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> 
                 query.end,
                 pending_between(db, query.start, query.end),
             )
-        return finish(JSONResponse(body))
+        return send(CashReport, body)
 
 
 def _add_cards(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register card reconciliation."""
 
-    @app.get("/api/v1/reports/card-reconciliation")
+    @app.get("/api/v1/reports/card-reconciliation", response_model=CardReport)
     def card_report(request: Request) -> Response:
         """Return each statement's status and difference.
 
@@ -217,13 +230,13 @@ def _add_cards(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) ->
             return refused
         with open_db() as db:
             body = card_document(db, pending_between(db, _LEDGER_START, _LEDGER_END))
-        return finish(JSONResponse(body))
+        return send(CardReport, body)
 
 
 def _add_export(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the CSV export."""
 
-    @app.get("/api/v1/exports/transactions.csv")
+    @app.get("/api/v1/exports/transactions.csv", response_model=str, responses=_CSV_ANSWER)
     def export_report(
         request: Request,
         query: Annotated[_Span, Query()],

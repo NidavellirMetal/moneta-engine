@@ -42,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `migrate-legacy` prints how many names blocked a run, and the names only with `--show-names`.
 - The migration reads the database once and writes in batches, so a workbook of 11,000 rows is registered in seconds. Cash and card rows keep the scope and the label of their sheet.
 - `parity-report` adds cash and card rows to the totals of their scope.
-- The OpenAPI document declares the answers of the sign-in, probe, member, scope, and account routes, and the problem body with its list of codes. The answers are unchanged.
+- The OpenAPI document declares the answers of the sign-in, probe, member, scope, account, and report routes, and the problem body with its list of codes. The answers are unchanged.
 - **Breaking:** `MONETA_TRUSTED_PROXY` is removed and startup refuses it. Set `MONETA_TRUSTED_PROXIES` to the addresses of the proxies. A bind outside the loopback needs that list and secure cookies.
 - With `MONETA_COOKIE_SECURE=false` the cookies are `moneta_session` and `moneta_csrf`, because a browser drops a `__Host-` cookie that is not Secure.
 - A file is parsed off the event loop, so other requests are answered meanwhile. One process takes four uploads and runs two parsers. Beyond that the answer is 503 `busy` with `Retry-After`.

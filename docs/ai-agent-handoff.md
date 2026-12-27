@@ -20,7 +20,7 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | ME-008 | Done. The HTTP edge, sign-in, uploads, and the CSV export |
 | ME-009 | Open. `compose.yaml`, its smoke test, and every command but `seed-demo` are in. The 0.1.0 image runs only `serve` |
 | ME-010 | Open. T2 and T4 are done. Import and refresh use every step. Confirm writes statements' settlement, cashback, and links (T5, first half); the statement and cashback routes and `recompute_links` are not done. The preview still builds its own input (T1), and T3, T6, T7 are not done |
-| ME-011 | Open. One error table and the typed base are in, with sign-in, probes, members, scopes, accounts, and the joint and member reports typed. Transactions, the inbox, and the rule test are newest first with a signed cursor; the other lists still page by id |
+| ME-011 | Open. One error table and the typed base are in, with sign-in, probes, members, scopes, accounts, and reports typed. Transactions, the inbox, and the rule test are newest first with a signed cursor; the other lists still page by id |
 
 ## Commands
 
