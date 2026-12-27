@@ -5,7 +5,6 @@ from datetime import date
 
 from moneta.models import Txn
 from moneta_classify.link_model import FxTrace, LineKey, LinkLine
-from moneta_classify.pipeline_types import PipelineLine
 from moneta_classify.rule_line import LineAccount, LineText, RuleLine
 from moneta_contracts.enums import TxnType
 
@@ -48,16 +47,6 @@ def txn_line(txn: Txn, kind: str) -> RuleLine:
         txn.original_currency,
         txn.value_date,
     )
-
-
-def pipeline_line(txn: Txn, kind: str, scope: str) -> PipelineLine:
-    """Build the facts the classification pipeline reads from a registered line.
-
-    Returns:
-        The line. Nothing is written.
-    """
-    link = link_line(txn, FxTrace(txn.original_currency))
-    return PipelineLine(link, sign_of(txn.amount_minor), kind, scope)
 
 
 def link_line(txn: Txn, fx: FxTrace) -> LinkLine:

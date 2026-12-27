@@ -1,22 +1,27 @@
 """Build a reclassify preview. Registered lines stay as they are."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import batched
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 from sqlalchemy.sql import Select
 
+from moneta.ledger.links import derived
 from moneta.ledger.outcome import Outcome
-from moneta.models import Allocation, ReclassifyItem, ReclassifyRun, Rule, Txn, TxnLink
+from moneta.models import ReclassifyItem, ReclassifyRun, Rule, Txn
 from moneta.rules.actor import Actor
 from moneta.rules.document import ruleset_version
 from moneta.runs.bodies import RunBody, Window
-from moneta.runs.parts import fingerprint, same, scope_change, snapshot
-from moneta.runs.score import proposed, rules_for
+from moneta.runs.parts import fingerprint, same, scope_change
+from moneta.runs.score import proposed, rule_of
+from moneta.runs.snapshots import Part, snapshots
 from moneta_classify.rule_eval import CompiledRuleset
 
 _STATUSES = {"not_found": 404}
+_CHUNK = 500
 
 
 @dataclass(frozen=True)
@@ -24,8 +29,8 @@ class _Mark:
     """How one line sits against the preview."""
 
     kind: str
-    before: list[dict[str, object]]
-    after: list[dict[str, object]]
+    before: list[Part]
+    after: list[Part]
     moved: bool
 
 
@@ -35,16 +40,17 @@ def open_run(db: DbSession, actor: Actor, body: RunBody) -> Outcome:
     Returns:
         The preview, or a refusal.
     """
-    compiled = rules_for(db, body.kind, body.rule_id)
-    if isinstance(compiled, str):
-        return Outcome(_STATUSES.get(compiled, 422), compiled, {})
-    counts, rows = _scan(db, body, compiled)
+    rule = rule_of(db, body.rule_id) if body.kind == "rule" else None
+    if isinstance(rule, str):
+        return Outcome(_STATUSES.get(rule, 422), rule, {})
+    version = ruleset_version(db)
+    counts, rows = _scan(db, body, rule)
     digest = fingerprint([(str(txn.id), before) for txn, before, _after, _moved in rows])
     run = ReclassifyRun(
         kind=body.kind,
         rule_id=body.rule_id if body.kind == "rule" else None,
         rule_version=_version(db, body),
-        ruleset_version=ruleset_version(db),
+        ruleset_version=version,
         filter=_filter(body.filter),
         status="previewed",
         counts=_stored(counts),
@@ -74,57 +80,75 @@ def view_of(run: ReclassifyRun) -> dict[str, object]:
     return body
 
 
-_Change = tuple[Txn, list[dict[str, object]], list[dict[str, object]], bool]
+_Change = tuple[Txn, list[Part], list[Part], bool]
 
 
 def _scan(
     db: DbSession,
     body: RunBody,
-    rules: CompiledRuleset,
+    rule: CompiledRuleset | None,
 ) -> tuple[dict[str, int], list[_Change]]:
-    """Score every line in the window.
+    """Score every line in the window, some hundred at a time.
 
     Returns:
         The counts and the lines that would change.
     """
-    derived = set(db.scalars(select(TxnLink.to_txn_id)))
     counts = _zero()
     rows: list[_Change] = []
-    for txn in db.scalars(_window(body.filter)):
-        mark = _judge(db, txn, rules, body.filter.include_manual, derived)
-        _tally(counts, mark)
-        if mark.kind == "change":
-            rows.append((txn, mark.before, mark.after, mark.moved))
+    for txns in batched(db.scalars(_window(body.filter)).all(), _CHUNK, strict=False):
+        for txn, mark in _judge(db, txns, rule, body.filter.include_manual):
+            _tally(counts, mark)
+            if mark.kind == "change":
+                rows.append((txn, mark.before, mark.after, mark.moved))
     return counts, rows
 
 
 def _judge(
     db: DbSession,
-    txn: Txn,
-    rules: CompiledRuleset,
+    txns: Sequence[Txn],
+    rule: CompiledRuleset | None,
     include_manual: bool,
-    derived: set[UUID],
-) -> _Mark:
-    """Classify one line as linked, manual, unchanged, or a change.
+) -> list[tuple[Txn, _Mark]]:
+    """Classify lines as linked, manual, unchanged, or a change.
 
     Returns:
-        The mark. The line is not written.
+        Each line with its mark. Nothing is written.
     """
-    before = snapshot(db, txn.id)
-    if txn.id in derived:
-        return _Mark("linked", before, before, False)
-    if _manual(db, txn.id) and not include_manual:
-        return _Mark("manual", before, before, False)
-    after = proposed(db, txn, rules)
+    ids = [txn.id for txn in txns]
+    current = snapshots(db, ids)
+    linked = set(db.scalars(select(Txn.id).where(Txn.id.in_(ids), derived())))
+    marks = {
+        txn.id: _Mark(kind, current.get(txn.id, []), [], False)
+        for txn in txns
+        if (kind := _skipped(txn.id in linked, current.get(txn.id, []), include_manual))
+    }
+    after = proposed(db, [txn for txn in txns if txn.id not in marks], current, rule)
+    return [
+        (txn, marks.get(txn.id) or _compare(current[txn.id], after.get(txn.id))) for txn in txns
+    ]
+
+
+def _skipped(linked: bool, parts: list[Part], include_manual: bool) -> str:
+    """Say why a line is not scored.
+
+    Returns:
+        `linked`, `manual`, or an empty text for a line to score.
+    """
+    if linked:
+        return "linked"
+    by_hand = any(part["source"] == "manual" for part in parts)
+    return "manual" if by_hand and not include_manual else ""
+
+
+def _compare(before: list[Part], after: list[Part] | None) -> _Mark:
+    """Compare a line with its new parts.
+
+    Returns:
+        `same` or `change`.
+    """
     if after is None or same(before, after):
         return _Mark("same", before, before, False)
     return _Mark("change", before, after, scope_change(before, after))
-
-
-def _manual(db: DbSession, txn_id: UUID) -> bool:
-    """Return whether any part of the line was edited by hand."""
-    stmt = select(Allocation.source).where(Allocation.txn_id == txn_id)
-    return any(source == "manual" for source in db.scalars(stmt))
 
 
 def _window(chosen: Window) -> Select[Txn]:

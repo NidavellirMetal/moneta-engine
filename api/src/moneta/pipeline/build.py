@@ -19,7 +19,7 @@ from moneta.rules.facts import sign_of
 from moneta.rules.sources import compile_active
 from moneta_classify.link_model import ParentPart
 from moneta_classify.model import MemoryModel
-from moneta_classify.pipeline_types import PipelineInput, PipelineLine
+from moneta_classify.pipeline_types import LinkContext, PipelineInput, PipelineLine
 from moneta_classify.rule_eval import CompiledRuleset
 from moneta_contracts.rule_actions import SplitAction
 from moneta_contracts.templates import TemplatePart
@@ -73,6 +73,22 @@ def build_input(
     named, fitted = model or (None, None)
     data = PipelineInput(lines, rules, voted.past, fitted, templates, links, _threshold(db))
     return Built(data, version, voted.capped, _personal(db), named)
+
+
+def rule_input(db: DbSession, subjects: Sequence[Subject], rules: CompiledRuleset) -> PipelineInput:
+    """Build the input that lets nothing but these rules decide.
+
+    Args:
+        db: The session. Only the templates that the rules name are read.
+        subjects: The lines to label.
+        rules: The rules.
+
+    Returns:
+        The input, without history, model, statements, or purchases.
+    """
+    lines = tuple(_pipe(item, frozenset()) for item in subjects)
+    links = LinkContext((), frozenset(), {})
+    return PipelineInput(lines, rules, (), None, _templates(db, rules), links, _FLOOR)
 
 
 def _pipe(subject: Subject, prior: frozenset[str]) -> PipelineLine:

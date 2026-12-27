@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session as DbSession
 from sqlalchemy.sql.selectable import TableValuedAlias
 
 from moneta.models import Account, Statement, Txn, TxnLink
-from moneta.pipeline.labels import Label, parts_of_lines
+from moneta.pipeline.labels import as_parents, parts_of_lines
 from moneta.pipeline.subjects import Subject
 from moneta.rules.facts import link_line
 from moneta.tables import Column, table_of
@@ -62,7 +62,7 @@ def link_context(
     candidates = {str(txn.id): _line(txn, prior) for txn in found}
     known = {item.txn_id: item.link.line_id for item in subjects if item.txn_id is not None}
     ids = {txn.id: str(txn.id) for txn in found} | known
-    parts = {ids[key]: _parents(labels) for key, labels in parts_of_lines(db, ids).items()}
+    parts = {ids[key]: as_parents(labels) for key, labels in parts_of_lines(db, ids).items()}
     context = LinkContext(
         _statements(db, subjects),
         _settlement_merchants(db),
@@ -227,24 +227,6 @@ def _line(txn: Txn, prior: Collection[str]) -> LinkLine:
         The line a linker can choose as a parent.
     """
     return link_line(txn, FxTrace(txn.original_currency, txn.merchant_key in prior))
-
-
-def _parents(labels: list[Label]) -> tuple[ParentPart, ...]:
-    """Copy confirmed parts into the shape a child inherits.
-
-    Returns:
-        The parent parts.
-    """
-    return tuple(
-        ParentPart(
-            item.scope_code,
-            item.category_code,
-            item.amount_minor,
-            item.confidence,
-            item.subcategory_code,
-        )
-        for item in labels
-    )
 
 
 def _statements(db: DbSession, subjects: Sequence[Subject]) -> tuple[StatementView, ...]:
