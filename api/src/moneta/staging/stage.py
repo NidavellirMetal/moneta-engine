@@ -248,6 +248,7 @@ def _parsed(line: ParsedLine, norm: NormalizedLine) -> dict[str, object]:
         "amount_minor": line.amount_minor,
         "currency": line.currency,
         "balance_after_minor": line.balance_after_minor,
+        "cashback_minor": line.cashback_minor,
         "original_amount_minor": line.original_amount_minor,
         "original_currency": line.original_currency,
         "fx_rate": None if line.fx_rate is None else str(line.fx_rate),

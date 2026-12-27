@@ -13,6 +13,7 @@ from moneta.models import (
 )
 from moneta.pipeline.document import proposal_digest
 from moneta.staging.bodies import BulkConfirm, ConfirmBody, ConfirmItem
+from moneta.staging.cashback import record_cashback
 from moneta.staging.effects import accepted, prepare
 from moneta.staging.groups import leaves_a_member, members_of
 from moneta.staging.ledger import (
@@ -126,6 +127,7 @@ def _one(db: DbSession, row: ImportRow, actor: _Actor) -> UUID | Verdict:
     if refused is not None:
         return refused
     _claim_overlap(db, row, line, words, txn.id)
+    record_cashback(db, row, txn)
     mirrored = _mirror(db, txn, words, line, actor)
     if isinstance(mirrored, Verdict):
         return mirrored

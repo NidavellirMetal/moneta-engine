@@ -48,6 +48,16 @@ def statement_of_batch(db: DbSession, batch_id: UUID) -> UUID | None:
     return db.scalars(select(Statement.id).where(Statement.batch_id == batch_id)).first()
 
 
+def programme_of(batch: ImportBatch) -> str | None:
+    """Return the cashback programme of a card file.
+
+    Returns:
+        Its code, or None when the file printed no cashback.
+    """
+    found = batch.stats.get(_PROGRAMME)
+    return found if isinstance(found, str) else None
+
+
 def _built(account: Account, batch: ImportBatch, parsed: ParsedStatement) -> Statement | None:
     """Copy the printed totals.
 
