@@ -12,6 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A staged row holds its stored `explanation`: the deciding step, the rule and its name, the history count and share, and the model's best three.
 - An import, in the history and on its own, holds its `balance` check, the confidence `bands` of its pending rows, and `refresh_pending`. `GET /api/v1/staging/summary` holds the bands and the waiting refresh, for each batch and over all.
 - `POST /api/v1/imports` takes `profile_id`, a saved `generic_csv` profile, to read a CSV with other columns. An unknown profile is `404 not_found`, and a file it does not fit is `422 profile_mismatch`.
+- A rule counts the confirmations that kept its proposal and those where a person changed it, and a later change of the labels or amounts of its line. Notes and tags count as neither. A reverted import takes its counts back.
+- The `high_override` finding names the three corrections that people made most often.
+- Two equal corrections of a merchant and sign open a rule suggestion, unless an active rule already gives that label or the pair is dismissed or snoozed.
+- A card statement with nothing to debit reads as reconciled and takes no debit.
+- `GET /api/v1/statements` and `/statements/{id}` list card statements with their totals, what is registered and what still waits, the debit, and a status.
+- `PUT` and `DELETE /api/v1/statements/{id}/settlement` set and remove the debit of a statement by hand. A removed debit is not linked again by itself.
+- `GET /api/v1/cashback/programs`, `PATCH /api/v1/cashback/programs/{id}`, and `GET /api/v1/cashback/entries`. A card has one programme.
+- A `recompute_links` job runs after a confirmation and after a card file. It settles a statement whose debit was confirmed or migrated earlier, and writes a fee or refund link that two confirmations at the same moment left out. It changes no link that exists and restores none that a person removed.
 - A row of `GET /api/v1/transactions` holds its description, its parts, whether it is linked, and who confirmed it. A part names its beneficiary. The list states the `count` and `total_minor` of everything the filters match.
 - `POST /api/v1/transactions:bulk-update` takes `add_tags`, which keeps the tags a part already has. It is refused together with `tags`.
 - The image runs `worker`, `worker --check`, `db upgrade`, `db check`, `user create`, `user disable`, `user reset-password`, `migrate-legacy`, and `parity-report`. The README lists their exit codes. A password is read from standard input.
@@ -37,11 +45,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A ledger of about ten thousand lines never got a model. The fit took 28 minutes and the worker drops a job after 15. Another solver takes less than a minute, and the image no longer starts one thread for each processor of the host.
 - A model whose test lines miss the precision target of 0.97 could still mark a proposal as high confidence. Its proposals now stop at medium.
 - The model page showed that history answered no line. The share is now measured on the lines that the test period holds.
+- A rule run that was accepted could overwrite a line that a person changed while the write was still waiting. It leaves that line alone and reports it as `skipped_modified`.
+- A rule run, and its undo, dropped the tags, the notes, and the beneficiaries of a line. They stay.
+- A conversion fee follows its purchase when the purchase is edited, changed in bulk, or changed by a rule run, and a split purchase splits the fee. A fee that a person labelled apart stays as it is.
+- The preview of a rule changed lines that the rule does not match, and it put a line without a named scope in the joint scope. Only the rule decides now, and the line keeps its scope.
+- The preview of a rule with a split template changed nothing. A split inside one scope no longer counts as a scope change.
+- The list of scope changes of a preview could end before the last one.
+- A rule run that failed half way could not be undone.
 
 ### Changed
 
 - The options of a `generic_csv` import profile are the column mapping the parser reads; other options are `422 invalid_body`. A profile that 0.1.0 saved does not work: create it again.
 - `GET /api/v1/imports` takes the opaque cursor of the other lists. A batch id as a cursor, or a cursor of another account filter, is `422 invalid_cursor`.
+- The preview of the whole ruleset runs the rules and the history, not the model, which only the worker holds.
 - `GET /api/v1/transactions` and `GET /api/v1/staging/rows` list the newest value date first; a staged row without one comes before the dated rows. Their cursors, and the cursor of `POST /api/v1/rules:test`, are opaque and tied to the filters: an older cursor, an edited one, or one of another request is `422 invalid_cursor`.
 - `migrate-legacy` prints how many names blocked a run, and the names only with `--show-names`.
 - The migration reads the database once and writes in batches, so a workbook of 11,000 rows is registered in seconds. Cash and card rows keep the scope and the label of their sheet.

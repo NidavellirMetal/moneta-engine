@@ -9,6 +9,7 @@ from moneta.locks import lock_rows
 from moneta.models import ImportBatch, ImportRow
 from moneta.pipeline.document import proposal_digest
 from moneta.staging.bodies import ProposalEdit, SkipBody
+from moneta.staging.feedback import remember
 from moneta.staging.groups import leaves_a_member
 from moneta.staging.ledger import Verdict, close_batches
 from moneta.staging.review import row_views
@@ -25,6 +26,7 @@ def edit_row(db: DbSession, row_id: UUID, body: ProposalEdit) -> Verdict:
         return row
     parts = [part.model_dump(mode="json") for part in body.allocations]
     digest = proposal_digest(parts)
+    remember(row)
     stored = dict(row.proposal or {})
     stored["allocations"] = parts
     stored["hash"] = digest.hex()

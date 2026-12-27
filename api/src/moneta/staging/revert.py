@@ -20,6 +20,7 @@ from moneta.models import (
     Txn,
     TxnLink,
 )
+from moneta.rules.feedback import withdraw
 from moneta.staging.reopen import reopen_duplicates
 
 
@@ -54,7 +55,9 @@ def revert_batch(db: DbSession, batch_id: UUID, *, force: bool, now: datetime) -
     unlinked = _remove(db, batch_id, lines)
     batch.status = "reverted"
     batch.reverted_at = now
-    return Reverted(unlinked, reopen_duplicates(db, batch.account_id, skipped))
+    reopened = reopen_duplicates(db, batch.account_id, skipped)
+    withdraw(db, lines)
+    return Reverted(unlinked, reopened)
 
 
 def _locked(db: DbSession, batch_id: UUID) -> ImportBatch | None:

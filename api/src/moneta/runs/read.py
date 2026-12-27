@@ -57,19 +57,13 @@ def read_items(
     stmt = select(ReclassifyItem).where(ReclassifyItem.run_id == run_id)
     if cursor is not None:
         stmt = stmt.where(ReclassifyItem.txn_id > cursor)
+    if scope_only:
+        stmt = stmt.where(ReclassifyItem.after.contains({"scope_change": True}))
     rows = list(db.scalars(stmt.order_by(ReclassifyItem.txn_id).limit(limit + 1)))
-    shown = [row for row in rows if _visible(row, scope_only)]
-    kept, nxt = next_cursor([row.txn_id for row in shown], limit)
-    items = [_item(row) for row in shown[: len(kept)]]
+    kept, nxt = next_cursor([row.txn_id for row in rows], limit)
+    items = [_item(row) for row in rows[: len(kept)]]
     body: dict[str, object] = {"items": items, "next_cursor": nxt}
     return Outcome(200, None, body)
-
-
-def _visible(row: ReclassifyItem, scope_only: bool) -> bool:
-    """Return whether the item belongs on this page."""
-    if not scope_only:
-        return True
-    return row.after.get("scope_change") is True
 
 
 def _item(row: ReclassifyItem) -> dict[str, object]:

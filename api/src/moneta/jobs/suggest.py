@@ -5,12 +5,13 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
+from moneta.jobs.corrections import corrections
 from moneta.jobs.observed import observed
 from moneta.jobs.queue import enqueue
 from moneta.models import RuleSuggestion
 from moneta.rules.sources import compile_active
 from moneta_classify.rule_facts import SuggestFacts, Suggestion
-from moneta_classify.rule_suggest import suggest_rules
+from moneta_classify.rule_suggest import suggest_corrections, suggest_rules
 
 _KIND = "suggest_rules"
 _YEAR = 366
@@ -25,14 +26,23 @@ def queue_suggest(db: DbSession, when: datetime, reason: str) -> None:
 def run_suggest(db: DbSession, now: datetime) -> int:
     """Store a proposal for each merchant and sign that clears the floors.
 
+    Two equal corrections are enough, and replace what the ledger alone would propose.
+
     Returns:
         How many open rows were written. A dismissed pair is left alone.
     """
     as_of = now.date()
     facts = SuggestFacts(as_of - timedelta(days=_YEAR), as_of, _dismissed(db), _snoozed(db))
-    lines = observed(db, facts.since)
+    ruleset = compile_active(db)
+    chosen = corrections(db, now - timedelta(days=_YEAR))
+    # A correction is counted by when it was made, however old its line is.
+    every = SuggestFacts(date.min, as_of, facts.dismissed, facts.snoozed)
+    found = [
+        *suggest_rules(ruleset, observed(db, facts.since), facts),
+        *suggest_corrections(ruleset, chosen, every),
+    ]
     stored = 0
-    for item in suggest_rules(compile_active(db), lines, facts):
+    for item in found:
         _upsert(db, item, now)
         stored += 1
     return stored

@@ -8,7 +8,7 @@ from moneta_classify.rule_nodes import match_node
 from moneta_classify.rule_outcome import action_key, action_refs
 
 _AGE_DAYS = 30
-_MIN_HITS = 5
+_MIN_DECISIONS = 5
 _OVERRIDE_PARTS = 5
 _BROAD_TIMES = 10
 
@@ -156,7 +156,11 @@ def _matched_since(
 
 
 def _overrides(ruleset: CompiledRuleset, facts: LintFacts) -> list[LintFinding]:
-    """At least five hits and at least one fifth of them changed by a person.
+    """At least five decisions, and at least one change by a person for five hits.
+
+    A change before the confirmation is no hit, so a rule that is always changed counts too.
+
+    The finding names what people chose instead.
 
     Returns:
         The high-override findings.
@@ -165,8 +169,9 @@ def _overrides(ruleset: CompiledRuleset, facts: LintFacts) -> list[LintFinding]:
     for rule in ruleset.rules:
         hits = facts.hits.get(rule.rule_id, 0)
         changed = facts.overridden.get(rule.rule_id, 0)
-        if _MIN_HITS <= hits <= changed * _OVERRIDE_PARTS:
-            found.append(LintFinding("high_override", rule.rule_id, ()))
+        if hits + changed >= _MIN_DECISIONS and hits <= changed * _OVERRIDE_PARTS:
+            named = facts.corrections.get(rule.rule_id, ())
+            found.append(LintFinding("high_override", rule.rule_id, named))
     return found
 
 

@@ -2,9 +2,11 @@
 
 from moneta_classify.rule_eval import CompiledRuleset, evaluate
 from moneta_classify.rule_facts import ObservedLine, SuggestFacts, Suggestion
+from moneta_contracts.rule_actions import ClassifyAction, SplitAction
 
 _MIN_SUPPORT = 5
 _MIN_SHARE_BP = 9500
+_MIN_CORRECTIONS = 2
 
 
 def suggest_rules(
@@ -25,6 +27,58 @@ def suggest_rules(
         if pick is not None:
             found.append(pick)
     return tuple(found)
+
+
+def suggest_corrections(
+    ruleset: CompiledRuleset,
+    corrected: tuple[ObservedLine, ...] | list[ObservedLine],
+    facts: SuggestFacts,
+) -> tuple[Suggestion, ...]:
+    """Propose what a person chose twice or more for a merchant and sign.
+
+    Each line carries the shape the person chose instead of the proposal. A pair whose most
+    common choice an active rule already gives is left out.
+
+    Returns:
+        Suggestions in merchant order. The support counts the equal corrections.
+    """
+    found: list[Suggestion] = []
+    for key, bucket in _buckets(corrected, facts).items():
+        structure, support = _most_common(bucket)
+        if support < _MIN_CORRECTIONS or _skipped(key, facts):
+            continue
+        chosen = [item for item in bucket if item.structure_key == structure]
+        if not _given(ruleset, chosen[-1]):
+            share = support * 10000 // len(bucket)
+            found.append(Suggestion(key[0], key[1], structure, support, share))
+    return tuple(found)
+
+
+def _given(ruleset: CompiledRuleset, item: ObservedLine) -> bool:
+    """Return whether the rule that decides a line already gives it the chosen shape.
+
+    A split rule is taken to give any shape of several parts.
+    """
+    winner = evaluate(ruleset, item.line).decided_by
+    action = next((rule.action for rule in ruleset.rules if rule.rule_id == winner), None)
+    if isinstance(action, ClassifyAction):
+        scope, _, label = item.structure_key.partition("/")
+        given = f"{action.category_code}/{action.subcategory_code or ''}"
+        return label == given and action.scope_code in {None, scope}
+    return isinstance(action, SplitAction) and "|" in item.structure_key
+
+
+def _most_common(bucket: list[ObservedLine]) -> tuple[str, int]:
+    """Return the shape most lines share, and how many do.
+
+    Returns:
+        The first such shape on a tie.
+    """
+    counts: dict[str, int] = {}
+    for item in bucket:
+        counts[item.structure_key] = counts.get(item.structure_key, 0) + 1
+    structure = max(counts, key=lambda name: counts[name])
+    return structure, counts[structure]
 
 
 def _buckets(
@@ -62,14 +116,10 @@ def _dominant(key: tuple[str, str], bucket: list[ObservedLine]) -> Suggestion | 
     Returns:
         The suggestion, or none when fewer than five lines share it or the share is under 95%.
     """
-    counts: dict[str, int] = {}
-    for item in bucket:
-        counts[item.structure_key] = counts.get(item.structure_key, 0) + 1
-    total = sum(counts.values())
+    total = len(bucket)
     if total < _MIN_SUPPORT:
         return None
-    structure = max(counts, key=lambda name: counts[name])
-    support = counts[structure]
+    structure, support = _most_common(bucket)
     share = support * 10000 // total
     if share < _MIN_SHARE_BP:
         return None

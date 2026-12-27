@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session as DbSession
 from moneta.ledger.attest import accept, moved
 from moneta.ledger.bodies import AllocationReplace, BulkUpdate
 from moneta.ledger.codes import Resolved, category_id, scope_id, subcategory_of, tag_ids
+from moneta.ledger.follow import follow, lock_lines
+from moneta.ledger.origins import after_edit, origins
 from moneta.ledger.outcome import Outcome
 from moneta.ledger.parts import prepared, store
 from moneta.ledger.view import detail
@@ -42,10 +44,13 @@ def replace_allocations(
 ) -> Outcome:
     """Replace the parts. The sum check runs before the deferred trigger.
 
+    A conversion fee that has the labels of this line follows it.
+
     Returns:
         The detail, or a refusal.
     """
-    txn = lock_txns(db, [txn_id]).get(txn_id)
+    held = lock_lines(db, [txn_id])
+    txn = held.lines.get(txn_id)
     if txn is None:
         return Outcome(404, "not_found", {})
     parts = prepared(db, txn.amount_minor, list(body.allocations))
@@ -54,30 +59,36 @@ def replace_allocations(
     refused = _attest_parts(db, txn, body, parts)
     if refused is not None:
         return refused
+    before = origins(db, [txn.id])
     store(db, txn.id, parts)
     txn.updated_at = now
     _record(db, txn.id, user_id, "allocate", {"count": len(parts)})
+    follow(db, held, user_id, now)
+    after_edit(db, before, user_id, now)
     return _detail(db, txn.id, 200)
 
 
 def bulk_update(db: DbSession, body: BulkUpdate, user_id: UUID, now: datetime) -> Outcome:
-    """Set labels on every part of each selected line. Amounts stay put.
+    """Set labels on every part of each selected line. Amounts stay put, and fees follow.
 
     Returns:
         The count, or a refusal.
     """
     if len(body.ids) != len(set(body.ids)):
         return Outcome(422, "invalid_body", {})
-    txns = lock_txns(db, body.ids)
-    if set(txns) != set(body.ids):
+    held = lock_lines(db, body.ids)
+    if set(held.lines) != set(body.ids):
         return Outcome(404, "not_found", {})
-    refused = _attest_bulk(db, body, txns)
+    refused = _attest_bulk(db, body, held.lines)
     if refused is not None:
         return refused
+    before = origins(db, body.ids)
     for txn_id in body.ids:
         code = _one(db, txn_id, body, user_id, now)
         if code is not None:
             return Outcome(422, code, {})
+    follow(db, held, user_id, now)
+    after_edit(db, before, user_id, now)
     return Outcome(200, None, {"updated": len(body.ids)})
 
 

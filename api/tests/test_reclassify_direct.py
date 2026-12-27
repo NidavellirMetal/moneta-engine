@@ -5,19 +5,19 @@ from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from import_support import _household, _object, drop_lines
 from ledger_support import register
-from moneta.models import Allocation, ReclassifyItem, ReclassifyRun, Txn
+from moneta.models import ReclassifyItem, ReclassifyRun
 from moneta.rules.actor import Actor
 from moneta.runs.apply import _lines, _pairs, queue_apply
 from moneta.runs.bodies import ApplyBody, RunBody
-from moneta.runs.perform import _align, _rederive, _user, _write, perform
+from moneta.runs.perform import _user, perform
 from moneta.runs.preview import _version
 from moneta.runs.read import read_run
-from moneta.runs.revert import _put
+from moneta.runs.revert import revert_run
 from moneta.runs.score import proposed
 from moneta_classify.rule_eval import compile_ruleset
 from reclassify_support import accept, preview, queued_job, rule, scope_of, window
@@ -27,10 +27,10 @@ from test_worker import _db
 _WHEN = datetime(2026, 6, 1, 12, tzinfo=UTC)
 
 
-def test_a_missing_account_proposes_nothing() -> None:
-    """A line whose account is gone is left unchanged."""
+def test_missing_rows_are_left_out() -> None:
+    """No lines propose nothing, and a rule or a scope that is gone resolves to nothing."""
     with _db() as db:
-        assert proposed(db, Txn(account_id=uuid4()), compile_ruleset(())) is None
+        assert not proposed(db, [], {}, compile_ruleset(()))
         body = RunBody.model_validate(_bare(str(uuid4())))
         assert _version(db, body) is None
         assert not _pairs(db, [{"scope_code": "nosuch", "amount_minor": -1}])
@@ -43,25 +43,7 @@ def test_a_missing_document_is_refused() -> None:
         assert read_run(db, uuid4()).status == 404
         refused = queue_apply(db, Actor(uuid4(), _WHEN), uuid4(), ApplyBody(), "hash")
         assert refused.status == 404
-        _absent(db)
-
-
-def _absent(db: DbSession) -> None:
-    """A missing line cannot be written or restored."""
-    with pytest.raises(ValueError):
-        _put(db, uuid4(), [], _WHEN)
-    run = ReclassifyRun(
-        kind="rule",
-        ruleset_version=1,
-        filter={},
-        status="applying",
-        counts={},
-        result_hash=b"x",
-        created_by=uuid4(),
-    )
-    item = ReclassifyItem(run_id=uuid4(), txn_id=uuid4(), before={}, after={}, applied=False)
-    with pytest.raises(ValueError):
-        _write(db, run, item, uuid4(), _WHEN)
+        assert revert_run(db, Actor(uuid4(), _WHEN), uuid4()).status == 404
 
 
 def test_a_missing_run_is_refused() -> None:
@@ -113,7 +95,7 @@ def _spoil(run_id: str) -> None:
 
 
 def _fail(run_id: str, txn_id: str) -> None:
-    """Write the spoiled preview and the empty-parent paths."""
+    """Write the spoiled preview and read who opened it."""
     payload: dict[str, object] = {"run_id": run_id, "txn_ids": txn_id}
     with _db() as db:
         _raise(db, payload)
@@ -121,25 +103,12 @@ def _fail(run_id: str, txn_id: str) -> None:
         assert run is not None
         assert _user({}, run) == run.created_by
         assert _lines(db, run.id, set()) == ([], [])
-        _gap(db, UUID(txn_id))
 
 
 def _raise(db: DbSession, payload: dict[str, object]) -> None:
     """The spoiled preview cannot be written."""
     with pytest.raises(ValueError):
         perform(db, queued_job("apply_reclassify_run", payload, _WHEN), _WHEN)
-
-
-def _gap(db: DbSession, txn_id: UUID) -> None:
-    """Copy a fee when the parent or the child is missing."""
-    stmt = select(Allocation).where(Allocation.txn_id == txn_id)
-    row = db.scalars(stmt).first()
-    assert row is not None
-    _align(db, uuid4(), row, _WHEN)
-    db.execute(delete(Allocation).where(Allocation.txn_id == txn_id))
-    _rederive(db, txn_id, _WHEN)
-    with pytest.raises(ValueError):
-        _put(db, txn_id, [_bad()], _WHEN)
 
 
 def _bad() -> dict[str, object]:

@@ -7,8 +7,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
-from moneta.models import Account, ImportRow, Scope
-from moneta.rules.facts import staged_of
+from moneta.models import Account, ImportRow, Scope, Txn
+from moneta.rules.facts import link_line, staged_of
 from moneta_classify.link_model import FxTrace, LineKey, LinkLine
 from moneta_contracts.enums import TxnType
 from moneta_contracts.statements import ParsedLine
@@ -83,6 +83,21 @@ def of_rows(owner: Owner, rows: Sequence[ImportRow]) -> list[tuple[ImportRow, Su
     """
     found = ((row, _of_row(owner, row)) for row in rows)
     return [(row, subject) for row, subject in found if subject is not None]
+
+
+def of_txn(account_kind: str, scope_code: str, txn: Txn) -> Subject:
+    """Describe a registered line.
+
+    Args:
+        account_kind: The kind of its account.
+        scope_code: The scope for a step that names none.
+        txn: The line.
+
+    Returns:
+        The subject. Its own confirmed parts do not vote for it.
+    """
+    owner = Owner(str(txn.account_id), account_kind, scope_code, None)
+    return Subject(link_line(txn, FxTrace(txn.original_currency)), owner)
 
 
 def _of_row(owner: Owner, row: ImportRow) -> Subject | None:

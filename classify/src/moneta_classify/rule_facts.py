@@ -1,7 +1,7 @@
 """Inputs the lint and suggestion functions read. Nothing here is registered."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 from moneta_classify.rule_line import RuleLine
@@ -33,6 +33,7 @@ class LintFacts:
     hits: Mapping[str, int]
     overridden: Mapping[str, int]
     archived: frozenset[str]
+    corrections: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
