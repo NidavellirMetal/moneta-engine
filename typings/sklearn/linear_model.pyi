@@ -6,6 +6,8 @@ class LogisticRegression:
     """One classification head."""
 
     classes_: Sequence[str]
+    n_iter_: Sequence[int]
+    coef_: Sequence[Sequence[float]]
 
     def __init__(
         self,
