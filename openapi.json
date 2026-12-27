@@ -1316,7 +1316,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TagPage"
+                }
               }
             }
           },
@@ -1361,7 +1363,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TagView"
+                }
               }
             }
           },
@@ -1420,7 +1424,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/TagView"
+                }
               }
             }
           },
@@ -1485,7 +1491,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AliasPage"
+                }
               }
             }
           },
@@ -1530,7 +1538,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AliasView"
+                }
               }
             }
           },
@@ -1589,7 +1599,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AliasView"
+                }
               }
             }
           },
@@ -1696,7 +1708,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilePage"
+                }
               }
             }
           },
@@ -1741,7 +1755,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileView"
+                }
               }
             }
           },
@@ -1806,7 +1822,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyPage"
+                }
               }
             }
           },
@@ -1851,7 +1869,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyView"
+                }
               }
             }
           },
@@ -1910,7 +1930,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyView"
+                }
               }
             }
           },
@@ -1947,7 +1969,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AppliedView"
+                }
               }
             }
           },
@@ -7093,6 +7117,69 @@
         "title": "AliasDraft",
         "description": "A merchant rewrite. The pattern is stored, not compiled."
       },
+      "AliasPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AliasView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AliasPage",
+        "description": "One page of merchant aliases."
+      },
+      "AliasView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "pattern": {
+            "type": "string",
+            "title": "Pattern"
+          },
+          "is_regex": {
+            "type": "boolean",
+            "title": "Is Regex"
+          },
+          "canonical": {
+            "type": "string",
+            "title": "Canonical"
+          },
+          "priority": {
+            "type": "integer",
+            "title": "Priority"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "pattern",
+          "is_regex",
+          "canonical",
+          "priority"
+        ],
+        "title": "AliasView",
+        "description": "A merchant rewrite. A higher `priority` is tried first."
+      },
       "AllocationDraft": {
         "properties": {
           "scope_code": {
@@ -7234,6 +7321,20 @@
         ],
         "title": "AnnualReport",
         "description": "Every year that has spending, oldest first."
+      },
+      "AppliedView": {
+        "properties": {
+          "applied": {
+            "type": "integer",
+            "title": "Applied"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied"
+        ],
+        "title": "AppliedView",
+        "description": "How many legacy mappings were marked as applied."
       },
       "ApplyBody": {
         "properties": {
@@ -8743,6 +8844,37 @@
         "title": "JointReport",
         "description": "The joint report. `settlement` is null when no two adults settle."
       },
+      "Json": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "items": {
+              "$ref": "#/components/schemas/Json"
+            },
+            "type": "array"
+          },
+          {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Json"
+            },
+            "type": "object"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "LegacyDraft": {
         "properties": {
           "legacy_category": {
@@ -8788,6 +8920,35 @@
         "title": "LegacyDraft",
         "description": "A legacy workbook label that has not been applied yet."
       },
+      "LegacyPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LegacyView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "LegacyPage",
+        "description": "One page of legacy mappings."
+      },
       "LegacyPatch": {
         "properties": {
           "subcategory_id": {
@@ -8822,6 +8983,55 @@
         "type": "object",
         "title": "LegacyPatch",
         "description": "A change to one legacy mapping."
+      },
+      "LegacyView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "legacy_category": {
+            "type": "string",
+            "title": "Legacy Category"
+          },
+          "legacy_label": {
+            "type": "string",
+            "title": "Legacy Label"
+          },
+          "subcategory_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory Id"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tag Ids"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "legacy_category",
+          "legacy_label",
+          "subcategory_id",
+          "tag_ids",
+          "applied"
+        ],
+        "title": "LegacyView",
+        "description": "A label of the legacy workbook, and what it maps to."
       },
       "LinkBody": {
         "properties": {
@@ -9835,6 +10045,84 @@
         ],
         "title": "ProfileDraft",
         "description": "A saved parser. The options of `generic_csv` are a column mapping."
+      },
+      "ProfilePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ProfilePage",
+        "description": "One page of import profiles."
+      },
+      "ProfileView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "parser": {
+            "type": "string",
+            "title": "Parser"
+          },
+          "options": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Json"
+            },
+            "type": "object",
+            "title": "Options"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "parser",
+          "options",
+          "account_id"
+        ],
+        "title": "ProfileView",
+        "description": "A saved parser. The keys of `options` depend on `parser`."
       },
       "ProgramPage": {
         "properties": {
@@ -11368,6 +11656,35 @@
         "title": "TagKind",
         "description": "Free-form tag grouping."
       },
+      "TagPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TagView"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "TagPage",
+        "description": "One page of tags."
+      },
       "TagReport": {
         "properties": {
           "pending": {
@@ -11422,6 +11739,30 @@
         ],
         "title": "TagTotal",
         "description": "The spending under one tag, and its first and last value date."
+      },
+      "TagView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "title": "TagView",
+        "description": "A free-form tag. `kind` is trip, event, project, or other."
       },
       "TemplateBody": {
         "properties": {
