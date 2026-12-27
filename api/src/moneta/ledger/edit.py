@@ -184,7 +184,7 @@ def _row(db: DbSession, row: Allocation, body: BulkUpdate) -> str | None:
     code = _category(db, row, body)
     if code is not None:
         return code
-    return _retag(db, row, body.tags)
+    return _retag(db, row, body.tags) or _add_tags(db, row, body.add_tags)
 
 
 def _scope(db: DbSession, row: Allocation, code: str | None) -> str | None:
@@ -251,6 +251,26 @@ def _retag(db: DbSession, row: Allocation, names: list[str] | None) -> str | Non
     return None
 
 
+def _add_tags(db: DbSession, row: Allocation, names: list[str] | None) -> str | None:
+    """Add the named tags to those the part has.
+
+    Returns:
+        A problem code, or None.
+    """
+    if names is None:
+        return None
+    found = tag_ids(db, names)
+    if found is None:
+        return "invalid_body"
+    held = set(
+        db.scalars(select(AllocationTag.tag_id).where(AllocationTag.allocation_id == row.id))
+    )
+    for tag_id in dict.fromkeys(found):
+        if tag_id not in held:
+            db.add(AllocationTag(allocation_id=row.id, tag_id=tag_id))
+    return None
+
+
 def _fields(body: BulkUpdate) -> list[str]:
     """The label names that this body changes.
 
@@ -266,6 +286,8 @@ def _fields(body: BulkUpdate) -> list[str]:
         names.append("subcategory")
     if body.tags is not None:
         names.append("tags")
+    if body.add_tags is not None:
+        names.append("add_tags")
     return names
 
 

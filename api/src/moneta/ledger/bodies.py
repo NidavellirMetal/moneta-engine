@@ -39,21 +39,31 @@ class BulkUpdate(BaseModel):
     category_code: Code | None = None
     subcategory_code: Code | None = None
     tags: list[Code] | None = None
+    add_tags: list[Code] | None = None
     attestation: Attestation | None = None
 
     @model_validator(mode="after")
     def has_a_change(self) -> Self:
-        """Refuse a bulk edit that names no label.
+        """Refuse a bulk edit that names no label, or that both replaces and adds tags.
 
         Returns:
             This body.
 
         Raises:
-            ValueError: No label field was set.
+            ValueError: No label field was set, or both `tags` and `add_tags` were.
         """
-        chosen = (self.scope_code, self.category_code, self.subcategory_code, self.tags)
+        chosen = (
+            self.scope_code,
+            self.category_code,
+            self.subcategory_code,
+            self.tags,
+            self.add_tags,
+        )
         if all(item is None for item in chosen):
             message = "choose a field"
+            raise ValueError(message)
+        if self.tags is not None and self.add_tags is not None:
+            message = "replace the tags or add to them"
             raise ValueError(message)
         return self
 

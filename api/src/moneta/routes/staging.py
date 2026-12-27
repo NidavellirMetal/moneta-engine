@@ -9,9 +9,9 @@ from fastapi import Depends, FastAPI, Query, Request
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
-from moneta.cursors import BadCursor, Cursors
+from moneta.cursors import Cursors
 from moneta.errors import finish, problem, title_of
-from moneta.http import Clock, Opener, commit, require_user
+from moneta.http import Clock, Opener, commit, page_size, read_place, require_user
 from moneta.settings import Settings
 from moneta.staging.bodies import BulkConfirm, ConfirmBody, ProposalEdit, SkipBody
 from moneta.staging.confirm import confirm_many, confirm_one
@@ -110,11 +110,10 @@ def _add_read(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> 
             RowFlags(page.band, flags.scope_ids, flags.default_scope, flags.possible, flags.text),
         )
         cursors = Cursors.of(settings.session_secret, "inbox", chosen)
-        try:
-            after = cursors.read(page.cursor)
-        except BadCursor:
-            return problem("invalid_cursor")
-        bounded = min(max(page.limit, 1), 200)
+        after = read_place(cursors, page.cursor)
+        if isinstance(after, JSONResponse):
+            return after
+        bounded = page_size(page.limit)
         with open_db() as db:
             rows, nxt = list_rows(db, chosen, after, bounded)
         cursor = None if nxt is None else cursors.write(nxt)

@@ -10,15 +10,15 @@ from fastapi import Depends, FastAPI, Query, Request
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
-from moneta.cursors import BadCursor, Cursors, Mark
+from moneta.cursors import Cursors, Mark
 from moneta.errors import finish, problem
-from moneta.http import Clock, Opener, commit, require_user
+from moneta.http import Clock, Opener, commit, page_size, read_place, require_user
 from moneta.ledger.bodies import AllocationReplace, BulkUpdate, LinkBody, ManualEntry, NoteEdit
 from moneta.ledger.edit import bulk_update, edit_notes, replace_allocations
 from moneta.ledger.entry import add_link, manual_entry, remove_link
 from moneta.ledger.outcome import Outcome
-from moneta.ledger.query import TxnDates, TxnFlags, TxnIds, TxnQuery, TxnText, list_txns
-from moneta.ledger.view import detail, item_view
+from moneta.ledger.query import TxnDates, TxnFlags, TxnIds, TxnQuery, TxnText, list_txns, totals
+from moneta.ledger.view import detail, page_items
 from moneta.settings import Settings
 
 _Action = Callable[[DbSession, UUID], Outcome]
@@ -113,15 +113,18 @@ def _flags(
 def _listed(
     db: DbSession, chosen: TxnQuery, cursors: Cursors, after: Mark | None, limit: int
 ) -> dict[str, object]:
-    """Read one page.
+    """Read one page and the totals of its filter.
 
     Returns:
         The list document.
     """
     rows, nxt = list_txns(db, chosen, after, limit)
+    count, total = totals(db, chosen)
     return {
-        "items": [item_view(row) for row in rows],
+        "items": page_items(db, rows),
         "next_cursor": None if nxt is None else cursors.write(nxt),
+        "count": count,
+        "total_minor": total,
     }
 
 
@@ -152,13 +155,11 @@ def _add_read(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> 
             return refused
         chosen = TxnQuery(page.dates, page.words, ids, flags)
         cursors = Cursors.of(settings.session_secret, "transactions", chosen)
-        try:
-            after = cursors.read(page.cursor)
-        except BadCursor:
-            return problem("invalid_cursor")
-        bounded = min(max(page.limit, 1), 200)
+        after = read_place(cursors, page.cursor)
+        if isinstance(after, JSONResponse):
+            return after
         with open_db() as db:
-            body = _listed(db, chosen, cursors, after, bounded)
+            body = _listed(db, chosen, cursors, after, page_size(page.limit))
         return finish(JSONResponse(body))
 
     @app.get("/api/v1/transactions/{txn_id}")

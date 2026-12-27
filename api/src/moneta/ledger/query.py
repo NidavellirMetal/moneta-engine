@@ -84,6 +84,19 @@ def list_txns(
     return page, nxt
 
 
+def totals(db: DbSession, chosen: TxnQuery) -> tuple[int, int]:
+    """Count the lines the filters match, on every page, and add their amounts.
+
+    Returns:
+        The count and the total in minor units. A line counts whole, also when only one of its
+        parts matched.
+    """
+    matched = _filtered(select(Txn), chosen).subquery()
+    stmt = select(func.count(), func.coalesce(func.sum(matched.c.amount_minor), 0))
+    count, total = db.execute(stmt.select_from(matched)).one()
+    return int(count), int(total)
+
+
 def _filtered(stmt: Select[Txn], chosen: TxnQuery) -> Select[Txn]:
     """Apply every filter.
 

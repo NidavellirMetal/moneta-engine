@@ -20,7 +20,7 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | ME-008 | Done. The HTTP edge, sign-in, uploads, and the CSV export |
 | ME-009 | Open. `compose.yaml`, its smoke test, and every command but `seed-demo` are in. The 0.1.0 image runs only `serve` |
 | ME-010 | Open. T2 and T4 are done. Import and refresh use every step. The preview still builds its own input (T1), and T3, T5, T6, T7 are not done |
-| ME-011 | Open. One error table and the typed base are in, with sign-in, probes, members, scopes, and accounts typed. Lists are ordered by a random id |
+| ME-011 | Open. One error table and the typed base are in, with sign-in, probes, members, scopes, and accounts typed. Transactions, the inbox, and the rule test are newest first with a signed cursor; the other lists still page by id |
 
 ## Commands
 
@@ -100,6 +100,7 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - `needs_split_hint` (specification 10.7) is not implemented.
 - Nothing writes `account.settlement_merchant_key` or a `statement` row yet, so card settlements are not recognized outside a test.
 - An alias regex runs in RE2.
+- A list of dated lines orders by value date descending, then id, and takes its cursor from `moneta/cursors.py`. The cursor is signed with the session secret and tied to the list and the filters; put a filter's values in a fixed order before it is digested. The import history, the runs, and the other lists still page by id (`http.parse_cursor`). The worker's observed-value scan (`jobs/observed.py`) still takes the oldest 50 000 lines.
 - Every writer of inbox state locks the `import_batch` row first. The full lock order is the docstring of `moneta/locks.py`. `refresh_batch` computes without a lock and then writes only rows whose hash did not change.
 - A concurrency test uses `concurrency_support.Rival`: a second connection that the test knows has finished or waits for a lock. Do not sleep.
 - A test client response is `Any` to mypy, because `starlette.testclient` names `httpx2` and only `httpx` is installed. The density gate does not count it. Parse a document with `json_support`, not `json.loads`.
@@ -118,4 +119,4 @@ ME-009, ME-010, then ME-011. Release 0.2.0 after them, because the web client pi
 - Keep a test file's radon maintainability at or above 40. Radon counts `assert` toward complexity, and the cap is 8.
 - Auth tests apply Alembic on session start. CI Postgres is empty until that upgrade; a host database may already be at head.
 
-*Last updated: 2026-12-25 (HTTP edge, sign-in, inbox locks, complete revert, shared pipeline input, worker lease, operator commands, model in the worker).*
+*Last updated: 2026-12-27 (HTTP edge, sign-in, inbox locks, complete revert, shared pipeline input, worker lease, operator commands, model in the worker, list order).*
