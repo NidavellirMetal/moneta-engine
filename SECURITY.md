@@ -2,7 +2,11 @@
 
 ## Reporting a vulnerability
 
-Do not open a public issue for a vulnerability. Use coordinated disclosure: email the maintainer with a description, the affected component, and a way to reproduce it. The response timeline is an acknowledgement within 7 days and a fix or a mitigation plan within 30 days. Do not cite a release version in a badge answer; point at this process instead.
+Report it privately through GitHub: on the repository page, open **Security**, then **Report a vulnerability**, or use <https://github.com/pirlruc/moneta-engine/security/advisories/new>. If GitHub does not offer the form, open an issue at <https://github.com/pirlruc/moneta-engine/issues> that only asks for a private channel. Never describe the problem in a public issue.
+
+Describe the affected component and how to reproduce it with invented data. Never attach a real bank file, statement, export, or screenshot of real accounts to a report.
+
+This is coordinated disclosure: an acknowledgement within 7 days, and a fix or a mitigation plan within 30 days.
 
 ## Supported versions
 
@@ -10,4 +14,4 @@ Security fixes land on the default branch and ship in the next release. Older ta
 
 ## What this covers
 
-This repository's code, published images, and reusable workflows. A finding in a third-party base image is in scope when this repository publishes that base as part of its own image.
+This repository's code and its published image. A finding in a third-party base image is in scope when this repository publishes that base as part of its own image.
