@@ -47,6 +47,10 @@ _HEADERS = {
 _FORMULA = re.compile(r"""(^|[;,\t\r\n])(?=[^\S\t\r\n]*(?:["'][^\S\t\r\n]*)*[=+\-@＝＋－＠])""")
 
 
+# Excel reads a file without this mark in the code page of the computer, and breaks each accent.
+_EXCEL_MARK = "\ufeff"
+
+
 def safe_text(text: str) -> str:
     """Put an apostrophe before anything a spreadsheet would run as a formula.
 
@@ -74,13 +78,14 @@ def export_csv(db: DbSession, start: date, end: date, lang: str, dialect: str) -
     """Render confirmed allocations in the period.
 
     Returns:
-        The CSV text, including the header.
+        The CSV text, including the header. Excel gets a byte order mark before it.
     """
     decimal = "," if dialect == "excel-pt" else "."
     delimiter = ";" if dialect == "excel-pt" else ","
     lines = [_line(_HEADERS[lang], delimiter)]
     lines.extend(_line(row, delimiter) for row in _rows(db, start, end, lang, decimal))
-    return "\r\n".join(lines) + "\r\n"
+    mark = _EXCEL_MARK if dialect == "excel-pt" else ""
+    return mark + "\r\n".join(lines) + "\r\n"
 
 
 def _line(cells: tuple[str, ...], delimiter: str) -> str:

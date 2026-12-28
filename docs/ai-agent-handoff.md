@@ -8,7 +8,7 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | --- | --- |
 | System | HTTP API, parsers, classifier, and worker of a personal expense ledger. A line is registered only after a person confirms it |
 | Client | [moneta-web](https://github.com/pirlruc/moneta-web) |
-| Released | [v0.3.0](https://github.com/pirlruc/moneta-engine/releases/tag/v0.3.0) |
+| Released | [v0.3.1](https://github.com/pirlruc/moneta-engine/releases/tag/v0.3.1) |
 | Pins | guardrails 1.23.0, scaffold 1.23.0 (archetype `service`), pydevops 4.1.0, containerdevops 6.27.0, commondevops v6.33.0 |
 
 ## Delivery status
@@ -95,7 +95,7 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - `uq_model_run_active` allows one active run. Flush the cleared flag before another run becomes active: one flush writes rows in id order.
 - `import_batch` can hold several batches of one file hash when all but one are reverted. `existing_batch` skips the reverted ones.
 - A pending row with `decided_by` set is one a person reopened. Confirming it may take the next free occurrence.
-- A writer of a registered line takes `locks.lock_txns` first. `runs/perform.py` and `runs/revert.py` do not yet.
+- A writer of a registered line takes `locks.lock_txns` first, or `ledger/follow.lock_lines`, which calls it.
 - Staging loads in sets and inserts in bulk; `test_pipeline_statements.py` fails when the statement count grows with the file. 5,000 synthetic lines took 2 to 6 s on the development host. The built image was not measured (it took 64 s before).
 - Proposals are built only by `moneta/pipeline/`: `build_input`, then `document.draft`. A preview (`runs/score.py`) uses `build_input` for the ruleset and `rule_input` for one rule.
 - Lock a line that will be relabelled with `ledger/follow.lock_lines` and call `follow` after the write, so that its fees follow. `runs/snapshots.py` stores all a revert needs; a new column of `allocation` belongs there and in `runs/write.py`.
@@ -113,7 +113,7 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - Tests with a card account use `statement_support.card_household`, which removes statements, cashback, and programmes.
 - An alias regex runs in RE2.
 - A list of dated lines orders by value date descending, then id, and takes its cursor from `moneta/cursors.py`. The cursor is signed with the session secret and tied to the list and the filters; put a filter's values in a fixed order before it is digested. The import history uses the same cursor over `created_at` and id. The runs and the other lists still page by id (`http.parse_cursor`).
-- `POST /api/v1/imports` takes `profile_id`. Only a `generic_csv` profile reads a file, and its options are `CsvProfile` (`moneta_contracts.statements`). The web client still saves the 0.1.0 shape, which is now refused. A profile that names an `account_id` reads only that account's files.
+- `POST /api/v1/imports` takes `profile_id`. Only a `generic_csv` profile reads a file, and its options are `CsvProfile` (`moneta_contracts.statements`). A profile in the 0.1.0 shape is refused. A profile that names an `account_id` reads only that account's files.
 - Every writer of inbox state locks the `import_batch` row first. The full lock order is the docstring of `moneta/locks.py`. `refresh_batch` computes without a lock and then writes only rows whose hash did not change.
 - The worker proposes again only pending rows that nobody edited. `staging/renamed.py` carries a new name into the edited and the skipped ones; anything else that a stored proposal names has to do the same.
 - A concurrency test uses `concurrency_support.Rival`: a second connection that the test knows has finished or waits for a lock. Do not sleep.
@@ -121,7 +121,7 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 
 ## Suggested next work
 
-1. Pin the 0.3.0 image by digest where it is deployed, with `MONETA_TRUSTED_PROXIES`, a `db upgrade` step, and the worker.
+1. Pin the 0.3.1 image by digest where it is deployed, with `MONETA_TRUSTED_PROXIES`, a `db upgrade` step, and the worker.
 2. `ME-014-T2`: name the edited lines that block a revert, and add a report by beneficiary.
 
 ## Auth notes
@@ -130,7 +130,7 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - Startup refuses a secret under 32 bytes, an empty household unless `MONETA_BOOTSTRAP=true`, or a non-loopback bind without `MONETA_TRUSTED_PROXIES` and secure cookies.
 - Five login attempts per minute per address. Five wrong passwords lock the pair of name and address for one minute, doubling up to 60. The name is the database's `lower()`. A restart clears the counters.
 - `auth/signin.py` holds both password checks. `begin()` counts an attempt before the hash runs; every path then calls `fail`, `succeed`, or `cancel`, or leaves it counted. No session is open during a hash.
-- Deleting expired sessions belongs to the worker (`jobs/sessions.py` on `feature-worker-lease`). The API does not do it.
+- Deleting expired sessions belongs to the worker (`jobs/sessions.py`). The API does not do it.
 - Keep a test file's radon maintainability at or above 40. Radon counts `assert` toward complexity, and the cap is 8.
 - Auth tests apply Alembic on session start. CI Postgres is empty until that upgrade; a host database may already be at head.
 

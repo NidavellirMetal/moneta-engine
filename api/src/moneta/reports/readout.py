@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session as DbSession
 
 from moneta.models import (
@@ -87,7 +87,7 @@ def recent_imports(db: DbSession) -> tuple[dict[str, object], ...]:
 
 
 def cetelem_cashback(db: DbSession, start: date, end: date) -> int:
-    """Sum Cetelem cashback in the period.
+    """Sum Cetelem cashback in the period, of every card of that issuer.
 
     Returns:
         The minor units, or zero when the programme is absent.
@@ -96,7 +96,10 @@ def cetelem_cashback(db: DbSession, start: date, end: date) -> int:
         select(CashbackEntry.cashback_minor)
         .join(CashbackProgram, CashbackProgram.id == CashbackEntry.program_id)
         .where(
-            CashbackProgram.code == "cetelem",
+            or_(
+                CashbackProgram.code == "cetelem",
+                CashbackProgram.code.startswith("cetelem_", autoescape=True),
+            ),
             CashbackEntry.entry_date >= start,
             CashbackEntry.entry_date <= end,
         )

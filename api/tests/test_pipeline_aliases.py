@@ -12,7 +12,7 @@ from import_support import _household
 from json_support import nested
 from ledger_support import call
 from moneta.jobs.merchants import recompute
-from moneta.models import ImportRow, Job, Setting
+from moneta.models import Account, ImportRow, Job, Setting, Txn
 from moneta.rules import sources
 from moneta_classify.rule_eval import SourceRule
 from pipeline_support import (
@@ -22,6 +22,8 @@ from pipeline_support import (
     session,
     staged,
 )
+from relink_support import migrated_debit
+from statement_support import card_household
 from worker_support import wipe_jobs
 
 _START = date(2024, 3, 1)
@@ -49,6 +51,26 @@ def test_an_alias_names_the_merchant(account: tuple[TestClient, str]) -> None:
                 found = db.get_one(ImportRow, UUID(str(row["id"])))
                 assert found.parsed["merchant_key"] == _key(renamed)
             call(client, "DELETE", f"/api/v1/merchant-aliases/{second['id']}")
+        finally:
+            call(client, "DELETE", f"/api/v1/merchant-aliases/{saved['id']}")
+
+
+def test_a_card_keeps_the_new_name_of_its_debit(account: tuple[TestClient, str]) -> None:
+    """The name that a card learned changes with the debit, or no later debit would settle it."""
+    renamed = merchant()
+    with card_household(account) as (client, checking, card):
+        debit = migrated_debit(checking, _START, 3000)
+        with session() as db:
+            db.get_one(Account, UUID(card)).settlement_merchant_key = "CETELEM"
+            db.commit()
+        alias: dict[str, object] = {"pattern": "CETELEM*", "canonical": renamed}
+        saved = post(client, "/api/v1/merchant-aliases", alias)
+        try:
+            with session() as db:
+                recompute(db, _WHEN)
+                assert db.get_one(Txn, UUID(debit)).merchant_key == _key(renamed)
+                assert db.get_one(Account, UUID(card)).settlement_merchant_key == _key(renamed)
+                db.rollback()
         finally:
             call(client, "DELETE", f"/api/v1/merchant-aliases/{saved['id']}")
 

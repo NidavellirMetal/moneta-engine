@@ -6,7 +6,7 @@ from datetime import datetime
 from itertools import batched
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.orm import Session as DbSession
 
 from moneta.jobs.lease import hold
@@ -58,21 +58,29 @@ def _write_selected(db: DbSession, job: Job, run: ReclassifyRun, now: datetime) 
     """Write each selected line that is not already applied, in parts.
 
     Returns:
-        How many lines were left, because a person changed them after the preview.
+        How many lines were left, because a person changed or removed them after the preview.
     """
     selected = _ids(job.payload.get("txn_ids"))
     user_id = _user(job.payload, run)
-    stmt = select(ReclassifyItem).where(
-        ReclassifyItem.run_id == run.id,
-        ReclassifyItem.applied.is_(False),
-    )
-    found = db.scalars(stmt.order_by(ReclassifyItem.txn_id))
-    items = [item for item in found if item.txn_id in selected]
+    change = _Change(run.id, user_id, now)
+    ids = [item for item in db.scalars(_waiting(run.id)) if item in selected]
     left = 0
-    for index, some in enumerate(batched(items, _CHUNK, strict=False)):
+    for index, some in enumerate(batched(ids, _CHUNK, strict=False)):
         _next_part(db, job, index)
-        left += _write_part(db, some, _Change(run.id, user_id, now))
+        left += _write_part(db, some, change)
     return left
+
+
+def _waiting(run_id: UUID) -> Select[UUID]:
+    """Name the lines of a run that are not applied, by id.
+
+    Returns:
+        The query.
+    """
+    stmt = select(ReclassifyItem.txn_id).where(
+        ReclassifyItem.run_id == run_id, ReclassifyItem.applied.is_(False)
+    )
+    return stmt.order_by(ReclassifyItem.txn_id)
 
 
 def _next_part(db: DbSession, job: Job, written: int) -> None:
@@ -84,18 +92,22 @@ def _next_part(db: DbSession, job: Job, written: int) -> None:
     hold(db, job)
 
 
-def _write_part(db: DbSession, items: Sequence[ReclassifyItem], change: _Change) -> int:
+def _write_part(db: DbSession, ids: Sequence[UUID], change: _Change) -> int:
     """Lock some lines, replace the ones that are still as the preview read them.
 
-    Their conversion fees follow.
+    Their conversion fees follow. The items are read after the lock, because a line can go with
+    its import while an earlier part is written.
 
     Returns:
         How many lines were left.
     """
-    ids = [item.txn_id for item in items]
     held = lock_lines(db, ids)
+    stmt = select(ReclassifyItem).where(
+        ReclassifyItem.run_id == change.run_id, ReclassifyItem.txn_id.in_(held.lines)
+    )
+    items = db.scalars(stmt.order_by(ReclassifyItem.txn_id)).all()
     current = snapshots(db, ids)
-    left = 0
+    left = len(ids) - len(items)
     for item in items:
         if not untouched(parts_of(item.before), current.get(item.txn_id, [])):
             left += 1

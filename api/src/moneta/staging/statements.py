@@ -117,16 +117,24 @@ def _name_programme(
 def _programme(db: DbSession, account: Account, institution: str) -> CashbackProgram:
     """Return the programme of the account, or the one of the issuer, creating it if needed.
 
+    A programme belongs to one card. A second card of the issuer gets a programme of its own.
+
     Returns:
         The programme. A migrated one is used as it is.
     """
     own = select(CashbackProgram).where(CashbackProgram.account_id == account.id)
     code = institution.lower()
     named = select(CashbackProgram).where(CashbackProgram.code == code)
-    found = db.scalars(own).first() or db.scalars(named).first()
-    if found is None:
-        found = CashbackProgram(code=code, name=institution, active=True, account_id=account.id)
-        db.add(found)
-    elif found.account_id is None:
-        found.account_id = account.id
-    return found
+    found = db.scalars(own).first()
+    if found is not None:
+        return found
+    issuer = db.scalars(named).first()
+    if issuer is not None and issuer.account_id is None:
+        issuer.account_id = account.id
+        return issuer
+    built = CashbackProgram(code=code, name=institution, active=True, account_id=account.id)
+    if issuer is not None:
+        built.code = f"{code}_{account.id.hex[:8]}"
+        built.name = f"{institution} · {account.name}"
+    db.add(built)
+    return built

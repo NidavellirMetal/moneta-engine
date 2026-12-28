@@ -6,10 +6,12 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from import_support import _clear
 from ledger_support import call
 from moneta.models import CashbackEntry, CashbackProgram
-from pipeline_support import confirm, rows_of, session
-from statement_support import card_file, card_household, uploaded
+from moneta.reports.readout import cetelem_cashback
+from pipeline_support import card_account, confirm, rows_of, session
+from statement_support import card_file, card_household, forget_statements, uploaded
 
 _BOUGHT = ("06/01/2024", "COMPRA NO PERIODO", "0,30", "10,00", "110,00")
 _WITHOUT = ("07/01/2024", "COMPRA SEM RETORNO", "-", "10,00", "120,00")
@@ -36,6 +38,23 @@ def test_a_migrated_entry_is_not_recorded_again(account: tuple[TestClient, str])
         _migrated(card, date(2024, 1, 7))
         _confirm_all(client, batch)
         assert [entry[0] for entry in _entries(card)] == ["legacy"]
+
+
+def test_a_second_card_of_the_issuer_has_its_own_programme(
+    account: tuple[TestClient, str],
+) -> None:
+    """Each card reports its own cashback, and the dashboard adds both."""
+    with card_household(account) as (client, _checking, first):
+        second = card_account(client)
+        try:
+            for card in (first, second):
+                _confirm_all(client, uploaded(client, card, card_file(_BOUGHT)))
+            assert [len(_entries(card)) for card in (first, second)] == [1, 1]
+            with session() as db:
+                assert cetelem_cashback(db, date(2024, 1, 1), date(2024, 1, 31)) == 60
+        finally:
+            forget_statements(second)
+            _clear(second)
 
 
 def _confirm_all(client: TestClient, batch_id: str) -> None:

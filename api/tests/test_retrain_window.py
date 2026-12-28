@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 from datetime import date
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,7 +11,7 @@ from sqlalchemy import select
 from import_support import _household
 from model_support import forget, measured
 from moneta.jobs import retrain as retraining
-from moneta.models import ModelRun
+from moneta.models import ModelRun, Txn
 from moneta_classify.features import Sample
 from pipeline_support import Line, confirm, merchant, session, staged
 from refresh_support import waiting
@@ -76,6 +76,24 @@ def test_a_new_version_queues_the_open_batches(account: tuple[TestClient, str]) 
         wipe_jobs()
         _train()
         assert waiting() == []
+
+
+def test_a_renamed_merchant_trains_again(
+    account: tuple[TestClient, str], fixture_no_fit: list[int]
+) -> None:
+    """The model learns from the merchant, so the same lines under a new name need a new fit."""
+    with _household(account) as (client, _name, account_id):
+        (row,) = staged(client, account_id, [Line(date(2024, 4, 2), f"COMPRA {merchant()}", -900)])
+        confirm(client, row)
+        _train()
+        _train()
+        assert len(fixture_no_fit) == 1
+        with session() as db:
+            line = db.scalars(select(Txn).where(Txn.account_id == UUID(account_id))).one()
+            line.merchant_key = merchant()
+            db.commit()
+        _train()
+        assert len(fixture_no_fit) == 2
 
 
 def _train() -> None:

@@ -82,16 +82,15 @@ def _current(db: DbSession, run: ReclassifyRun, match: str) -> str | None:
     """Return a refusal when the preview the person saw is no longer current.
 
     Returns:
-        A problem code, or None. A drifted preview is marked stale.
+        A problem code, or None. A drifted preview is marked stale. A run that may have written
+        lines keeps its status, or nobody could put those lines back.
     """
     if not match:
         return "precondition_required"
-    version = run.ruleset_version != ruleset_version(db)
-    if version or match != run.result_hash.hex():
-        run.status = "stale"
-        return "preview_stale"
-    if run.status == "previewed" and _live(db, run.id) != run.result_hash:
-        run.status = "stale"
+    waiting = run.status == "previewed"
+    drifted = run.ruleset_version != ruleset_version(db) or match != run.result_hash.hex()
+    if drifted or (waiting and _live(db, run.id) != run.result_hash):
+        run.status = "stale" if waiting else run.status
         return "preview_stale"
     return None
 
