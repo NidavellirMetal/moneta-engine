@@ -8,7 +8,7 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | --- | --- |
 | System | HTTP API, parsers, classifier, and worker of a personal expense ledger. A line is registered only after a person confirms it |
 | Client | [moneta-web](https://github.com/pirlruc/moneta-web) |
-| Released | [v0.2.0](https://github.com/pirlruc/moneta-engine/releases/tag/v0.2.0) |
+| Released | [v0.3.0](https://github.com/pirlruc/moneta-engine/releases/tag/v0.3.0) |
 | Pins | guardrails 1.23.0, scaffold 1.23.0 (archetype `service`), pydevops 4.1.0, containerdevops 6.27.0, commondevops v6.33.0 |
 
 ## Delivery status
@@ -115,13 +115,14 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - A list of dated lines orders by value date descending, then id, and takes its cursor from `moneta/cursors.py`. The cursor is signed with the session secret and tied to the list and the filters; put a filter's values in a fixed order before it is digested. The import history uses the same cursor over `created_at` and id. The runs and the other lists still page by id (`http.parse_cursor`).
 - `POST /api/v1/imports` takes `profile_id`. Only a `generic_csv` profile reads a file, and its options are `CsvProfile` (`moneta_contracts.statements`). The web client still saves the 0.1.0 shape, which is now refused. A profile that names an `account_id` reads only that account's files.
 - Every writer of inbox state locks the `import_batch` row first. The full lock order is the docstring of `moneta/locks.py`. `refresh_batch` computes without a lock and then writes only rows whose hash did not change.
+- The worker proposes again only pending rows that nobody edited. `staging/renamed.py` carries a new name into the edited and the skipped ones; anything else that a stored proposal names has to do the same.
 - A concurrency test uses `concurrency_support.Rival`: a second connection that the test knows has finished or waits for a lock. Do not sleep.
 - A test client response is `Any` to mypy, because `starlette.testclient` names `httpx2` and only `httpx` is installed. The density gate does not count it. Parse a document with `json_support`, not `json.loads`.
 
 ## Suggested next work
 
-1. Pin the 0.2.0 image by digest where it is deployed, with `MONETA_TRUSTED_PROXIES`, a `db upgrade` step, and the worker.
-2. Close the gaps the web client finds against 0.2.0 in a patch release.
+1. Pin the 0.3.0 image by digest where it is deployed, with `MONETA_TRUSTED_PROXIES`, a `db upgrade` step, and the worker.
+2. `ME-014-T2`: name the edited lines that block a revert, and add a report by beneficiary.
 
 ## Auth notes
 
@@ -133,4 +134,4 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - Keep a test file's radon maintainability at or above 40. Radon counts `assert` toward complexity, and the cap is 8.
 - Auth tests apply Alembic on session start. CI Postgres is empty until that upgrade; a host database may already be at head.
 
-*Last updated: 2026-12-27.*
+*Last updated: 2026-12-28.*

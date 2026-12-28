@@ -19,7 +19,7 @@ The workspace members are `moneta-contracts`, `moneta-ingest`, `moneta-classify`
 
 ## Image
 
-`v0.2.0` publishes `ghcr.io/pirlruc/moneta-engine`. Pin the index digest. The digests are in the [v0.2.0 release](https://github.com/pirlruc/moneta-engine/releases/tag/v0.2.0). The process listens on port 8080. `GET /api/v1/health` does not touch the database. Startup still refuses empty secrets.
+`v0.3.0` publishes `ghcr.io/pirlruc/moneta-engine`. Pin the index digest. The digests are in the [v0.3.0 release](https://github.com/pirlruc/moneta-engine/releases/tag/v0.3.0). The process listens on port 8080. `GET /api/v1/health` does not touch the database. Startup still refuses empty secrets.
 
 ```bash
 docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \

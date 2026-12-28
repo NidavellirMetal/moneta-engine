@@ -858,3 +858,52 @@ milestones:
           - Joint totals and transfers stay equal with and without the flag
         guardrail_refs:
           - APP-HTTP-001
+      - id: ME-014
+        status: open
+        title: Close the gaps the web client found
+        overview:
+          problem: >-
+            The rebuilt web client needs answers that release 0.2.0 does not
+            give, or gives wrong.
+          goal: >-
+            Each page of the client reads its figures from one request of the
+            engine.
+        decision: >-
+          In the context of a web client that is built against a pinned
+          contract, facing pages that have to add up or guess what the engine
+          knows, we decided to extend the contract with optional parameters
+          and fields only, to achieve one source for each figure, accepting a
+          new pin of the client for each release.
+        out_of_scope:
+          - A change that breaks a client of 0.2.0
+        acceptance_criteria:
+          - The contract check finds no breaking change against 0.2.0
+          - Each gap has a test that fails on the release before it
+        guardrail_refs:
+          - APP-HTTP-005
+        tasks:
+          - id: ME-014-T1
+            status: done
+            title: Filter lines by import, read an English CSV, and carry a new name into waiting rows
+            instructions:
+              files:
+                - api/src/moneta/ledger/query.py
+                - api/src/moneta/staging/renamed.py
+                - ingest/src/moneta_ingest/generic_csv.py
+            verification:
+              - sh scripts/check-ci-local.sh
+              - An edited row of a merged subcategory can be confirmed
+            guardrail_refs:
+              - APP-HTTP-005
+          - id: ME-014-T2
+            status: open
+            title: Name the edited lines that block a revert, and report by beneficiary
+            instructions:
+              files:
+                - api/src/moneta/staging/revert.py
+                - api/src/moneta/reports
+            verification:
+              - sh scripts/check-ci-local.sh
+              - The refusal of a revert lists the lines, and a report lists what was spent on each member
+            guardrail_refs:
+              - APP-HTTP-005
