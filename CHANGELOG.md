@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-28
+
+### Fixed
+
+- A rule run that wrote lines keeps its undo. A second acceptance after a rule changed marked the run as out of date, and `:revert` was then refused for good.
+- The bank debit of one card no longer takes the open statement of another card that has no debit name yet. Equal amounts are matched before different ones.
+- The model is trained again after a merchant alias changed the names of registered lines. Every retrain took the lines for unchanged.
+- A card keeps the name of its bank debit when a merchant alias renames that debit. Later statements stayed without their debit.
+- A second card of the same issuer gets a cashback programme of its own, so its cashback is in the report of the card. The dashboard adds every card of the issuer.
+- A rule run goes on when an import is reverted while it is written. The run stopped as `failed`.
+
+### Security
+
+- `SECURITY.md` links the form for a private report.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

@@ -895,6 +895,21 @@ milestones:
               - An edited row of a merged subcategory can be confirmed
             guardrail_refs:
               - APP-HTTP-005
+          - id: ME-014-T3
+            status: done
+            title: Fix what the final review of the wave found in runs, settlements, and cashback
+            instructions:
+              files:
+                - api/src/moneta/runs
+                - api/src/moneta/jobs/merchants.py
+                - api/src/moneta/jobs/retrain.py
+                - api/src/moneta/staging/statements.py
+                - classify/src/moneta_classify/link_settlement.py
+            verification:
+              - sh scripts/check-ci-local.sh
+              - Each fix has a test that fails on 0.3.0
+            guardrail_refs:
+              - APP-HTTP-005
           - id: ME-014-T2
             status: open
             title: Name the edited lines that block a revert, and report by beneficiary

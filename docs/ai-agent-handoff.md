@@ -8,7 +8,7 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | --- | --- |
 | System | HTTP API, parsers, classifier, and worker of a personal expense ledger. A line is registered only after a person confirms it |
 | Client | [moneta-web](https://github.com/pirlruc/moneta-web) |
-| Released | [v0.3.0](https://github.com/pirlruc/moneta-engine/releases/tag/v0.3.0) |
+| Released | [v0.3.1](https://github.com/pirlruc/moneta-engine/releases/tag/v0.3.1) |
 | Pins | guardrails 1.23.0, scaffold 1.23.0 (archetype `service`), pydevops 4.1.0, containerdevops 6.27.0, commondevops v6.33.0 |
 
 ## Delivery status
@@ -121,7 +121,7 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 
 ## Suggested next work
 
-1. Pin the 0.3.0 image by digest where it is deployed, with `MONETA_TRUSTED_PROXIES`, a `db upgrade` step, and the worker.
+1. Pin the 0.3.1 image by digest where it is deployed, with `MONETA_TRUSTED_PROXIES`, a `db upgrade` step, and the worker.
 2. `ME-014-T2`: name the edited lines that block a revert, and add a report by beneficiary.
 
 ## Auth notes
