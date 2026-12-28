@@ -7,8 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/v1/transactions` takes `batch_id`, the lines that one import registered.
+- A `generic_csv` profile can group the thousands with a comma, as in `1,234.50`. Two equal separators are `422 invalid_body`.
+
 ### Fixed
 
+- A waiting line that a person edited, or put aside, follows a subcategory that is merged or renamed and a tag that is renamed. It kept the old name, and its confirmation was refused as `invalid_body`.
+- An import of a CSV holds its period: the first and the last day of its lines.
 - A scope or category set by `POST /api/v1/transactions:bulk-update` is marked `manual`, so a rule run leaves the line alone unless `include_manual` is set. A tag changes no origin.
 - `seed-demo` stores the purchases of a card statement as a negative sum, as the PDF parser does. The settled demo statements showed a difference of twice their debit.
 

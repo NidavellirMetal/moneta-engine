@@ -5,11 +5,16 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from import_support import _household
+from import_support import _CSV, _household
 from json_support import document, documents, nested
 from ledger_support import call, told
+from moneta.models import ImportRow
+from moneta.rules.row_labels import changed, labels_of
 from moneta.schemas.rules import RevisionList
+from moneta.staging.renamed import _store
+from pipeline_support import parts
 from rule_lifecycle_support import _archive, _category, _rule, _sub
+from staging_flow import _pending, _stage
 
 
 def test_a_new_subcategory_code_reaches_rules_and_templates(
@@ -73,6 +78,69 @@ def test_a_new_kind_keeps_the_rules_as_they_are(account: tuple[TestClient, str])
         history = _ok(client, "GET", f"/api/v1/rules/{rule_id}/revisions")
         assert len(documents(history["items"])) == 1
         _clean(client, rule_id, template_id)
+
+
+def test_an_edited_row_follows_a_merge(account: tuple[TestClient, str]) -> None:
+    """The row used to keep the code of a subcategory that was gone, and its confirm was refused."""
+    with _household(account) as (client, _name, account_id):
+        category, category_id = _category(client)
+        old, new = _code(), _code()
+        _old, source = _sub(client, category_id, old)
+        _new, target = _sub(client, category_id, new)
+        row = _edited(client, account_id, {"category_code": category, "subcategory_code": old})
+        _ok(client, "POST", f"/api/v1/subcategories/{source}:merge", {"into_id": target})
+        _confirmed(client, row, {"subcategory_code": new})
+
+
+def test_a_skipped_row_follows_a_new_tag_name(account: tuple[TestClient, str]) -> None:
+    """The row is as it would be if the person had never put it aside."""
+    with _household(account) as (client, _name, account_id):
+        old, new = f"Férias {_code()}", f"Viagem {_code()}"
+        tag = _ok(client, "POST", "/api/v1/tags", {"name": old, "kind": "trip"})
+        row = _edited(client, account_id, {"tags": [old]})
+        _ok(client, "POST", "/api/v1/staging/rows:skip", {"row_ids": [row], "reason": "other"})
+        _ok(client, "PATCH", f"/api/v1/tags/{tag['id']}", {"name": new, "kind": "trip"})
+        _ok(client, "POST", f"/api/v1/staging/rows/{row}:reopen")
+        _confirmed(client, row, {"tags": [new]})
+
+
+def test_only_new_labels_count_as_a_correction() -> None:
+    """A rename is no decision about the rule that proposed the row."""
+    part = {"scope_code": "joint", "category_code": "casa", "subcategory_code": "a"}
+    for proposed, corrected in (("a", False), ("b", True)):
+        first = ImportRow(proposal={"allocations": [{**part, "subcategory_code": proposed}]})
+        row = ImportRow(
+            proposal={"allocations": [part]}, explanation={"proposed": labels_of(first)}
+        )
+        _store(row, [{**part, "subcategory_code": "c"}])
+        assert changed(row) is corrected
+
+
+def _edited(client: TestClient, account_id: str, labels: Mapping[str, object]) -> str:
+    """Stage one line and give it these labels by hand.
+
+    Returns:
+        The id of the row.
+    """
+    row = _pending(client, _stage(client, account_id, _CSV.encode()))
+    (whole,) = parts(row)
+    _ok(
+        client,
+        "PATCH",
+        f"/api/v1/staging/rows/{row['id']}",
+        {"allocations": [{**whole, **labels}]},
+    )
+    return str(row["id"])
+
+
+def _confirmed(client: TestClient, row_id: str, labels: Mapping[str, object]) -> None:
+    """Confirm the row as the inbox shows it, and expect these labels."""
+    listed = _ok(client, "GET", "/api/v1/staging/rows?status=pending&limit=200")
+    (row,) = [item for item in documents(listed["items"]) if item["id"] == row_id]
+    (whole,) = parts(row)
+    assert {**whole, **labels} == whole
+    body = {"allocations": [whole], "proposal_hash": row["proposal_hash"]}
+    _ok(client, "POST", f"/api/v1/staging/rows/{row_id}:confirm", body)
 
 
 def _users(client: TestClient, labels: Mapping[str, object]) -> tuple[str, str]:

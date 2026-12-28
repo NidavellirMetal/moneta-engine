@@ -1,4 +1,4 @@
-"""Follow a subcategory or a tag that changed its name into the rules and split templates."""
+"""Follow a subcategory or a tag that changed its name into rules, templates, and the inbox."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -11,6 +11,7 @@ from moneta.models import Rule, SplitTemplate
 from moneta.rules.actor import Actor
 from moneta.rules.document import lock_ruleset
 from moneta.rules.record import bump
+from moneta.staging.renamed import follow_name
 
 
 @dataclass(frozen=True)
@@ -27,7 +28,7 @@ type _Change = Callable[[_Named], _Named]
 
 
 def rename_subcategory(db: DbSession, category_code: str, names: Rename, actor: Actor) -> None:
-    """Point rules and templates at another subcategory code of the same category.
+    """Point rules, templates, and kept rows at another subcategory of the same category.
 
     Args:
         db: The session of the taxonomy change. The caller commits.
@@ -45,7 +46,7 @@ def rename_subcategory(db: DbSession, category_code: str, names: Rename, actor: 
 
 
 def rename_tag(db: DbSession, names: Rename, actor: Actor) -> None:
-    """Point rules and templates at the new name of a tag. Case does not matter in a tag.
+    """Point rules, templates, and kept rows at the new name of a tag. Its case does not matter.
 
     Args:
         db: The session of the tag change. The caller commits.
@@ -65,6 +66,7 @@ def rename_tag(db: DbSession, names: Rename, actor: Actor) -> None:
 
 def _follow(db: DbSession, change: _Change, note: str, actor: Actor) -> None:
     """Rewrite what names the old value, and propose the waiting rows again."""
+    follow_name(db, change)
     lock_ruleset(db)
     for rule in db.scalars(select(Rule).where(Rule.archived_at.is_(None)).order_by(Rule.id)):
         action = change(rule.action)
