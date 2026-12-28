@@ -207,6 +207,21 @@ class TagReport(View):
     tags: list[TagTotal]
 
 
+class BeneficiaryTotal(View):
+    """What was spent on one member of the household. A refund lowers it."""
+
+    member_id: str
+    display_name: str
+    total_minor: int
+
+
+class BeneficiaryReport(View):
+    """Every member that a line of the period was for, the largest total first."""
+
+    pending: PendingView
+    beneficiaries: list[BeneficiaryTotal]
+
+
 class CashbackStatement(View):
     """The cashback of one statement. The estimate uses the rate of the programme."""
 

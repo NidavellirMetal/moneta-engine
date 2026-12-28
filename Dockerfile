@@ -49,11 +49,12 @@ FROM scratch
 
 LABEL org.opencontainers.image.title="moneta-engine" \
       org.opencontainers.image.description="HTTP API for a personal expense ledger. A line is stored only after a person confirms it." \
-      org.opencontainers.image.source="https://github.com/pirlruc/moneta-engine" \
-      org.opencontainers.image.url="https://github.com/pirlruc/moneta-engine" \
-      org.opencontainers.image.documentation="https://github.com/pirlruc/moneta-engine/blob/main/README.md" \
-      org.opencontainers.image.licenses="MIT" \
-      org.opencontainers.image.version="0.3.2"
+      org.opencontainers.image.source="https://github.com/NidavellirMetal/moneta-engine" \
+      org.opencontainers.image.url="https://github.com/NidavellirMetal/moneta-engine" \
+      org.opencontainers.image.documentation="https://github.com/NidavellirMetal/moneta-engine/blob/main/README.md" \
+      org.opencontainers.image.licenses="LicenseRef-Proprietary" \
+      org.opencontainers.image.version="0.4.0" \
+      org.opencontainers.image.vendor="Nidavellir Metal"
 
 ARG REVISION=unknown
 LABEL org.opencontainers.image.revision="${REVISION}"

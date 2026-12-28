@@ -159,6 +159,16 @@ def test_every_operation_documents_the_problem() -> None:
     assert "HTTPValidationError" not in document.components.schemas
 
 
+def test_a_refusal_with_more_than_a_problem_is_documented_as_a_problem() -> None:
+    """The framework documents every model as plain JSON."""
+    operations = dict(_operations(_read()))
+    refused = operations["POST /api/v1/imports/{batch_id}:revert"].responses["409"]
+    assert list(refused.content) == ["application/problem+json"]
+    schema = refused.content["application/problem+json"].schema_
+    assert schema is not None
+    assert schema.ref == "#/components/schemas/RevertRefused"
+
+
 def test_the_problem_lists_its_codes_and_can_grow() -> None:
     """A closed enum would make every new code a breaking change."""
     code = (_read().components.schemas["Problem"].properties or {})["code"]

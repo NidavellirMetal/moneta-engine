@@ -10,6 +10,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 
 from moneta.errors import finish, problem
 from moneta.http import Clock, Opener, missing, require_user, send
+from moneta.reports.beneficiaries import beneficiary_totals
 from moneta.reports.cashread import (
     card_document,
     cash_document,
@@ -34,6 +35,7 @@ from moneta.reports.settle import joint_transfer
 from moneta.routes.reports import _Span
 from moneta.schemas.reports import (
     AnnualReport,
+    BeneficiaryReport,
     CardReport,
     CashbackReport,
     CashReport,
@@ -61,6 +63,7 @@ def add_extra_report_routes(app: FastAPI, settings: Settings, open_db: Opener, n
     _add_annual(app, settings, open_db, now)
     _add_trends(app, settings, open_db, now)
     _add_tags(app, settings, open_db, now)
+    _add_beneficiaries(app, settings, open_db, now)
     _add_cashback(app, settings, open_db, now)
     _add_cash(app, settings, open_db, now)
     _add_cards(app, settings, open_db, now)
@@ -160,6 +163,27 @@ def _add_tags(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> 
                 "tags": list(tag_totals(db, query.start, query.end)),
             }
         return send(TagReport, body)
+
+
+def _add_beneficiaries(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
+    """Register the totals by member."""
+
+    @app.get("/api/v1/reports/beneficiaries", response_model=BeneficiaryReport)
+    def beneficiary_report(request: Request, query: Annotated[_Span, Query()]) -> Response:
+        """Return what was spent on each member. Pending rows stay out of the totals.
+
+        Returns:
+            The report, or a problem response.
+        """
+        refused = _signed(request, settings, open_db, now) or _span(query.start, query.end)
+        if refused is not None:
+            return refused
+        with open_db() as db:
+            body = {
+                "pending": _figure(pending_between(db, query.start, query.end)),
+                "beneficiaries": beneficiary_totals(db, query.start, query.end),
+            }
+        return send(BeneficiaryReport, body)
 
 
 def _add_cashback(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:

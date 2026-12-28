@@ -1,6 +1,11 @@
 """Answers of the upload and import routes."""
 
+from datetime import date
+
+from pydantic import Field
+
 from moneta.schemas.base import Page, View
+from moneta.schemas.problem import Problem
 
 
 class Bands(View):
@@ -63,6 +68,25 @@ class RevertedImport(View):
     status: str
     unlinked_count: int
     reopened_count: int
+
+
+class EditedLineView(View):
+    """A registered line that a person changed after its confirmation."""
+
+    id: str
+    value_date: date
+    description: str
+    amount_minor: int
+
+
+class RevertRefused(Problem):
+    """The `edited_after_confirm` problem of a revert, with the first fifty lines that changed.
+
+    `force` reverts all the same. Another conflict of the route has neither the count nor the lines.
+    """
+
+    edited_count: int = 0
+    edited_lines: list[EditedLineView] = Field(default_factory=list)
 
 
 class RefreshView(View):

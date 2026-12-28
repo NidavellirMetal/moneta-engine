@@ -1,4 +1,4 @@
-repo: pirlruc/moneta-engine
+repo: NidavellirMetal/moneta-engine
 
 milestones:
   - name: Phase 1 — Foundation
@@ -859,7 +859,7 @@ milestones:
         guardrail_refs:
           - APP-HTTP-001
       - id: ME-014
-        status: open
+        status: done
         title: Close the gaps the web client found
         overview:
           problem: >-
@@ -923,7 +923,7 @@ milestones:
             guardrail_refs:
               - APP-HTTP-005
           - id: ME-014-T2
-            status: open
+            status: done
             title: Name the edited lines that block a revert, and report by beneficiary
             instructions:
               files:
@@ -1021,3 +1021,43 @@ milestones:
               - The time and the memory of a fit are measured on a synthetic ledger of 10,000 lines
             guardrail_refs:
               - PY-TEST-004
+      - id: ME-OPS-002
+        status: done
+        title: Build, scan, and publish under the new owner
+        overview:
+          problem: >-
+            The repository moved to an organization whose name has capitals. A
+            registry accepts lowercase names only, so the image build failed,
+            and the weekly scan still read the image of the old owner.
+            Dependabot could not read a private submodule and could not
+            resolve the lock.
+          goal: >-
+            Every workflow is green under the new owner, and a tag publishes a
+            signed image.
+        decision: >-
+          In the context of an image that the shared build names after the
+          owner, facing a registry that refuses capitals, we decided to scan
+          the image in the build job and to name the owner in lowercase for the
+          release, to achieve the same gates without a hand-off, accepting that
+          code scanning gets the result of the published image only.
+        acceptance_criteria:
+          - The image is scanned at the same thresholds as before
+          - No workflow, label, or link names the old owner of this repository
+        guardrail_refs:
+          - DOCKER-SEC-001
+          - SC-DEP-004
+        tasks:
+          - id: ME-OPS-002-T1
+            status: done
+            title: Follow the owner, the license, and the registry name
+            instructions:
+              files:
+                - .github/workflows/container.yml
+                - .github/workflows/release.yml
+                - .github/dependabot.yml
+                - LICENSE
+            verification:
+              - sh scripts/check-ci-local.sh
+              - The container workflow passes on the pull request
+            guardrail_refs:
+              - DOCKER-SEC-001

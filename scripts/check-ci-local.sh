@@ -4,7 +4,7 @@
 # `skipped: <job> (reason)`, and the run fails when a job below is neither run nor named.
 # The first marker is the jobs of ci.yml (GS-CI-008). The second is the jobs of the other workflows.
 # ci-jobs: python-quality dead-code
-# other-jobs: required openapi-diff docs policy pins scaffold-verify threshold-drift suppressions migration image-guard lint build scan compose-smoke publish cleanup version-preflight version supply-chain images release release-digests dependency-review codeql scorecard published-image deviation-reminder eol-watch mutation restore
+# other-jobs: required openapi-diff docs policy pins scaffold-verify threshold-drift suppressions migration image-guard lint build compose-smoke publish version-preflight version supply-chain images release release-digests dependency-review codeql scorecard published-image deviation-reminder eol-watch mutation restore
 set -eu
 
 ROOT="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
@@ -150,7 +150,7 @@ image_gates() {
 	DOCKLE_ACCEPT_FILES=settings.py bash "${CONTAINER}/scripts/check-container-local.sh" \
 		--dockerfile "${ROOT}/Dockerfile" --context "${ROOT}" --size-class application \
 		--image "${IMAGE}" --structure-test "${ROOT}/container-structure-test.yml"
-	# The step above scans only the language packages. The scan job also reads the packages of the
+	# The step above scans only the language packages. The build job also reads the packages of the
 	# distribution, so scan them here as well.
 	scan="$(mktemp -d)"
 	daemon="${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}')}"
@@ -199,13 +199,12 @@ if [ -n "${broken}" ]; then
 fi
 
 ran python-quality dead-code openapi-diff docs policy pins scaffold-verify threshold-drift suppressions migration restore
-ran lint build scan compose-smoke version-preflight
+ran lint build compose-smoke version-preflight
 
 echo "==> jobs that only GitHub or a schedule can run"
 skipped required "an aggregate of GitHub job results"
 skipped image-guard "runs only on a Dependabot pull request"
 skipped publish "pushes and signs the image on a tag. The arm64 build and its structure test run only there"
-skipped cleanup "deletes the handoff tag from the registry"
 skipped version "a one-line output of the tag, which only a tag push has"
 skipped supply-chain "needs the code scanning upload of a tag run"
 skipped images "calls container.yml on a tag. Its jobs are run or named here"

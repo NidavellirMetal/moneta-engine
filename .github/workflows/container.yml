@@ -1,5 +1,5 @@
 # containerdevops 6.27.0 and commondevops v6.33.0. uses: and scripts_ref are those tags' commits (CI-034).
-# Lint, build, and scan run on pull requests. The image is published only when
+# Lint and build, which scans the image, run on pull requests. The image is published only when
 # release.yml calls this workflow for a v* tag.
 
 name: container
@@ -59,7 +59,10 @@ jobs:
       context: .
       dockerfile: Dockerfile
       image_name: moneta-engine:ci
-      handoff_package: moneta-engine
+      # The build scans the image it loaded. A hand-off through the registry fails here: the shared
+      # workflow names it after the owner, and a registry accepts lowercase names only.
+      push_handoff: false
+      scan_local: true
       structure_test_config: container-structure-test.yml
       scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
@@ -68,20 +71,6 @@ jobs:
       dockle_accept_files: settings.py
       image_title: moneta-engine
       image_description: HTTP API for a personal expense ledger. A line is stored only after a person confirms it.
-
-  scan:
-    needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
-    permissions:
-      actions: read
-      contents: read
-      packages: read
-      security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
-    with:
-      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.build.outputs.handoff_package, needs.build.outputs.digest) }}
-      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
-      blocking: true
 
   # compose.yaml and every documented command against a fresh image. It does not run on a pull
   # request, to keep the Actions minutes.
@@ -107,8 +96,8 @@ jobs:
       - run: sh scripts/smoke-compose.sh moneta-engine:smoke
 
   publish:
-    needs: scan
-    if: ${{ !cancelled() && needs.scan.result == 'success' && github.ref_type == 'tag' }}
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref_type == 'tag' }}
     permissions:
       attestations: write
       contents: read
@@ -117,6 +106,7 @@ jobs:
     uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       image_name: moneta-engine
+      github_owner: nidavellirmetal
       scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       sign: true
       tag_latest: true
@@ -125,27 +115,12 @@ jobs:
       verify_command: /opt/moneta/.venv/bin/python --version
       image_title: moneta-engine
       image_description: HTTP API for a personal expense ledger. A line is stored only after a person confirms it.
-      image_documentation: https://github.com/pirlruc/moneta-engine/blob/main/README.md
-      image_url: https://github.com/pirlruc/moneta-engine
-
-  # Removes the ci-run-* tag that the build pushed for the scan job.
-  cleanup:
-    needs: [build, scan]
-    if: >-
-      always() &&
-      needs.build.result != 'skipped' &&
-      needs.build.outputs.handoff_tag != '' &&
-      needs.scan.result != ''
-    permissions:
-      packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-handoff-cleanup.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
-    with:
-      package: ${{ needs.build.outputs.handoff_package }}
-      tag: ${{ needs.build.outputs.handoff_tag }}
+      image_documentation: https://github.com/NidavellirMetal/moneta-engine/blob/main/README.md
+      image_url: https://github.com/NidavellirMetal/moneta-engine
 
   required:
     if: always()
-    needs: [image-guard, lint, build, scan, publish, cleanup, compose-smoke]
+    needs: [image-guard, lint, build, publish, compose-smoke]
     permissions: {}
     uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:

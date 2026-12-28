@@ -4,6 +4,7 @@ Every code the API answers with is here, with its status and its title. A route 
 code for its own subject names the subject, and the wording is in this table too.
 """
 
+from collections.abc import Mapping
 from enum import StrEnum, auto
 
 from starlette.responses import JSONResponse, Response
@@ -189,8 +190,11 @@ def problem(
     about: str | None = None,
     retry_after: int | None = None,
     errors: list[FieldError] | None = None,
+    extension: Mapping[str, object] | None = None,
 ) -> JSONResponse:
     """Build an RFC 9457 response for one code. `retry_after` is in seconds.
+
+    `extension` holds members that only this problem has. The route declares them.
 
     A code that is not in the table is a programming error, and raises ValueError.
 
@@ -208,7 +212,7 @@ def problem(
     headers = None if retry_after is None else {"retry-after": str(retry_after)}
     return finish(
         JSONResponse(
-            body.model_dump(),
+            body.model_dump() | dict(extension or {}),
             status_code=status,
             headers=headers,
             media_type="application/problem+json",
