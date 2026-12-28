@@ -9,9 +9,9 @@ from moneta.errors import problem
 from moneta.http import Clock, Opener, commit, require_user, send
 from moneta.jobs.refresh import request_refresh
 from moneta.routes.upload import add_upload_route
-from moneta.schemas.imports import RefreshView, RevertedImport
+from moneta.schemas.imports import EditedLineView, RefreshView, RevertedImport, RevertRefused
 from moneta.settings import Settings
-from moneta.staging.revert import revert_batch
+from moneta.staging.revert import Blocked, revert_batch
 from moneta_ingest.bankinter_xls import install as install_xls
 from moneta_ingest.cetelem_pdf import install as install_pdf
 from moneta_ingest.generic_csv import parse_bankinter_csv
@@ -32,7 +32,11 @@ def add_import_routes(app: FastAPI, settings: Settings, open_db: Opener, now: Cl
 def _add_revert(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:
     """Register the revert route."""
 
-    @app.post("/api/v1/imports/{batch_id}:revert", response_model=RevertedImport)
+    @app.post(
+        "/api/v1/imports/{batch_id}:revert",
+        response_model=RevertedImport,
+        responses={409: {"model": RevertRefused, "description": "The import was not reverted."}},
+    )
     def revert(batch_id: UUID, request: Request, force: bool = False) -> Response:
         """Discard the inbox rows and this batch's registered lines.
 
@@ -44,8 +48,10 @@ def _add_revert(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -
         del user
         with open_db() as db:
             result = revert_batch(db, batch_id, force=force, now=now())
-            if isinstance(result, str):
-                return problem("not_found" if result == "missing" else "edited_after_confirm")
+            if result is None:
+                return problem("not_found")
+            if isinstance(result, Blocked):
+                return _blocked(result)
             refused = commit(db)
         if refused is not None:
             return problem("conflict")
@@ -56,6 +62,25 @@ def _add_revert(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -
             "reopened_count": result.reopened,
         }
         return send(RevertedImport, body)
+
+
+def _blocked(found: Blocked) -> JSONResponse:
+    """Refuse a revert and name the lines that a person changed.
+
+    Returns:
+        The problem response.
+    """
+    lines = [
+        EditedLineView(
+            id=str(line.id),
+            value_date=line.value_date,
+            description=line.description,
+            amount_minor=line.amount_minor,
+        ).model_dump(mode="json")
+        for line in found.lines
+    ]
+    extension = {"edited_count": found.count, "edited_lines": lines}
+    return problem("edited_after_confirm", extension=extension)
 
 
 def _add_reclassify(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -> None:

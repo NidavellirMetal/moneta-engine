@@ -52,6 +52,10 @@ def _problem_response(description: str) -> _Object:
 
 def _describe_problems(responses: _Object) -> None:
     """Every operation can refuse, and a refused request is a problem too."""
+    for status in responses:
+        content = _child(_child(responses, status), "content")
+        if status.startswith("4") and "application/json" in content:
+            content["application/problem+json"] = content.pop("application/json")
     if "422" in responses:
         responses["422"] = _problem_response("The request was refused.")
     responses["default"] = _problem_response("A problem, named by its `code`.")

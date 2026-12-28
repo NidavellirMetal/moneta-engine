@@ -1,5 +1,7 @@
 """Revert and refusal of an upload. A proposal does not register a line."""
 
+from datetime import date
+
 from fastapi.testclient import TestClient
 
 from auth_support import csrf
@@ -13,6 +15,7 @@ from import_support import (
     _txn_count,
     _upload,
 )
+from moneta.schemas.imports import RevertRefused
 from moneta_ingest.sniff import MAX_UPLOAD_BYTES
 
 
@@ -58,10 +61,16 @@ def _batch(client: TestClient, account_id: str) -> str:
 
 
 def _refused(client: TestClient, batch_id: str) -> None:
-    """Revert without force is refused."""
+    """Revert without force is refused, and the answer names the line that changed."""
     refused = client.post(f"/api/v1/imports/{batch_id}:revert", headers=csrf(client))
     assert int(refused.status_code) == 409
-    assert str(refused.text).find("edited_after_confirm") > 0
+    assert refused.headers["content-type"] == "application/problem+json"
+    body = RevertRefused.model_validate_json(refused.content)
+    assert (body.code, body.edited_count) == ("edited_after_confirm", 1)
+    (line,) = body.edited_lines
+    assert client.get(f"/api/v1/transactions/{line.id}").status_code == 200
+    assert (line.value_date, line.description) == (date(2024, 1, 2), "COMPRA LOJA TESTE")
+    assert line.amount_minor == -1050
 
 
 def _forced(client: TestClient, batch_id: str) -> None:

@@ -4,11 +4,11 @@ requires = ["setuptools>=82.0.1", "wheel>=0.47.0"]
 
 [project]
 name = "moneta-classify"
-version = "0.3.2"
+version = "0.4.0"
 description = "Rules, history, and the classifier. Decisions in, no database."
-requires-python = ">=3.13"
-authors = [{name = "pirlruc"}]
-license = "MIT"
+requires-python = ">=3.13,<3.15"
+authors = [{name = "Nuno Monteiro"}]
+license = "LicenseRef-Proprietary"
 dependencies = [
     "google-re2==1.1.20251105",
     "moneta-contracts",

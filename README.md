@@ -2,7 +2,7 @@
 
 Self-hosted API for a personal expense ledger. It parses bank exports and card statements, proposes a category and a joint or personal attribution for each line, and stores a line only after a person confirms it.
 
-Python 3.13 and PostgreSQL 18. This repository is the engine. The web UI is [moneta-web](https://github.com/pirlruc/moneta-web).
+Python 3.13 and PostgreSQL 18. This repository is the engine. The web UI is [moneta-web](https://github.com/NidavellirMetal/moneta-web).
 
 ## Run the checks
 
@@ -19,7 +19,7 @@ The workspace members are `moneta-contracts`, `moneta-ingest`, `moneta-classify`
 
 ## Image
 
-`v0.3.2` publishes `ghcr.io/pirlruc/moneta-engine`. Pin the index digest. The digests are in the [v0.3.2 release](https://github.com/pirlruc/moneta-engine/releases/tag/v0.3.2). The process listens on port 8080. `GET /api/v1/health` does not touch the database. Startup still refuses empty secrets.
+`v0.4.0` publishes `ghcr.io/nidavellirmetal/moneta-engine`. Pin the index digest. The digests are in the [v0.4.0 release](https://github.com/NidavellirMetal/moneta-engine/releases/tag/v0.4.0). The process listens on port 8080. `GET /api/v1/health` does not touch the database. Startup still refuses empty secrets.
 
 ```bash
 docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
@@ -145,3 +145,7 @@ Uploaded files are not kept. Account identifiers are stored as a keyed hash plus
 ## Pins
 
 Quality gates come from [pirlruc/guardrails](https://github.com/pirlruc/guardrails/tree/1.23.0) (`docs/guardrails`) and repository templates from [pirlruc/github-scaffold](https://github.com/pirlruc/github-scaffold/tree/1.23.0). CI calls [pydevops `python-quality.yml`](https://github.com/pirlruc/pydevops/blob/4.1.0/.github/workflows/python-quality.yml) at strictness High.
+
+## License
+
+Proprietary — All Rights Reserved. See [`LICENSE`](LICENSE). Releases up to `v0.3.2` stay under the MIT License.

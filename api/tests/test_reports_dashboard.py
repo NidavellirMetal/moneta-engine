@@ -21,6 +21,7 @@ _PATHS = (
     "/api/v1/reports/annual",
     "/api/v1/reports/trends?dimension=category&key=varias&from=2099-04-01&to=2099-04-30",
     "/api/v1/reports/tags?from=2099-04-01&to=2099-04-30",
+    "/api/v1/reports/beneficiaries?from=2099-04-01&to=2099-04-30",
     "/api/v1/reports/cashback?year=2099",
     "/api/v1/reports/cash?from=2099-04-01&to=2099-04-30",
     "/api/v1/reports/card-reconciliation",

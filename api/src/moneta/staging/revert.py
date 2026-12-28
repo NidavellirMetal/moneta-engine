@@ -2,7 +2,7 @@
 
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, and_, delete, func, or_, select, update
@@ -23,6 +23,8 @@ from moneta.models import (
 from moneta.rules.feedback import withdraw
 from moneta.staging.reopen import reopen_duplicates
 
+_NAMED = 50
+
 
 @dataclass(frozen=True)
 class Reverted:
@@ -32,7 +34,27 @@ class Reverted:
     reopened: int = 0
 
 
-def revert_batch(db: DbSession, batch_id: UUID, *, force: bool, now: datetime) -> Reverted | str:
+@dataclass(frozen=True)
+class EditedLine:
+    """A registered line that a person changed after its confirmation."""
+
+    id: UUID
+    value_date: date
+    description: str
+    amount_minor: int
+
+
+@dataclass(frozen=True)
+class Blocked:
+    """Why a revert was refused: how many edited lines, and the first of them."""
+
+    count: int
+    lines: tuple[EditedLine, ...]
+
+
+def revert_batch(
+    db: DbSession, batch_id: UUID, *, force: bool, now: datetime
+) -> Reverted | Blocked | None:
     """Discard the inbox rows and this batch's registered lines.
 
     A statement of the file goes with it. A statement that one of its lines settled is open
@@ -40,17 +62,17 @@ def revert_batch(db: DbSession, batch_id: UUID, *, force: bool, now: datetime) -
     inbox, unless a person decided the skip.
 
     Returns:
-        What changed elsewhere, or `missing`, or `edited` when a registered line changed after
-        confirmation and `force` is not set.
+        What changed elsewhere, or the lines that changed after their confirmation when `force`
+        is not set, or None when there is no such batch.
     """
     batch = _locked(db, batch_id)
     if batch is None:
-        return "missing"
+        return None
     if batch.status == "reverted":
         return Reverted()
     lines = list(lock_txns(db, db.scalars(_lines(batch_id)).all(), delete=True))
-    if not force and _edited(db, batch_id):
-        return "edited"
+    if not force and (blocked := _edited(db, batch_id)) is not None:
+        return blocked
     skipped = _release(db, batch_id)
     unlinked = _remove(db, batch_id, lines)
     batch.status = "reverted"
@@ -159,20 +181,25 @@ def _unlink(db: DbSession, lines: Collection[UUID]) -> int:
     return counted
 
 
-def _edited(db: DbSession, batch_id: UUID) -> bool:
-    """Return whether a registered line of this batch changed after confirmation.
+def _edited(db: DbSession, batch_id: UUID) -> Blocked | None:
+    """Find the registered lines of this batch that changed after confirmation.
 
     Returns:
-        True when revert must refuse.
+        How many there are and the first fifty, oldest first, or None when there is none.
     """
-    stmt = (
-        select(func.count())
-        .select_from(Txn)
-        .where(
-            Txn.batch_id == batch_id,
-            Txn.updated_at > Txn.confirmed_at,
-            # Lines registered by 0.1.0 took `updated_at` from the database clock.
-            Txn.updated_at != Txn.created_at,
-        )
+    changed = and_(
+        Txn.batch_id == batch_id,
+        Txn.updated_at > Txn.confirmed_at,
+        # Lines registered by 0.1.0 took `updated_at` from the database clock.
+        Txn.updated_at != Txn.created_at,
     )
-    return int(db.scalar(stmt) or 0) > 0
+    count = int(db.scalar(select(func.count()).select_from(Txn).where(changed)) or 0)
+    if count == 0:
+        return None
+    first = (
+        select(Txn.id, Txn.value_date, Txn.description_raw, Txn.amount_minor)
+        .where(changed)
+        .order_by(Txn.value_date, Txn.id)
+        .limit(_NAMED)
+    )
+    return Blocked(count, tuple(EditedLine(*row) for row in db.execute(first)))

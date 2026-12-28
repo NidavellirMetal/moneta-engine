@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+### Added
+
+- `GET /api/v1/reports/beneficiaries` lists what was spent on each member of the household in a period, the largest first.
+- The refusal of `:revert` names the lines that a person changed after the confirmation: `edited_count`, and the first fifty in `edited_lines`.
+
+### Changed
+
+- **The license is proprietary.** Releases up to 0.3.2 stay under the MIT License.
+- The repository and the image belong to Nidavellir Metal: `ghcr.io/nidavellirmetal/moneta-engine`. The images up to 0.3.2 stay at the old address.
+- Python 3.15 and later are outside the supported range. A dependency has no solution there, and the monthly update stopped for that reason.
+
 ## [0.3.2] - 2026-12-28
 
 ### Changed

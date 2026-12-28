@@ -7,8 +7,8 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | Field | Value |
 | --- | --- |
 | System | HTTP API, parsers, classifier, and worker of a personal expense ledger. A line is registered only after a person confirms it |
-| Client | [moneta-web](https://github.com/pirlruc/moneta-web) |
-| Released | [v0.3.2](https://github.com/pirlruc/moneta-engine/releases/tag/v0.3.2) |
+| Client | [moneta-web](https://github.com/NidavellirMetal/moneta-web) |
+| Released | [v0.4.0](https://github.com/NidavellirMetal/moneta-engine/releases/tag/v0.4.0) |
 | Pins | guardrails 1.23.0, scaffold 1.23.0 (archetype `service`), pydevops 4.1.0, containerdevops 6.27.0, commondevops v6.33.0 |
 
 ## Delivery status
@@ -54,7 +54,9 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - `vulture_deptry_gate` is off in `ci.yml`, because it runs deptry at the workspace root. The `dead-code` job runs both tools for each member.
 - `scripts/export-openapi.py openapi.json` writes the contract. The local gate fails when the committed file is stale.
 - Personal data files are rejected even when gitignored if they get force-added. The check reads `git ls-files`.
-- `ghcr.io/pirlruc/ci-lint` and `ghcr.io/pirlruc/ci-python` are private. This repository can pull them after the package grant. `.syft.yaml` excludes the `.devops` checkout from the app SBOM so the toolchain's `filelock` findings are not scored as this application's.
+- `ghcr.io/pirlruc/ci-lint` and `ghcr.io/pirlruc/ci-python` are private packages of another account. The jobs pull them with the secret `GHCR_READ_TOKEN`.
+- The owner `NidavellirMetal` has capitals and a registry refuses them, so an image name is written in lowercase and never built from `github.repository_owner`. The shared build cannot push its hand-off image here: it scans the image it loaded (`scan_local`).
+- `.syft.yaml` excludes the `.devops` checkout from the app SBOM so the toolchain's `filelock` findings are not scored as this application's.
 - Radon maintainability is per file and the floor is 40. Keep the rule walker split across `rules.py`, `rule_text.py`, and `rule_numbers.py`. Keep the evaluator split across `rule_compile.py`, `rule_nodes.py`, `rule_reference.py`, and `rule_values.py`. Keep ledger models split across `accounts`, `statement`, `transactions`, `import_rows`, `allocations`, `rule_tables`, `runs`, and `reporting`.
 - The allocation-sum trigger is deferred, so it fires at commit. A host pytest uses `localhost:54329`; the CI container uses `host.docker.internal:54329`.
 - Ruff `D107` is ignored. Google style and pydoclint document `__init__` on the class.
@@ -123,9 +125,8 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 
 ## Suggested next work
 
-1. Pin the 0.3.2 image by digest where it is deployed, with `MONETA_TRUSTED_PROXIES`, a `db upgrade` step, and the worker.
-2. `ME-014-T2`: name the edited lines that block a revert, and add a report by beneficiary.
-3. `ME-015`: more lines decided by history, and a category model of its own. Start with T1, the metrics, so that the other two can be compared.
+1. Pin the 0.4.0 image by digest where it is deployed, with `MONETA_TRUSTED_PROXIES`, a `db upgrade` step, and the worker.
+2. `ME-015`: more lines decided by history, and a category model of its own. Start with T1, the metrics, so that the other two can be compared.
 
 ## Auth notes
 

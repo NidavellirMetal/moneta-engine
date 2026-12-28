@@ -15,7 +15,7 @@ from concurrency_support import Rival
 from import_support import _household
 from ledger_support import call
 from moneta.ledger.edit import edit_notes
-from moneta.staging.revert import Reverted, revert_batch
+from moneta.staging.revert import Blocked, Reverted, revert_batch
 from revert_support import confirmed, lines_of, upload
 
 _LATER = datetime(2030, 1, 1, tzinfo=UTC) + timedelta(days=1)
@@ -51,7 +51,9 @@ def test_a_revert_waits_for_an_edit_and_refuses(account: tuple[TestClient, str])
     with _registered(account) as line:
         rival = _while(line.edit, line.revert)
         assert rival.blocked
-        assert rival.join() == "edited"
+        found = rival.join()
+        assert isinstance(found, Blocked)
+        assert found.count == 1
 
 
 def test_an_edit_waits_for_a_revert_and_finds_nothing(account: tuple[TestClient, str]) -> None:
@@ -70,7 +72,7 @@ def test_the_revert_of_a_missing_batch_says_so(account: tuple[TestClient, str]) 
             status, text = call(client, "POST", f"/api/v1/imports/{batch_id}:revert")
             assert status == 200, text
         with _session() as db:
-            assert revert_batch(db, UUID(account_id), force=False, now=_LATER) == "missing"
+            assert revert_batch(db, UUID(account_id), force=False, now=_LATER) is None
             assert revert_batch(db, UUID(batch_id), force=False, now=_LATER) == Reverted()
 
 

@@ -4,7 +4,7 @@
 # Cadence and open-PR limit: docs/guardrails/supply-chain/profile.thresholds.yml
 # Multi-ecosystem docs:
 # https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configuring-multi-ecosystem-updates
-# Process: https://github.com/pirlruc/methodologies/blob/1.15.0/github-issue-adr/docs/process/dependency-updates.md
+# Process: https://github.com/pirlruc/methodologies/blob/1.19.0/github-issue-adr/docs/process/dependency-updates.md
 #
 # Personal-account private git / OCI (uncomment only after creating Dependabot secrets).
 #
@@ -41,6 +41,14 @@
 
 version: 2
 
+registries:
+  # The guardrails submodule is private. The secret is an organization Dependabot secret.
+  github-private:
+    type: git
+    url: https://github.com
+    username: x-access-token
+    password: ${{secrets.DEPENDABOT_GITHUB_TOKEN}}
+
 multi-ecosystem-groups:
   all-dependencies:
     schedule:
@@ -72,6 +80,8 @@ updates:
     multi-ecosystem-group: all-dependencies
   - package-ecosystem: gitsubmodule
     directory: /
+    registries:
+      - github-private
     patterns: ["*"]
     schedule:
       interval: monthly

@@ -136,7 +136,7 @@ def create_app(
 
     app = FastAPI(
         title="moneta-engine",
-        version="0.3.2",
+        version="0.4.0",
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
