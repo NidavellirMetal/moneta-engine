@@ -90,4 +90,4 @@ def test_the_same_day_gives_the_same_lines() -> None:
     first, again = (card(due(CARD, months[4]), months[4]) for _ in range(2))
     assert first == again
     assert first.card_statement is not None
-    assert first.card_statement.purchases_minor == -sum(line.amount_minor for line in first.lines)
+    assert first.card_statement.purchases_minor == sum(line.amount_minor for line in first.lines)

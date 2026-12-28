@@ -79,7 +79,7 @@ def card(habits: Sequence[Habit], month: Month) -> ParsedStatement:
         lines=lines,
         card_statement=CardStatementTotals(
             previous_balance_minor=0,
-            purchases_minor=spent,
+            purchases_minor=-spent,
             payments_minor=0,
             new_balance_minor=spent,
             amount_debited_minor=spent,

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A scope or category set by `POST /api/v1/transactions:bulk-update` is marked `manual`, so a rule run leaves the line alone unless `include_manual` is set. A tag changes no origin.
+- `seed-demo` stores the purchases of a card statement as a negative sum, as the PDF parser does. The settled demo statements showed a difference of twice their debit.
 
 ## [0.2.0] - 2026-12-27
 
