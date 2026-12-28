@@ -33,6 +33,8 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 
 `check-ci-local.sh` runs its parts at the same time and writes a log for each one to `~/.cache/moneta-engine-ci/logs`.
 
+`security.yml` runs each week on the published image too: a new scan, `dockle`, and the check of its signature and provenance. A manual run (`gh workflow run security.yml`) does the same.
+
 `scheduled.yml` runs once a month: mutation testing of `classify` (`[tool.mutmut]` names the modules that divide money and decide a rule; 92% of 451 changes are caught, the floor is 70%) and the restore check (`scripts/restore-step.sh`). The local gate runs the restore check. The mutation run takes less than a minute: `cd classify`, then `uv sync --all-groups` and `uv run mutmut run`. That sync removes the tools of the root group, so set `UV_PROJECT_ENVIRONMENT` to another folder.
 
 ## Layout

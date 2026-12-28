@@ -1,5 +1,5 @@
-# commondevops v6.33.0 and containerdevops 6.27.0. The weekly run also scans the published image
-# and keeps an issue open for a deviation or a Python version that is close to its end.
+# commondevops v6.33.0 and containerdevops 6.27.0. The weekly run also scans the published image,
+# checks its signature, and keeps an issue open for a deviation or a Python version that is close to its end.
 
 name: security
 
@@ -57,6 +57,10 @@ jobs:
     uses: pirlruc/containerdevops/.github/workflows/container-published-rescan.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       image: ghcr.io/pirlruc/moneta-engine:latest
+      verify_signature: true
+      # SC-SIGN-004: the publish workflow signs, so its address is the identity.
+      certificate_identity_regexp: ^https://github\.com/pirlruc/containerdevops/\.github/workflows/container-publish\.yml@
+      run_dockle: true
       dockle_accept_files: settings.py
       scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
       blocking: true
