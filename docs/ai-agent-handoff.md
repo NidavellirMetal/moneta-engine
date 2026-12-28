@@ -125,6 +125,7 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 
 1. Pin the 0.3.2 image by digest where it is deployed, with `MONETA_TRUSTED_PROXIES`, a `db upgrade` step, and the worker.
 2. `ME-014-T2`: name the edited lines that block a revert, and add a report by beneficiary.
+3. `ME-015`: more lines decided by history, and a category model of its own. Start with T1, the metrics, so that the other two can be compared.
 
 ## Auth notes
 

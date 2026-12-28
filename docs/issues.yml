@@ -934,3 +934,90 @@ milestones:
               - The refusal of a revert lists the lines, and a report lists what was spent on each member
             guardrail_refs:
               - APP-HTTP-005
+      - id: ME-015
+        status: open
+        title: Propose the right label for more lines from history and the model
+        overview:
+          problem: >-
+            The history step looks only at the merchant and the sign. A merchant
+            whose lines mean different things at different amounts never reaches
+            the share it needs, so its lines fall to the model. The model
+            predicts category and subcategory as one label, so it splits its
+            evidence over many rare labels. The stored accuracy counts a right
+            category with a wrong subcategory as a miss, and covers lines that
+            history has already decided, so it does not show what a person has
+            to correct.
+          goal: >-
+            More lines are decided by history at the precision it has today, the
+            model finds the category more often on the lines that are left, and
+            the metrics of a run show both.
+        description: >-
+          Measure first, then change. A trial on a real ledger, done offline,
+          showed a clear gain for both changes: comparing a close amount in the
+          history, and a model of its own for the category. More weight for new
+          lines showed no gain, so it is left out. Many lines come from a
+          merchant that the ledger never saw. History cannot help there; rules
+          can, and ME-012-T4 covers a hint from a language model.
+        decision: >-
+          In the context of a ledger where a person confirms every line, facing
+          merchants whose label depends on the amount and a model that spreads
+          over rare subcategories, we propose to compare the amount in the
+          history step and to predict the category before the subcategory, to
+          achieve fewer corrections in the review, accepting one more fit in
+          each training and new metric names.
+        out_of_scope:
+          - Registering a line without a person
+          - A language model, which is ME-012
+          - More weight for new lines, which showed no gain
+        acceptance_criteria:
+          - Each change is compared with the release before it on two separate periods, and is kept only when both improve or stay equal
+          - The precision of the history step does not fall
+          - A training stays inside the time and the memory that the worker has today
+          - No figure, name, or amount of a real ledger is in the repository, an issue, or a log
+        guardrail_refs:
+          - PY-TEST-004
+        tasks:
+          - id: ME-015-T1
+            status: open
+            title: Measure category, subcategory, and scope apart, and on the lines that history leaves
+            instructions:
+              files:
+                - classify/src/moneta_classify/evaluate.py
+                - api/src/moneta/jobs/retrain.py
+                - api/src/moneta/jobs/diagnostics.py
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A run stores the accuracy of each step and of the whole, for the category alone and with its subcategory
+              - A run that an older release stored can still be read
+            guardrail_refs:
+              - PY-TEST-004
+              - APP-HTTP-005
+          - id: ME-015-T2
+            status: open
+            title: Compare the amount when a merchant has more than one label
+            instructions:
+              files:
+                - classify/src/moneta_classify/history.py
+                - classify/src/moneta_classify/history_types.py
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A merchant with two labels at two amounts gets the right one for each amount
+              - A merchant with one label gets the same proposal as before
+              - The explanation says that the amount decided
+            guardrail_refs:
+              - PY-TEST-004
+          - id: ME-015-T3
+            status: open
+            title: Predict the category on its own, and the subcategory inside it
+            instructions:
+              files:
+                - classify/src/moneta_classify/features.py
+                - classify/src/moneta_classify/model.py
+                - classify/src/moneta_classify/pipeline_steps.py
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A subcategory is proposed only inside the proposed category
+              - The three best choices of the review page still come from the model
+              - The time and the memory of a fit are measured on a synthetic ledger of 10,000 lines
+            guardrail_refs:
+              - PY-TEST-004
