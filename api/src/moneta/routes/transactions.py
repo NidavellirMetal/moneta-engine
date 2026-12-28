@@ -54,13 +54,14 @@ def _words(
     merchant_key: str | None = None,
     q: str | None = None,
     confirmed_by: UUID | None = None,
+    batch_id: UUID | None = None,
 ) -> TxnText:
     """Read the text filters.
 
     Returns:
         The text query.
     """
-    return TxnText(kind, merchant_key, q, confirmed_by)
+    return TxnText(kind, merchant_key, q, confirmed_by, batch_id)
 
 
 def _ids(

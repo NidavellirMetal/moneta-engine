@@ -1,6 +1,6 @@
 [project]
 name = "moneta-engine"
-version = "0.2.0"
+version = "0.3.0"
 description = "Workspace root for the moneta engine. The installable packages are the members."
 requires-python = ">=3.13"
 dependencies = []

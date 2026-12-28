@@ -1,8 +1,11 @@
 """List filters for registered lines."""
 
+from uuid import uuid4
+
 from fastapi.testclient import TestClient
 
 from import_support import _household
+from json_support import document, documents
 from ledger_support import bulk, call, count_of, label_of, make_tag, register
 
 
@@ -71,3 +74,16 @@ def test_scope_and_category_filters_match(account: tuple[TestClient, str]) -> No
         )
         assert status == 200
         assert count_of(page) == 1
+
+
+def test_an_import_filter_keeps_its_own_lines(account: tuple[TestClient, str]) -> None:
+    """The lines that one import registered, also next to the other filters."""
+    with _household(account) as (client, _name, account_id):
+        txn_id = register(client, account_id)
+        path = f"/api/v1/imports?account_id={account_id}"
+        batch_id = documents(document(call(client, "GET", path)[1])["items"])[0]["id"]
+        for wanted, ids in ((batch_id, [txn_id]), (str(uuid4()), [])):
+            params = {"account_ids": account_id, "batch_id": wanted}
+            status, text = call(client, "GET", "/api/v1/transactions", params=params)
+            assert status == 200
+            assert [line["id"] for line in documents(document(text)["items"])] == ids

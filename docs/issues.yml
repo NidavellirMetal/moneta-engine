@@ -743,3 +743,167 @@ milestones:
               - sh scripts/check-ci-local.sh
             guardrail_refs:
               - APP-HTTP-001
+      - id: ME-012
+        status: open
+        title: Let a language model propose what the parsers and the classifier cannot
+        overview:
+          problem: >-
+            A CSV from an unknown bank needs its columns mapped by hand, a PDF
+            with an unknown layout is refused, and a merchant that the
+            household never saw gets no useful category.
+          goal: >-
+            An optional helper that proposes a column mapping, reads an unknown
+            statement, and hints at a category. A person confirms each result,
+            and the engine works the same without it.
+        description: >-
+          Three uses, each with its own switch, model, and daily budget. (1) CSV
+          mapping: the model gets the header and the form of a few values, with
+          letters and digits masked, and returns the options of an import
+          profile. The parser then reads the file. (2) Unknown PDF: the model
+          returns lines, and they are staged only when the opening balance, the
+          lines, and the closing balance agree to the cent. (3) Category hint:
+          the model gets the merchant key and the list of category codes, and
+          its answer never reaches the high band. The first use sends the least
+          and saves the most work, so it comes first.
+        decision: >-
+          In the context of bank files that hold the private life of a
+          household, facing layouts and merchants that the rules, the history,
+          and the local classifier do not know, we decided on an optional
+          language model that only proposes, runs on a local endpoint by
+          default, and answers in a fixed schema, to achieve less manual work
+          for new sources, accepting an evaluation set to maintain and slower
+          imports when it is on.
+        out_of_scope:
+          - Registering a line, or raising a proposal to the high band
+          - Sending a file, a name, an account number, or an amount to a hosted model by default
+          - Replacing the rules, the history, or the local classifier
+        acceptance_criteria:
+          - With no endpoint configured, no request leaves the engine and every present test passes
+          - A hosted endpoint needs an explicit setting that names what is sent
+          - A statement whose totals do not agree to the cent is refused as before
+          - An instruction inside a file changes neither the schema of the answer nor what is stored
+          - A log line and a stored call hold no text of the file
+          - Each use has a synthetic evaluation set, a pinned model id, and a threshold it must meet
+        guardrail_refs:
+          - APP-LLM-001
+          - APP-LOG-001
+          - SC-DEP-009
+        tasks:
+          - id: ME-012-T1
+            status: open
+            title: Add the model client with a schema, a timeout, and a daily budget
+            instructions:
+              files:
+                - api/src/moneta/settings.py
+                - api/src/moneta/assist
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - APP-LLM-001
+              - APP-LOG-001
+          - id: ME-012-T2
+            status: open
+            title: Propose the column mapping of an unknown CSV from masked values
+            instructions:
+              files:
+                - api/src/moneta/assist
+                - api/src/moneta/routes/upload.py
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - APP-LLM-001
+          - id: ME-012-T3
+            status: open
+            title: Read an unknown statement and stage it only when the totals agree
+            instructions:
+              files:
+                - api/src/moneta/assist
+                - ingest/src/moneta_ingest
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - APP-LLM-001
+          - id: ME-012-T4
+            status: open
+            title: Hint at a category for a merchant without history
+            instructions:
+              files:
+                - api/src/moneta/assist
+                - classify/src/moneta_classify
+            verification:
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - APP-LLM-001
+      - id: ME-013
+        status: open
+        title: Decide whether a member can keep lines from the other members
+        overview:
+          problem: >-
+            Every person who signs in reads every line, also those of the
+            personal scope of another member.
+          goal: >-
+            A decision on private personal scopes, and one place in the code
+            that applies it.
+        decision: >-
+          In the context of a household whose members share one ledger, facing
+          personal lines that everyone can read, we propose a private flag on a
+          personal scope that hides its lines and shows only its totals to the
+          others, to achieve privacy without a second ledger, accepting that
+          each query and report has to apply one more filter.
+        out_of_scope:
+          - Roles or permissions between households
+        acceptance_criteria:
+          - The household decides whether it wants the flag before any code is written
+          - A test calls every route that returns a line as another member, and none shows a private one
+          - Joint totals and transfers stay equal with and without the flag
+        guardrail_refs:
+          - APP-HTTP-001
+      - id: ME-014
+        status: open
+        title: Close the gaps the web client found
+        overview:
+          problem: >-
+            The rebuilt web client needs answers that release 0.2.0 does not
+            give, or gives wrong.
+          goal: >-
+            Each page of the client reads its figures from one request of the
+            engine.
+        decision: >-
+          In the context of a web client that is built against a pinned
+          contract, facing pages that have to add up or guess what the engine
+          knows, we decided to extend the contract with optional parameters
+          and fields only, to achieve one source for each figure, accepting a
+          new pin of the client for each release.
+        out_of_scope:
+          - A change that breaks a client of 0.2.0
+        acceptance_criteria:
+          - The contract check finds no breaking change against 0.2.0
+          - Each gap has a test that fails on the release before it
+        guardrail_refs:
+          - APP-HTTP-005
+        tasks:
+          - id: ME-014-T1
+            status: done
+            title: Filter lines by import, read an English CSV, and carry a new name into waiting rows
+            instructions:
+              files:
+                - api/src/moneta/ledger/query.py
+                - api/src/moneta/staging/renamed.py
+                - ingest/src/moneta_ingest/generic_csv.py
+            verification:
+              - sh scripts/check-ci-local.sh
+              - An edited row of a merged subcategory can be confirmed
+            guardrail_refs:
+              - APP-HTTP-005
+          - id: ME-014-T2
+            status: open
+            title: Name the edited lines that block a revert, and report by beneficiary
+            instructions:
+              files:
+                - api/src/moneta/staging/revert.py
+                - api/src/moneta/reports
+            verification:
+              - sh scripts/check-ci-local.sh
+              - The refusal of a revert lists the lines, and a report lists what was spent on each member
+            guardrail_refs:
+              - APP-HTTP-005

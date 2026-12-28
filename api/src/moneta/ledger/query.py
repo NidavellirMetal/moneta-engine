@@ -33,6 +33,7 @@ class TxnText:
     merchant_key: str | None
     text: str | None
     confirmed_by: UUID | None
+    batch: UUID | None
 
 
 @dataclass(frozen=True)
@@ -148,6 +149,8 @@ def _words(stmt: Select[Txn], words: TxnText) -> Select[Txn]:
         stmt = stmt.where(Txn.merchant_key == words.merchant_key)
     if words.confirmed_by is not None:
         stmt = stmt.where(Txn.confirmed_by == words.confirmed_by)
+    if words.batch is not None:
+        stmt = stmt.where(Txn.batch_id == words.batch)
     return _text(stmt, words.text)
 
 

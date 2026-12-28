@@ -39,6 +39,7 @@ from moneta.schemas.taxonomy import (
     SubcategoryView,
 )
 from moneta.settings import Settings
+from moneta.staging.renamed import lock_kept
 from moneta_contracts.enums import BudgetClass
 from moneta_contracts.labels import LocalizedLabel
 from moneta_contracts.rules import Code
@@ -368,6 +369,8 @@ def _apply_subcategory(
         A problem response, or None when the row was updated.
     """
     category = db.get_one(Category, row.category_id).code
+    if body.code != row.code:
+        lock_kept(db)
     if body.active is False and row.active:
         blocked = hold(db, rules_for_subcategory(db, category, row.code), actor, disable=disable)
         if blocked is not None:
@@ -424,6 +427,7 @@ def _merge(
         return missing()
     if source.category_id != target.category_id:
         return problem("same_category")
+    lock_kept(db)
     db.execute(
         update(Allocation)
         .where(Allocation.subcategory_id == source_id)

@@ -1,5 +1,7 @@
 """Saved CSV mappings, including the checking-account profile."""
 
+from datetime import date
+
 from moneta_contracts.statements import CsvProfile
 from moneta_ingest.generic_csv import bankinter_csv_profile, parse_bankinter_csv, parse_csv
 from moneta_ingest.sample_profiles import european
@@ -96,3 +98,21 @@ def test_the_default_profile_uses_a_comma_decimal() -> None:
         "amount": "Amount",
     })
     assert profile.decimal_separator == ","
+
+
+def test_the_period_spans_the_days_of_the_lines() -> None:
+    """A CSV states no period. A value date before the first booking counts, and no line is none."""
+    rows = "03-01-2024;01-01-2024;COMPRA UM;;-1,00;EUR;;\n02-01-2024;04-01-2024;DOIS;;-1,00;EUR;;\n"
+    statement = parse_bankinter_csv((_HEADER + rows).encode())
+    assert (statement.period_start, statement.period_end) == (date(2024, 1, 1), date(2024, 1, 4))
+    empty = parse_bankinter_csv(_HEADER.encode())
+    assert (empty.period_start, empty.period_end) == (None, None)
+
+
+def test_a_comma_groups_the_thousands() -> None:
+    """The amounts of an English export."""
+    profile = bankinter_csv_profile().model_copy(
+        update={"decimal_separator": ".", "thousands_separator": ","}
+    )
+    text = _HEADER + "02-01-2024;02-01-2024;COMPRA LOJA TESTE;;-1,234,567.89;EUR;;\n"
+    assert parse_csv(text.encode(), profile).lines[0].amount_minor == -123456789

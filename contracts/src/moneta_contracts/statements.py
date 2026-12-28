@@ -79,7 +79,7 @@ class CsvProfile(BaseModel):
     columns: dict[str, str]
     date_format: Annotated[str, Field(min_length=1, max_length=40)]
     decimal_separator: Annotated[str, Field(pattern="^[.,]$")]
-    thousands_separator: Annotated[str, Field(pattern=r"^[ .]?$")]
+    thousands_separator: Annotated[str, Field(pattern=r"^[ .,]?$")]
     amount_sign: Annotated[str, Field(pattern="^(as_is|invert)$")]
     default_currency: CurrencyCode
 
@@ -112,4 +112,18 @@ class CsvProfile(BaseModel):
             raise ValueError("map amount, or both debit and credit")
         if names - allowed:
             raise ValueError("unknown column")
+        return self
+
+    @model_validator(mode="after")
+    def separators_differ(self) -> "CsvProfile":
+        """One character cannot group the thousands and start the cents.
+
+        Returns:
+            This profile.
+
+        Raises:
+            ValueError: Both separators are the same.
+        """
+        if self.decimal_separator == self.thousands_separator:
+            raise ValueError("use two different separators")
         return self

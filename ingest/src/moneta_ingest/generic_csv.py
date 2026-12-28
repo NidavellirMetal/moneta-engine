@@ -56,14 +56,18 @@ def parse_csv(data: bytes, profile: CsvProfile) -> ParsedStatement:
     """Parse a CSV with a saved mapping. The ledger is not written.
 
     Returns:
-        The statement, including balance warnings.
+        The statement, including balance warnings. A CSV states no period, so it is the first and
+        the last day of its lines.
     """
     rows = _rows(data, profile)
     mapping, records, origin = _table(rows, profile)
     lines = _lines(records, mapping, profile, origin)
+    days = [day for line in lines for day in (line.booking_date, line.value_date)]
     return ParsedStatement(
         parser="generic_csv",
         institution="CSV",
+        period_start=min(days, default=None),
+        period_end=max(days, default=None),
         lines=lines,
         notes=balance_notes(lines),
     )
