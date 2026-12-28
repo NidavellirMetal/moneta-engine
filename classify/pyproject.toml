@@ -4,7 +4,7 @@ requires = ["setuptools>=82.0.1", "wheel>=0.47.0"]
 
 [project]
 name = "moneta-classify"
-version = "0.3.1"
+version = "0.3.2"
 description = "Rules, history, and the classifier. Decisions in, no database."
 requires-python = ">=3.13"
 authors = [{name = "pirlruc"}]

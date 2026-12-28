@@ -9,7 +9,8 @@ from moneta_contracts.money import Minor
 
 _CODE = (
     "^(bad_date|bad_amount|incomplete|unknown_scope|blank_row|not_cashback"
-    "|not_imported|empty_cashback|rounded_amount|rounded_cashback|unread)$"
+    "|not_imported|empty_cashback|rounded_amount|rounded_cashback"
+    "|moved_date|unread)$"
 )
 _FAULT = "^(layout_unrecognized|no_rows)$"
 

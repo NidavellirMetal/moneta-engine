@@ -8,7 +8,7 @@ Snapshot for the next agent. The backlog is [`docs/issues.yml`](issues.yml), and
 | --- | --- |
 | System | HTTP API, parsers, classifier, and worker of a personal expense ledger. A line is registered only after a person confirms it |
 | Client | [moneta-web](https://github.com/pirlruc/moneta-web) |
-| Released | [v0.3.1](https://github.com/pirlruc/moneta-engine/releases/tag/v0.3.1) |
+| Released | [v0.3.2](https://github.com/pirlruc/moneta-engine/releases/tag/v0.3.2) |
 | Pins | guardrails 1.23.0, scaffold 1.23.0 (archetype `service`), pydevops 4.1.0, containerdevops 6.27.0, commondevops v6.33.0 |
 
 ## Delivery status
@@ -63,7 +63,7 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 - The order of row locks is written in `moneta/locks.py`. A new lock takes its place in that list. `routes/upload.py` holds no transaction during a parse.
 - The parse pool is one `forkserver` process per file. That process sets `RLIMIT_AS` to 512 MiB and `RLIMIT_CPU` to 30 seconds, and a timeout terminates it. The child answers on a pipe that the parent drains while the child writes, and its stdout and stderr go to the null device. A child runs the main script of its parent again: keep the application import in `docker/moneta` inside the `__main__` guard, or the child is over `RLIMIT_AS`. ME-009 must keep that for the worker command. `ParseError` carries a code, a row, and a column name, never cell text.
 - Workbook, CSV, and PDF fixtures are built in the test process. A statement file is not committed. The data-file check requires `SYNTHETIC-FIXTURE` on any synthetic fixture that is committed. An account hint is part of the parse result and must not be written to a log.
-- The legacy layout is written down in `ingest/src/moneta_ingest/legacy_layout.py`. A table is found by its sheet name, or by its header words when the sheet has another name; `tbConta` reads scope, category, and label by position. The cashback sheet holds three blocks side by side and a summary that is not imported. From `Conjunta` only the reference income beside its label is read: the one-off settlement amounts stand inside cells and are not imported. In the cashback sheet a purchase is a debit. Cetelem gives the cashback in euros, Curve marks the rows that are the cashback itself, and Plutus gives a rate; the column between is a number of tokens, never euros. In the spend sheets a negative amount is money back. The closed-card sheet places a line in a month by its value date. An anomaly records the table, the row, the column, and a code, never cell text. The xlsb success path is exercised with a stand-in book.
+- The legacy layout is written down in `ingest/src/moneta_ingest/legacy_layout.py`. A table is found by its sheet name, or by its header words when the sheet has another name; `tbConta` reads scope, category, and label by position. The cashback sheet holds three blocks side by side and a summary that is not imported. From `Conjunta` only the reference income beside its label is read: the one-off settlement amounts stand inside cells and are not imported. In the cashback sheet a purchase is a debit. Cetelem gives the cashback in euros, Curve marks the rows that are the cashback itself, and Plutus gives a rate; the column between is a number of tokens, never euros. In the spend sheets a negative amount is money back. The owner says that some of these are refunds and some are cashback; both lower the spending of their category. A typed day that its month does not have becomes the last day of the month, with the note `moved_date`. The closed-card sheet places a line in a month by its value date. An anomaly records the table, the row, the column, and a code, never cell text. The xlsb success path is exercised with a stand-in book.
 - `python -m moneta_ingest <path>` prints word positions for a local PDF and writes nothing. Its output stays on the terminal.
 - scikit-learn stays in process. Do not write the fitted heads to disk. A retrain job stores metrics only. The nightly queue is 03:00 UTC, and the confirmation debounce is 60 seconds after every 20 registered lines.
 - Archiving a rule clears `priority` in the same update that sets `archived_at`. Restoring computes the next priority first, then clears `archived_at`. A query between the two assignments flushes a row the check rejects. An omitted priority is last (`max + 10`), not an overlap slot. Reorder locks `ruleset_version`. Saving a rule queues `reclassify_staging` and still does not register a line. A pending row with `edited` set is not overwritten. The rule test scans at most 50 000 registered lines. An in-memory pass of 50 000 identical synthetic lines took 0.150 s.
@@ -123,7 +123,7 @@ sh scripts/check-ci-local.sh       # everything CI runs, about 2 minutes
 
 ## Suggested next work
 
-1. Pin the 0.3.1 image by digest where it is deployed, with `MONETA_TRUSTED_PROXIES`, a `db upgrade` step, and the worker.
+1. Pin the 0.3.2 image by digest where it is deployed, with `MONETA_TRUSTED_PROXIES`, a `db upgrade` step, and the worker.
 2. `ME-014-T2`: name the edited lines that block a revert, and add a report by beneficiary.
 
 ## Auth notes
