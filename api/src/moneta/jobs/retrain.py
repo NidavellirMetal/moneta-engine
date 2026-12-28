@@ -148,11 +148,11 @@ def _version(rows: list[_Row]) -> str:
     """Hash what the model learns from each part, and the code version.
 
     Returns:
-        The version string. A label or an amount that changes in place changes it.
+        The version string. A label, an amount, or a merchant that changes in place changes it.
     """
     parts = sorted(
-        f"{part.id}:{scope}:{category}:{sub or ''}:{part.amount_minor}"
-        for _txn, part, scope, category, sub in rows
+        f"{part.id}:{scope}:{category}:{sub or ''}:{part.amount_minor}:{txn.merchant_key}"
+        for txn, part, scope, category, sub in rows
     )
     body = ",".join(parts) + f"|{_CODE}"
     return hashlib.sha256(body.encode()).hexdigest()

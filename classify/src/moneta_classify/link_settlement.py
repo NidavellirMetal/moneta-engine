@@ -24,17 +24,20 @@ def propose_settlements(
 
     A statement that names a card explains only the debit of that card. Until a card has a
     debit name, a direct debit of exactly its statement's amount, when due, is proposed for it.
+    Equal amounts are matched for every debit before a different amount takes a statement.
 
     Returns:
         One proposal per matching debit, earliest first.
     """
-    rows = list(enumerate(lines))
+    debits = _debits(list(enumerate(lines)), statements, settlement_merchants)
     taken: set[str] = set()
+    exact = {index: _exact(line, statements, taken) for index, line in debits}
     found: list[SettlementProposal] = []
-    for _index, line in _debits(rows, statements, settlement_merchants):
-        proposal = _one(line, statements, taken)
-        named = line.key.merchant_key in settlement_merchants
-        if named or proposal.status is Reconciliation.RECONCILED:
+    for index, line in debits:
+        proposal = exact[index]
+        if proposal is None and line.key.merchant_key in settlement_merchants:
+            proposal = _nearest(line, statements, taken)
+        if proposal is not None:
             found.append(proposal)
     return found
 
@@ -76,22 +79,47 @@ def _is_settlement(
     )
 
 
-def _one(
+def _exact(
+    line: LinkLine,
+    statements: Sequence[StatementView],
+    taken: set[str],
+) -> SettlementProposal | None:
+    """Match one debit to a statement of exactly its amount.
+
+    Returns:
+        The match with the closest due date, or None.
+    """
+    window = [
+        item
+        for item in statements
+        if item.merchant_key in (None, line.key.merchant_key)
+        and item.amount_debited_minor == abs(line.amount_minor)
+        and _open(item, line, taken)
+    ]
+    if not window:
+        return None
+    chosen = min(window, key=lambda item: (_gap(item, line), item.statement_id))
+    taken.add(chosen.statement_id)
+    return _status(line, chosen.statement_id, Reconciliation.RECONCILED, 0)
+
+
+def _nearest(
     line: LinkLine,
     statements: Sequence[StatementView],
     taken: set[str],
 ) -> SettlementProposal:
-    """Classify one debit against the remaining statements.
+    """Match the debit of a known card to the nearest amount among that card's statements.
+
+    A card without a debit name is left out, because the debit can be another card's.
 
     Returns:
-        Reconciled, a mismatch, or a missing statement.
+        A mismatch, or a missing statement.
     """
-    window = [item for item in statements if _open(item, line, taken)]
-    exact = [item for item in window if item.amount_debited_minor == abs(line.amount_minor)]
-    if exact:
-        chosen = min(exact, key=lambda item: (_gap(item, line), item.statement_id))
-        taken.add(chosen.statement_id)
-        return _status(line, chosen.statement_id, Reconciliation.RECONCILED, 0)
+    window = [
+        item
+        for item in statements
+        if item.merchant_key == line.key.merchant_key and _open(item, line, taken)
+    ]
     if not window:
         return _status(line, None, Reconciliation.MISSING_STATEMENT, None)
     chosen = min(window, key=lambda item: (_amount_gap(item, line), item.statement_id))
@@ -101,16 +129,12 @@ def _one(
 
 
 def _open(item: StatementView, line: LinkLine, taken: set[str]) -> bool:
-    """Return whether a statement is unused, of this card, and due near the debit.
+    """Return whether a statement is unused and due near the debit.
 
     Returns:
         True when the statement can still explain the debit.
     """
-    if item.statement_id in taken:
-        return False
-    if item.merchant_key not in (None, line.key.merchant_key):
-        return False
-    return near(item.due_date, line.value_date, _WINDOW)
+    return item.statement_id not in taken and near(item.due_date, line.value_date, _WINDOW)
 
 
 def _gap(item: StatementView, line: LinkLine) -> int:

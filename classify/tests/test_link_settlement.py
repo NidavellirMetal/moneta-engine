@@ -25,7 +25,7 @@ def test_an_equal_statement_reconciles() -> None:
 def test_a_different_amount_reports_the_gap() -> None:
     """A nearby statement with another amount keeps the difference."""
     lines = (_debit("pay", 15, -5_000),)
-    statements = (_statement("st", 15, 4_500),)
+    statements = (StatementView("st", 4_500, date(2024, 1, 15), _KEY),)
     proposal = propose_settlements(lines, statements, _CARDS)[0]
     assert proposal.status is Reconciliation.AMOUNT_MISMATCH
     assert proposal.difference_minor == -500
@@ -78,7 +78,24 @@ def test_a_card_without_a_debit_name_is_found_by_the_exact_amount() -> None:
     assert not propose_settlements(lines, named, frozenset({"OTHER"}))
 
 
-def _debit(line_id: str, day: int, amount: int) -> LinkLine:
+def test_a_debit_does_not_take_the_statement_of_a_card_without_a_name() -> None:
+    """The debit of a known card leaves the open statement of another card for its own debit."""
+    lines = (_debit("known", 15, -30_000), _debit("new", 16, -5_000, "OTHER"))
+    found = propose_settlements(lines, (_statement("st", 15, 5_000),), _CARDS)
+    assert [(item.line_id, item.statement_id) for item in found] == [("known", None), ("new", "st")]
+    assert found[0].status is Reconciliation.MISSING_STATEMENT
+    assert found[1].status is Reconciliation.RECONCILED
+
+
+def test_an_equal_amount_is_matched_before_a_different_one() -> None:
+    """An earlier debit of another amount does not take the statement that a later one pays."""
+    lines = (_debit("odd", 14, -4_000), _debit("pay", 15, -5_000))
+    statements = (StatementView("st", 5_000, date(2024, 1, 15), _KEY),)
+    found = propose_settlements(lines, statements, _CARDS)
+    assert [(item.line_id, item.statement_id) for item in found] == [("odd", None), ("pay", "st")]
+
+
+def _debit(line_id: str, day: int, amount: int, key: str = _KEY) -> LinkLine:
     """Build a settlement debit.
 
     Returns:
@@ -86,7 +103,7 @@ def _debit(line_id: str, day: int, amount: int) -> LinkLine:
     """
     return LinkLine(
         line_id,
-        LineKey("bank", _KEY),
+        LineKey("bank", key),
         date(2024, 1, day),
         "DD CARD TESTE",
         TxnType.DIRECT_DEBIT,
