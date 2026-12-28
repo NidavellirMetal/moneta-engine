@@ -69,6 +69,7 @@ def _ids(
     category_ids: Annotated[list[UUID] | None, Query()] = None,
     subcategory_ids: Annotated[list[UUID] | None, Query()] = None,
     tag_ids: Annotated[list[UUID] | None, Query()] = None,
+    batch_id: UUID | None = None,
 ) -> TxnIds:
     """Read the identifier filters.
 
@@ -81,6 +82,7 @@ def _ids(
         tuple(sorted(category_ids or ())),
         tuple(sorted(subcategory_ids or ())),
         tuple(sorted(tag_ids or ())),
+        batch_id,
     )
 
 

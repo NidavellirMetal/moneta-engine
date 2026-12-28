@@ -44,6 +44,7 @@ class TxnIds:
     categories: tuple[UUID, ...]
     subcategories: tuple[UUID, ...]
     tags: tuple[UUID, ...]
+    batch: UUID | None
 
 
 @dataclass(frozen=True)
@@ -170,6 +171,8 @@ def _ids(stmt: Select[Txn], ids: TxnIds) -> Select[Txn]:
         The statement.
     """
     stmt = _accounts(stmt, ids.accounts)
+    if ids.batch is not None:
+        stmt = stmt.where(Txn.batch_id == ids.batch)
     stmt = _scopes(stmt, ids.scopes)
     stmt = _categories(stmt, ids.categories)
     stmt = _subcategories(stmt, ids.subcategories)

@@ -179,3 +179,25 @@ def test_parsed_line_and_csv_profile() -> None:
             "amount_sign": "as_is",
             "default_currency": "EUR",
         })
+
+
+def test_a_csv_mapping_needs_two_separators() -> None:
+    """A comma can group the thousands, but not when it also starts the cents."""
+    mapping = {
+        "delimiter": ";",
+        "encoding": "utf-8",
+        "skip_rows": 0,
+        "header_row": True,
+        "columns": {"booking_date": "a", "value_date": "b", "description": "c", "amount": "d"},
+        "date_format": "%Y-%m-%d",
+        "decimal_separator": ".",
+        "thousands_separator": ",",
+        "amount_sign": "as_is",
+        "default_currency": "EUR",
+    }
+    assert CsvProfile.model_validate(mapping).thousands_separator == ","
+    for same in (".", ","):
+        with pytest.raises(ValidationError):
+            CsvProfile.model_validate(
+                mapping | {"decimal_separator": same, "thousands_separator": same}
+            )
