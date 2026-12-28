@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The model is trained again after a merchant alias changed the names of registered lines. Every retrain took the lines for unchanged.
 - A card keeps the name of its bank debit when a merchant alias renames that debit. Later statements stayed without their debit.
 - A second card of the same issuer gets a cashback programme of its own, so its cashback is in the report of the card. The dashboard adds every card of the issuer.
+- The CSV export for Excel in Portuguese begins with a byte order mark. Excel showed every accent as two wrong characters.
 - A rule run goes on when an import is reverted while it is written. The run stopped as `failed`.
 
 ### Security

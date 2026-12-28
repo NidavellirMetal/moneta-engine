@@ -17,7 +17,7 @@ def test_both_dialects_round_trip_the_amount(account: tuple[TestClient, str]) ->
         dot = str(client.get(f"{_PATH}&lang=pt-PT&dialect=rfc4180").text)
         comma = str(client.get(f"{_PATH}&lang=en&dialect=excel-pt").text)
         assert dot.startswith("data_valor,")
-        assert comma.startswith("value_date;")
+        assert comma.startswith("\ufeffvalue_date;")
         assert dot.count("-30.00") - before_dot.count("-30.00") == 1
         assert comma.count("-30,00") - before_comma.count("-30,00") == 1
         assert dot.count("Nota teste") - before_dot.count("Nota teste") == 1
