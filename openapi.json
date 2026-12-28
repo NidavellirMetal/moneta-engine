@@ -3176,6 +3176,23 @@
             }
           },
           {
+            "name": "batch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Batch Id"
+            }
+          },
+          {
             "name": "account_ids",
             "in": "query",
             "required": false,
@@ -3273,23 +3290,6 @@
                 }
               ],
               "title": "Tag Ids"
-            }
-          },
-          {
-            "name": "batch_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Batch Id"
             }
           },
           {

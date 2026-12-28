@@ -70,8 +70,8 @@ def ledger() -> Iterator[Ledger]:
         account_id, user_id = account.id, user.id
     chosen = TxnQuery(
         TxnDates(None, None, None, None),
-        TxnText(None, None, None, None),
-        TxnIds((account_id,), (), (), (), (), None),
+        TxnText(None, None, None, None, None),
+        TxnIds((account_id,), (), (), (), ()),
         TxnFlags(None, None, None),
     )
     try:

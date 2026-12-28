@@ -33,6 +33,7 @@ class TxnText:
     merchant_key: str | None
     text: str | None
     confirmed_by: UUID | None
+    batch: UUID | None
 
 
 @dataclass(frozen=True)
@@ -44,7 +45,6 @@ class TxnIds:
     categories: tuple[UUID, ...]
     subcategories: tuple[UUID, ...]
     tags: tuple[UUID, ...]
-    batch: UUID | None
 
 
 @dataclass(frozen=True)
@@ -149,6 +149,8 @@ def _words(stmt: Select[Txn], words: TxnText) -> Select[Txn]:
         stmt = stmt.where(Txn.merchant_key == words.merchant_key)
     if words.confirmed_by is not None:
         stmt = stmt.where(Txn.confirmed_by == words.confirmed_by)
+    if words.batch is not None:
+        stmt = stmt.where(Txn.batch_id == words.batch)
     return _text(stmt, words.text)
 
 
@@ -171,8 +173,6 @@ def _ids(stmt: Select[Txn], ids: TxnIds) -> Select[Txn]:
         The statement.
     """
     stmt = _accounts(stmt, ids.accounts)
-    if ids.batch is not None:
-        stmt = stmt.where(Txn.batch_id == ids.batch)
     stmt = _scopes(stmt, ids.scopes)
     stmt = _categories(stmt, ids.categories)
     stmt = _subcategories(stmt, ids.subcategories)

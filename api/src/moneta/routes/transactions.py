@@ -54,13 +54,14 @@ def _words(
     merchant_key: str | None = None,
     q: str | None = None,
     confirmed_by: UUID | None = None,
+    batch_id: UUID | None = None,
 ) -> TxnText:
     """Read the text filters.
 
     Returns:
         The text query.
     """
-    return TxnText(kind, merchant_key, q, confirmed_by)
+    return TxnText(kind, merchant_key, q, confirmed_by, batch_id)
 
 
 def _ids(
@@ -69,7 +70,6 @@ def _ids(
     category_ids: Annotated[list[UUID] | None, Query()] = None,
     subcategory_ids: Annotated[list[UUID] | None, Query()] = None,
     tag_ids: Annotated[list[UUID] | None, Query()] = None,
-    batch_id: UUID | None = None,
 ) -> TxnIds:
     """Read the identifier filters.
 
@@ -82,7 +82,6 @@ def _ids(
         tuple(sorted(category_ids or ())),
         tuple(sorted(subcategory_ids or ())),
         tuple(sorted(tag_ids or ())),
-        batch_id,
     )
 
 
