@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-28
+
+### Changed
+
+- The migration of the old workbook keeps a row whose day does not exist in its month, such as 31-11. It takes the last day of that month, and the report lists the row under `moved_date`. Such a row was left out.
+
 ## [0.3.1] - 2026-12-28
 
 ### Fixed

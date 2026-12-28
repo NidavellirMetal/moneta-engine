@@ -910,6 +910,18 @@ milestones:
               - Each fix has a test that fails on 0.3.0
             guardrail_refs:
               - APP-HTTP-005
+          - id: ME-014-T4
+            status: done
+            title: Keep a row of the old workbook whose day does not exist
+            instructions:
+              files:
+                - ingest/src/moneta_ingest/legacy_rows.py
+                - contracts/src/moneta_contracts/legacy.py
+            verification:
+              - sh scripts/check-ci-local.sh
+              - A day past the end of its month becomes the last day of that month, and a note names the row
+            guardrail_refs:
+              - APP-HTTP-005
           - id: ME-014-T2
             status: open
             title: Name the edited lines that block a revert, and report by beneficiary

@@ -1,5 +1,7 @@
 """Turn the cells of one legacy row into a typed row, or into a code and a column name."""
 
+import calendar
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
@@ -13,6 +15,9 @@ from moneta_ingest.amounts import parse_minor
 from moneta_ingest.days import parse_day, serial_day
 
 _DAY = "%d-%m-%Y"
+_WRITTEN = re.compile(r"(\d{1,2})-(\d{1,2})-(\d{4})")
+_LONGEST_MONTH = 31
+_MONTHS = 12
 _TEXT = 500
 _LABEL = 80
 # A sum in a sheet can carry this much binary noise, in cents.
@@ -57,7 +62,7 @@ class Cells:
         return self.values[index] if index < len(self.values) else None
 
     def day(self, index: int) -> date:
-        """Read a day.
+        """Read a day. A day past the end of its month is the last day of it, and noted.
 
         Returns:
             The day.
@@ -65,10 +70,15 @@ class Cells:
         Raises:
             Skip: The cell is not a day in range.
         """
-        found = as_day(self.value(index))
-        if found is None or not 2000 <= found.year <= 2100:
+        value = self.value(index)
+        found = as_day(value)
+        moved = month_end_for(value) if found is None else None
+        day = found or moved
+        if day is None or not 2000 <= day.year <= 2100:
             raise Skip(self.refusal("bad_date", index))
-        return found
+        if moved is not None:
+            self.note("moved_date", index)
+        return day
 
     def optional_day(self, index: int) -> date | None:
         """Read a day that may be blank.
@@ -166,10 +176,11 @@ def levantamento_row(cells: Cells) -> LegacySpendRow:
     Returns:
         The row.
     """
+    day = cells.day(0)
     return LegacySpendRow(
         row_no=cells.row,
-        booking_date=cells.day(0),
-        value_date=cells.day(0),
+        booking_date=day,
+        value_date=day,
         description=cells.description(1),
         amount_minor=cells.money(2),
         scope=_scope(cells, 3),
@@ -212,6 +223,22 @@ def as_day(value: object) -> date | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     return _serial(float(value))
+
+
+def month_end_for(value: object) -> date | None:
+    """Find the closest real day for a typed day that its month does not have, as in 31-02.
+
+    Returns:
+        The last day of that month, or None when the text is wrong in another way.
+    """
+    written = _WRITTEN.fullmatch(chars(value))
+    if written is None:
+        return None
+    day, month, year = (int(part) for part in written.groups())
+    if not 1 <= month <= _MONTHS or year < 1:
+        return None
+    last = calendar.monthrange(year, month)[1]
+    return date(year, month, last) if last < day <= _LONGEST_MONTH else None
 
 
 def as_money(value: object) -> int | None:

@@ -40,6 +40,32 @@ def test_a_day_is_text_a_serial_or_a_date() -> None:
 
 
 @pytest.mark.parametrize(
+    ("typed", "day"),
+    [
+        ("31-11-2015", date(2015, 11, 30)),
+        ("29-02-2015", date(2015, 2, 28)),
+        ("31-02-2016", date(2016, 2, 29)),
+    ],
+)
+def test_a_day_that_its_month_does_not_have_moves_to_the_month_end(typed: str, day: date) -> None:
+    """The line stays in its month, and a note names the row and the column."""
+    cells = Cells("tbLevantamento", 3, cash_row(booking=typed), LEVANTAMENTO.titles)
+    row = levantamento_row(cells)
+    assert (row.booking_date, row.value_date) == (day, day)
+    assert [(item.code, item.row, item.column) for item in cells.notes] == [
+        ("moved_date", 3, "Data de Movimento")
+    ]
+
+
+@pytest.mark.parametrize("typed", ["32-01-2015", "00-01-2015", "31-13-2015", "31-02-1999", "3102"])
+def test_a_day_that_is_wrong_in_another_way_is_still_refused(typed: str) -> None:
+    """There is no closest day to choose for these."""
+    cells = Cells("tbLevantamento", 3, cash_row(booking=typed), LEVANTAMENTO.titles)
+    assert _refusal(levantamento_row, cells) == ("bad_date", "Data de Movimento")
+    assert cells.notes == []
+
+
+@pytest.mark.parametrize(
     ("cells", "code", "column"),
     [
         (bank_row("nope"), "bad_date", "Data Movimento"),
