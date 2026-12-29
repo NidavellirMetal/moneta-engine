@@ -55,8 +55,8 @@ def test_money_and_labels_format_both_dialects() -> None:
     assert _label({}, "pt-PT") == ""
 
 
-def test_a_pair_and_a_share_follow_the_date() -> None:
-    """Two adults are a pair. A share starts on its date."""
+def test_a_pair_needs_two_adults_and_one_payer() -> None:
+    """The payer comes first, whatever the order of the rows."""
     first, second = uuid4(), uuid4()
     assert pair_of(()) is None
     assert pair_of(((first, True),)) is None
@@ -64,6 +64,10 @@ def test_a_pair_and_a_share_follow_the_date() -> None:
     assert pair_of(((first, False), (second, False))) is None
     assert pair_of(((first, True), (second, True))) is None
     assert pair_of(((first, True), (second, False), (uuid4(), False))) is None
+
+
+def test_a_share_starts_on_its_date() -> None:
+    """Each month uses the last share that has started."""
     assert in_force(((date(2099, 6, 1), 5000),), date(2099, 5, 31)) == 0
     later = ((date(2099, 5, 1), 2500), (date(2099, 5, 20), 5000))
     assert in_force(later, date(2099, 5, 31)) == 5000

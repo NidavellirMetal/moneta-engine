@@ -21,7 +21,6 @@ class MemberMonth:
     """
 
     month: date
-    scope: str
     received: int
     invested: int
     categories: dict[str, int]
@@ -93,7 +92,6 @@ def member_months(
     return tuple(
         MemberMonth(
             month,
-            scope,
             sums.get((month, "income"), 0) + sums.get((month, "transfer"), 0),
             -sums.get((month, "investment"), 0),
             spent.get(month, {}),
