@@ -37,7 +37,7 @@ dev = [
   "pytest-cov>=6.0",
   "pytest-xdist>=3.8",
   "radon>=6.0.1",
-  "ruff==0.16.8", # the version of the pinned python-quality
+  "ruff==0.17.8", # the version of the pinned python-quality
   "vulture==2.16",
   "xlwt==1.3.0",
 ]
