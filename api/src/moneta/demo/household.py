@@ -28,6 +28,7 @@ def settle_in(db: DbSession, since: date) -> Household:
         The household.
     """
     ada, bia = _member("Ada", "adult"), _member("Bia", "adult")
+    ada.pays_joint = True
     child = _member("Rui", "child")
     db.add_all([ada, bia, child, Tag(name="Férias", kind="trip")])
     db.flush()

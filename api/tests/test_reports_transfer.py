@@ -32,8 +32,8 @@ def _ensure_pair(client: TestClient) -> None:
     """Create two adults when the household has none."""
     if _count() != 0:
         return
-    first = _adult(client, "Membro Fixturea")
-    second = _adult(client, "Membro Fixtureb")
+    first = _adult(client, "Membro Fixturea", pays=True)
+    second = _adult(client, "Membro Fixtureb", pays=False)
     sent = client.put(
         f"/api/v1/scopes/{_joint()}/shares",
         json={
@@ -95,7 +95,7 @@ def _parties() -> Select[UUID]:
     )
 
 
-def _adult(client: TestClient, name: str) -> str:
+def _adult(client: TestClient, name: str, *, pays: bool) -> str:
     """Create one adult and a personal scope.
 
     Returns:
@@ -103,7 +103,12 @@ def _adult(client: TestClient, name: str) -> str:
     """
     sent = client.post(
         "/api/v1/members",
-        json={"display_name": name, "kind": "adult", "is_settlement_party": True},
+        json={
+            "display_name": name,
+            "kind": "adult",
+            "is_settlement_party": True,
+            "pays_joint": pays,
+        },
         headers=csrf(client),
     )
     assert sent.status_code == 201, sent.text

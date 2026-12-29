@@ -53,7 +53,7 @@ LABEL org.opencontainers.image.title="moneta-engine" \
       org.opencontainers.image.url="https://github.com/NidavellirMetal/moneta-engine" \
       org.opencontainers.image.documentation="https://github.com/NidavellirMetal/moneta-engine/blob/main/README.md" \
       org.opencontainers.image.licenses="LicenseRef-Proprietary" \
-      org.opencontainers.image.version="0.4.0" \
+      org.opencontainers.image.version="0.5.0" \
       org.opencontainers.image.vendor="Nidavellir Metal"
 
 ARG REVISION=unknown

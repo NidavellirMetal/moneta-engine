@@ -69,7 +69,12 @@ def test_member_answers(account: tuple[TestClient, str]) -> None:
     """Create, edit, and list a member."""
     client, username = account
     sign_in(client, username)
-    draft = {"display_name": "Bea", "kind": "adult", "is_settlement_party": True}
+    draft: dict[str, object] = {
+        "display_name": "Bea",
+        "kind": "adult",
+        "is_settlement_party": True,
+        "pays_joint": False,
+    }
     made = client.post(f"{_API}/members", json=draft, headers=csrf(client))
     row = _body(made)
     assert made.status_code == 201

@@ -6,10 +6,8 @@ from datetime import date
 
 from moneta.reports.columns import Slice, add_up
 from moneta.reports.joint import joint_months
-from moneta.reports.months import month_end
-from moneta.reports.shares import Dated, in_force
+from moneta.reports.shares import Dated, monthly_shares
 
-_WHOLE = 10_000
 _PERSONAL = frozenset({"income", "transfer", "expense"})
 
 
@@ -53,6 +51,7 @@ def partner_months(
         The months, oldest first.
     """
     joint = {row.month: row.total for row in joint_months(parts, legacy=legacy)}
+    parts_of = monthly_shares(joint, shares)
     own = add_up(part for part in parts if part.scope == scope and part.kind in _PERSONAL)
     months = sorted(joint.keys() | {month for month, _kind in own})
     return tuple(
@@ -61,7 +60,7 @@ def partner_months(
             own.get((month, "income"), 0),
             own.get((month, "transfer"), 0),
             own.get((month, "expense"), 0),
-            joint.get(month, 0) * in_force(shares, month_end(month)) // _WHOLE,
+            parts_of.get(month, 0),
         )
         for month in months
     )

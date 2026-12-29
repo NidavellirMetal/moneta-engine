@@ -7,7 +7,7 @@ from datetime import date
 from moneta.reports.columns import Slice, add_up, by_category
 from moneta.reports.joint import kept
 from moneta.reports.months import month_end
-from moneta.reports.shares import Dated, in_force
+from moneta.reports.shares import Dated, in_force, monthly_shares
 
 _WHOLE = 10_000
 _PERSONAL = frozenset({"income", "transfer", "expense", "investment"})
@@ -15,7 +15,10 @@ _PERSONAL = frozenset({"income", "transfer", "expense", "investment"})
 
 @dataclass(frozen=True)
 class MemberMonth:
-    """The month of one personal scope. Spending and investments are positive."""
+    """The month of one personal scope. Spending and investments are positive.
+
+    `share` is the adult's part of the joint spending, in whole minor units.
+    """
 
     month: date
     scope: str
@@ -24,16 +27,12 @@ class MemberMonth:
     categories: dict[str, int]
     joint: dict[str, int]
     share_bp: int
+    share: int
 
     @property
     def own(self) -> int:
         """What the adult spent alone."""
         return sum(self.categories.values())
-
-    @property
-    def share(self) -> int:
-        """The adult's part of the joint spending."""
-        return sum(self.joint.values()) * self.share_bp // _WHOLE
 
     @property
     def expenses(self) -> int:
@@ -88,6 +87,8 @@ def member_months(
     """
     sums, spent = _own(parts, scope)
     joint = by_category(part for part in parts if kept(part, legacy=legacy))
+    totals = {month: sum(amounts.values()) for month, amounts in joint.items()}
+    parts_of = monthly_shares(totals, shares)
     months = sorted({month for month, _kind in sums} | joint.keys())
     return tuple(
         MemberMonth(
@@ -98,6 +99,7 @@ def member_months(
             spent.get(month, {}),
             joint.get(month, {}),
             in_force(shares, month_end(month)),
+            parts_of.get(month, 0),
         )
         for month in months
     )

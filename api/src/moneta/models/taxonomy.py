@@ -8,6 +8,7 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     ForeignKey,
+    Index,
     Integer,
     Text,
     UniqueConstraint,
@@ -40,7 +41,16 @@ class HouseholdMember(Base):
     """A person, child, or pet the ledger can name. Not a login."""
 
     __tablename__ = "household_member"
-    __table_args__ = (CheckConstraint("kind in ('adult', 'child', 'pet', 'other')", name="kind"),)
+    __table_args__ = (
+        CheckConstraint("kind in ('adult', 'child', 'pet', 'other')", name="kind"),
+        # At most one member pays the joint bills.
+        Index(
+            "uq_household_member_pays_joint",
+            "pays_joint",
+            unique=True,
+            postgresql_where=text("pays_joint"),
+        ),
+    )
 
     id: Mapped[UUID] = uuid_pk()
     display_name: Mapped[str] = mapped_column(Text)
@@ -48,6 +58,7 @@ class HouseholdMember(Base):
     is_settlement_party: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="false"
     )
+    pays_joint: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
 
 
