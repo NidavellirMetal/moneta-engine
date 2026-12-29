@@ -58,6 +58,7 @@ multi-ecosystem-groups:
     commit-message:
       prefix: build
       include: scope
+    # Dependabot ignores this one for the members of the group. Each entry repeats it.
     cooldown:
       default-days: 7
 
@@ -66,18 +67,27 @@ updates:
     directory: /
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    cooldown:
+      default-days: 7
   - package-ecosystem: uv
     directory: /
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    # One day more than exclude-newer in pyproject.toml, or uv does not find the version.
+    cooldown:
+      default-days: 8
   - package-ecosystem: docker
     directory: /
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    cooldown:
+      default-days: 7
   - package-ecosystem: pre-commit
     directory: /
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    cooldown:
+      default-days: 7
   - package-ecosystem: gitsubmodule
     directory: /
     registries:
