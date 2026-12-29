@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The monthly update of the Python packages works again. Dependabot proposed releases that `uv` still holds back.
+- The monthly update of the Python packages works again. Dependabot proposed releases that `uv` still holds back. It now also leaves out `ruff`, which follows the pinned `python-quality`.
+
+### Changed
+
+- The updates of December: `starlette` 1.11.2, `python-multipart` 0.0.37, and `google-re2` 1.1.20261208.
 
 ## [0.4.0] - 2026-12-28
 

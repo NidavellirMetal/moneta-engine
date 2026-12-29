@@ -76,6 +76,9 @@ updates:
     # One day more than exclude-newer in pyproject.toml, or uv does not find the version.
     cooldown:
       default-days: 8
+    ignore:
+      # reason: ruff follows the pinned python-quality. Another version formats differently.
+      - dependency-name: "ruff"
   - package-ecosystem: docker
     directory: /
     patterns: ["*"]
@@ -88,6 +91,9 @@ updates:
     multi-ecosystem-group: all-dependencies
     cooldown:
       default-days: 7
+    ignore:
+      # reason: the same as for the package ruff above.
+      - dependency-name: "https://github.com/astral-sh/ruff-pre-commit"
   - package-ecosystem: gitsubmodule
     directory: /
     registries:
