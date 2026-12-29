@@ -41,15 +41,16 @@ def _pair() -> Iterator[str]:
     Yields:
         The personal scope code of the second adult.
     """
-    first, second = sorted((uuid4(), uuid4()))
+    # The payer has the later id, so the order of the ids cannot give the right answer.
+    second, first = sorted((uuid4(), uuid4()))
     codes = (f"p{uuid4().hex[:8]}", f"p{uuid4().hex[:8]}")
     income = uuid4()
     with database() as db:
         party = HouseholdMember.is_settlement_party.is_(True)
         others = list(db.scalars(select(HouseholdMember.id).where(party)))
         _settle(others, party=False)
-        db.add(_adult(first, "Membro Um"))
-        db.add(_adult(second, "Membro Dois"))
+        db.add(_adult(first, "Membro Um", pays=True))
+        db.add(_adult(second, "Membro Dois", pays=False))
         db.flush()
         joint = db.scalars(select(Scope.id).where(Scope.code == "joint")).one()
         for member, code in zip((first, second), codes, strict=True):
@@ -67,13 +68,19 @@ def _pair() -> Iterator[str]:
         _settle(others, party=True)
 
 
-def _adult(member_id: UUID, name: str) -> HouseholdMember:
+def _adult(member_id: UUID, name: str, *, pays: bool) -> HouseholdMember:
     """Build one adult who settles.
 
     Returns:
         The row.
     """
-    return HouseholdMember(id=member_id, display_name=name, kind="adult", is_settlement_party=True)
+    return HouseholdMember(
+        id=member_id,
+        display_name=name,
+        kind="adult",
+        is_settlement_party=True,
+        pays_joint=pays,
+    )
 
 
 def _income(income_id: UUID) -> ReferenceIncome:
@@ -98,12 +105,38 @@ def _settle(members: list[UUID], *, party: bool) -> None:
         db.execute(update(HouseholdMember).where(chosen).values(is_settlement_party=party))
 
 
+def _unmark(members: tuple[UUID, UUID]) -> None:
+    """Let nobody pay the joint bills."""
+    with database() as db:
+        chosen = HouseholdMember.id.in_(members)
+        db.execute(update(HouseholdMember).where(chosen).values(pays_joint=False))
+
+
 def _forget(members: tuple[UUID, UUID], income: UUID) -> None:
     """Take the two adults out of the settlement. The ledger still names their scopes."""
     with database() as db:
         db.execute(delete(ScopeShare).where(ScopeShare.member_id.in_(members)))
         db.execute(delete(ReferenceIncome).where(ReferenceIncome.id == income))
+    _unmark(members)
     _settle(list(members), party=False)
+
+
+def test_the_mark_of_the_payer_decides_who_transfers(account: tuple[TestClient, str]) -> None:
+    """Without the mark there is no figure. Moving it turns the two adults around."""
+    with kept(account) as (client, _username, _checking, _cash), _pair():
+        before = nested(read(client, _JOINT)["settlement"])
+        payer, partner = nested(before["payer"]), nested(before["partner"])
+        assert payer["display_name"] == "Membro Um"
+        path = f"/api/v1/members/{partner['member_id']}"
+        status, text = call(client, "PATCH", path, {"pays_joint": True})
+        assert (status, document(text)["pays_joint"]) == (200, True)
+        after = nested(read(client, _JOINT)["settlement"])
+        assert (after["payer"], after["partner"]) == (partner, payer)
+        assert call(client, "PATCH", path, {"pays_joint": False})[0] == 200
+        report = read(client, _JOINT)
+        assert report["settlement"] is None
+        board = read(client, "/api/v1/reports/dashboard?month=2099-05")
+        assert board["transfer_minor"] is None
 
 
 def test_an_adjustment_raises_what_its_payer_owes(account: tuple[TestClient, str]) -> None:

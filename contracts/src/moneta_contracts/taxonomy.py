@@ -20,6 +20,7 @@ class MemberDraft(BaseModel):
     display_name: Annotated[str, Field(min_length=1, max_length=80)]
     kind: MemberKind
     is_settlement_party: bool = False
+    pays_joint: bool = False
 
 
 class ScopeDraft(BaseModel):

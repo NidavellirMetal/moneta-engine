@@ -7,8 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
+### Added
+
+- `pays_joint` marks the member who pays the joint bills. At most one member has it, and giving it to another member moves it.
+
 ### Fixed
 
+- The settlement took the two adults in the order of their random ids. When the wrong one came first, the figure was that of the other adult. It now uses `pays_joint`, and it is null while nobody has the mark. **After the update, set the mark once.**
+- The joint share of each month was rounded down, so the settlement lost half a cent in every odd month. The rest now goes to the next month, and a period adds up to the exact share.
 - The monthly update of the Python packages works again. Dependabot proposed releases that `uv` still holds back. It now also leaves out `ruff`, which follows the pinned `python-quality`.
 
 ### Changed

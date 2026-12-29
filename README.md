@@ -19,7 +19,7 @@ The workspace members are `moneta-contracts`, `moneta-ingest`, `moneta-classify`
 
 ## Image
 
-`v0.4.0` publishes `ghcr.io/nidavellirmetal/moneta-engine`. Pin the index digest. The digests are in the [v0.4.0 release](https://github.com/NidavellirMetal/moneta-engine/releases/tag/v0.4.0). The process listens on port 8080. `GET /api/v1/health` does not touch the database. Startup still refuses empty secrets.
+`v0.5.0` publishes `ghcr.io/nidavellirmetal/moneta-engine`. Pin the index digest. The digests are in the [v0.5.0 release](https://github.com/NidavellirMetal/moneta-engine/releases/tag/v0.5.0). The process listens on port 8080. `GET /api/v1/health` does not touch the database. Startup still refuses empty secrets.
 
 ```bash
 docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \

@@ -16,16 +16,20 @@ from moneta.reports.shares import shares_of
 _OPENING = date(2000, 1, 1)
 
 
-def pair_of(ids: Sequence[UUID]) -> tuple[UUID, UUID] | None:
-    """Keep a pair of settlement parties.
+def pair_of(found: Sequence[tuple[UUID, bool]]) -> tuple[UUID, UUID] | None:
+    """Tell the adult who pays the joint bills from the one who transfers a share.
+
+    Args:
+        found: Each adult who settles, and whether that adult pays the joint bills.
 
     Returns:
-        The two ids, oldest first, or None when the count is not two.
+        The payer and the partner, or None unless there are two adults and one of them pays.
     """
-    unique = tuple(dict.fromkeys(ids))
-    if len(unique) != 2:
+    payers = {member for member, pays in found if pays}
+    partners = {member for member, _pays in found} - payers
+    if len(payers) != 1 or len(partners) != 1:
         return None
-    return unique[0], unique[1]
+    return payers.pop(), partners.pop()
 
 
 def transfer_minor(difference: int, paid_by_second: int, paid_by_first: int) -> int:
@@ -50,7 +54,8 @@ def settling_pair(db: DbSession) -> tuple[Party, Party] | None:
     """Find who pays the joint spending, and who transfers a share.
 
     Returns:
-        The payer and the partner, or None when the household does not have two adults.
+        The payer and the partner, or None when the household does not have two adults or
+        does not say which of them pays.
     """
     pair = pair_of(_parties(db))
     if pair is None:
@@ -100,19 +105,18 @@ def _party(db: DbSession, member_id: UUID) -> Party:
     return Party(member_id, name, scope)
 
 
-def _parties(db: DbSession) -> tuple[UUID, ...]:
+def _parties(db: DbSession) -> tuple[tuple[UUID, bool], ...]:
     """List settlement adults that have a personal scope.
 
     Returns:
-        Their ids, oldest first.
+        Their ids, and whether each one pays the joint bills.
     """
     stmt = (
-        select(HouseholdMember.id)
+        select(HouseholdMember.id, HouseholdMember.pays_joint)
         .join(Scope, Scope.member_id == HouseholdMember.id)
         .where(Scope.kind == "personal", HouseholdMember.is_settlement_party.is_(True))
-        .order_by(HouseholdMember.id)
     )
-    return tuple(db.scalars(stmt).all())
+    return tuple((member, pays) for member, pays in db.execute(stmt))
 
 
 def _adjustments(db: DbSession, end: date, pair: tuple[UUID, UUID]) -> tuple[int, int]:

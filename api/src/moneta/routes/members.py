@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import FastAPI, Request
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session as DbSession
 from starlette.responses import JSONResponse, Response
 
@@ -34,6 +34,7 @@ class MemberPatch(BaseModel):
     display_name: str | None = None
     kind: MemberKind | None = None
     is_settlement_party: bool | None = None
+    pays_joint: bool | None = None
     active: bool | None = None
 
 
@@ -48,6 +49,7 @@ def _view(row: HouseholdMember) -> dict[str, object]:
         "display_name": row.display_name,
         "kind": row.kind,
         "is_settlement_party": row.is_settlement_party,
+        "pays_joint": row.pays_joint,
         "active": row.active,
     }
 
@@ -101,8 +103,11 @@ def _add_create(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) -
             display_name=body.display_name,
             kind=body.kind.value,
             is_settlement_party=body.is_settlement_party,
+            pays_joint=body.pays_joint,
         )
         with open_db() as db:
+            if body.pays_joint:
+                _take_mark(db)
             return created(db, row, _view, model=MemberView)
 
 
@@ -122,8 +127,17 @@ def _add_patch(app: FastAPI, settings: Settings, open_db: Opener, now: Clock) ->
             row = db.get(HouseholdMember, member_id)
             if row is None:
                 return missing()
+            if body.pays_joint and not row.pays_joint:
+                _take_mark(db)
             _apply_member(row, body)
             return saved(db, row, _view, model=MemberView)
+
+
+def _take_mark(db: DbSession) -> None:
+    """Take the mark of the payer from whoever has it, in the transaction that gives it away."""
+    db.execute(
+        update(HouseholdMember).where(HouseholdMember.pays_joint.is_(True)).values(pays_joint=False)
+    )
 
 
 def _apply_member(row: HouseholdMember, body: MemberPatch) -> None:
@@ -134,5 +148,7 @@ def _apply_member(row: HouseholdMember, body: MemberPatch) -> None:
         row.kind = body.kind.value
     if body.is_settlement_party is not None:
         row.is_settlement_party = body.is_settlement_party
+    if body.pays_joint is not None:
+        row.pays_joint = body.pays_joint
     if body.active is not None:
         row.active = body.active

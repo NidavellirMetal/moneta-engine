@@ -143,7 +143,10 @@ class MerchantAmount(View):
 
 
 class DashboardReport(View):
-    """One month. `transfer_minor` is null when no two adults settle."""
+    """One month.
+
+    `transfer_minor` is null when no two adults settle, or when no one of them pays the joint bills.
+    """
 
     month: str
     income_minor: int

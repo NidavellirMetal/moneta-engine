@@ -1021,6 +1021,46 @@ milestones:
               - The time and the memory of a fit are measured on a synthetic ledger of 10,000 lines
             guardrail_refs:
               - PY-TEST-004
+      - id: ME-016
+        status: done
+        title: Compute the settlement for the right adult
+        overview:
+          problem: >-
+            The report took the first of two adults as the one who pays the
+            joint bills, in the order of random ids. With the real ledger that
+            was the wrong one, so the figure was far from the workbook. Each
+            month also lost its half cent.
+          goal: >-
+            The settlement equals the workbook to the cent for the same lines.
+        decision: >-
+          In the context of a settlement between two adults, facing ids that
+          say nothing about who pays, we decided to store the payer as a mark
+          on the member and to give no figure without it, to achieve a figure
+          that is right or absent, accepting that a person sets the mark once
+          after the update.
+        acceptance_criteria:
+          - The figure is right for both orders of the ids
+          - Without the mark there is no figure
+          - Four months of 1.01 give a half share of 2.02
+        guardrail_refs:
+          - APP-HTTP-005
+          - PY-TEST-004
+        tasks:
+          - id: ME-016-T1
+            status: done
+            title: Mark the payer, and carry the rest of a share to the next month
+            instructions:
+              files:
+                - api/src/moneta/reports/settle.py
+                - api/src/moneta/reports/shares.py
+                - api/src/moneta/routes/members.py
+                - api/migrations/versions/c9d0e1f2a3b4_joint_payer.py
+            verification:
+              - sh scripts/check-ci-local.sh
+              - Each acceptance criterion has a test that fails on 0.4.0
+            guardrail_refs:
+              - APP-HTTP-005
+              - PY-TEST-004
       - id: ME-OPS-002
         status: done
         title: Build, scan, and publish under the new owner

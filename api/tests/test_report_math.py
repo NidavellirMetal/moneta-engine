@@ -7,6 +7,7 @@ from moneta.reports.cashmath import card_status, cashback_gap, estimate, unexpla
 from moneta.reports.columns import Slice
 from moneta.reports.export_csv import _label, _money, format_money
 from moneta.reports.figures import rate_bp
+from moneta.reports.member import member_months
 from moneta.reports.months import parse_month, span_ok, year_ok
 from moneta.reports.partner import partner_months
 from moneta.reports.settle import _add, pair_of, transfer_minor
@@ -54,13 +55,19 @@ def test_money_and_labels_format_both_dialects() -> None:
     assert _label({}, "pt-PT") == ""
 
 
-def test_a_pair_and_a_share_follow_the_date() -> None:
-    """Two adults are a pair. A share starts on its date."""
+def test_a_pair_needs_two_adults_and_one_payer() -> None:
+    """The payer comes first, whatever the order of the rows."""
     first, second = uuid4(), uuid4()
     assert pair_of(()) is None
-    assert pair_of((first,)) is None
-    assert pair_of((first, second, first)) == (first, second)
-    assert pair_of((first, second, uuid4())) is None
+    assert pair_of(((first, True),)) is None
+    assert pair_of(((first, False), (second, True), (first, False))) == (second, first)
+    assert pair_of(((first, False), (second, False))) is None
+    assert pair_of(((first, True), (second, True))) is None
+    assert pair_of(((first, True), (second, False), (uuid4(), False))) is None
+
+
+def test_a_share_starts_on_its_date() -> None:
+    """Each month uses the last share that has started."""
     assert in_force(((date(2099, 6, 1), 5000),), date(2099, 5, 31)) == 0
     later = ((date(2099, 5, 1), 2500), (date(2099, 5, 20), 5000))
     assert in_force(later, date(2099, 5, 31)) == 5000
@@ -74,6 +81,19 @@ def test_one_month_subtracts_the_joint_share() -> None:
     assert (may.contribution, may.share, may.difference) == (700, 500, 200)
     assert (june.contribution, june.share, june.difference) == (0, 25, -25)
     assert transfer_minor(200, 100, 40) == -140
+
+
+def test_half_a_cent_is_not_lost_each_month() -> None:
+    """Half of 1.01 in four months is 2.02, not four times 0.50."""
+    parts = tuple(
+        Slice(date(2099, month, 1), "joint", "expense", "casa", "fixed", True, -101)
+        for month in range(1, 5)
+    )
+    shares = ((date(2099, 1, 1), 5000),)
+    partner = partner_months(parts, "p1", shares, legacy=False)
+    member = member_months(parts, "p1", shares, legacy=False)
+    assert [row.share for row in partner] == [50, 51, 50, 51]
+    assert [row.share for row in member] == [50, 51, 50, 51]
 
 
 def test_an_adjustment_counts_only_between_the_pair() -> None:
